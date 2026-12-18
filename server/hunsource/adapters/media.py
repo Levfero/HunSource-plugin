@@ -7,13 +7,17 @@ from fastapi import APIRouter, Header, Request, Response
 from fastapi.responses import StreamingResponse
 
 from hunsource.areas.accounts import Accounts
-from hunsource.areas.playback import Playback
+from hunsource.areas.playback import Media, Playback
+from hunsource.areas.subtitles import Subtitles
 
 # The system's type table differs between machines, so the important types are fixed here.
-_TYPES = {".mkv": "video/x-matroska", ".mp4": "video/mp4", ".avi": "video/x-msvideo", ".ts": "video/mp2t"}
+_TYPES = {
+    **{".mkv": "video/x-matroska", ".mp4": "video/mp4", ".avi": "video/x-msvideo", ".ts": "video/mp2t"},
+    **{".vtt": "text/vtt", ".srt": "text/plain", ".ass": "text/x-ssa", ".ssa": "text/x-ssa"},
+}
 
 
-def media_router(accounts: Accounts, playback: Playback) -> APIRouter:
+def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}")
 
     @router.api_route("/stream/{token}", methods=["GET", "HEAD"])
@@ -23,22 +27,44 @@ def media_router(accounts: Accounts, playback: Playback) -> APIRouter:
         token: str,
         range_header: Annotated[str | None, Header(alias="Range")] = None,
     ) -> Response:
+        user = await accounts.by_api_key(api_key)
+        media = await playback.open(token, range_header, viewer=user.id)
+        return _serve(request, media, has_range=range_header is not None)
+
+    @router.api_route("/subtitles/{token}/{file_name}", methods=["GET", "HEAD"])
+    async def subtitle(
+        request: Request,
+        api_key: str,
+        token: str,
+        file_name: str,
+        range_header: Annotated[str | None, Header(alias="Range")] = None,
+    ) -> Response:
         await accounts.by_api_key(api_key)
-        media = await playback.open(token, range_header)
-        headers = {
-            "Accept-Ranges": "bytes",
-            "Cache-Control": "no-store, no-transform",
-            "Content-Length": str(media.range.length),
-        }
-        if range_header is not None:
-            headers["Content-Range"] = f"bytes {media.range.start}-{media.range.end}/{media.size}"
-        status = 200 if range_header is None else 206
-        content_type = _content_type(media.name)
-        if request.method == "HEAD":
-            return Response(status_code=status, headers=headers, media_type=content_type)
-        return StreamingResponse(media.read(), status, headers, content_type)
+        if request.method == "HEAD":  # must not start a download
+            await playback.open(token, None)
+            return Response(media_type=_content_type(file_name))
+        content = await subtitles.open(token, file_name, range_header)
+        if not isinstance(content, bytes):
+            return _serve(request, content, has_range=range_header is not None)
+        return Response(content, headers={"Cache-Control": "no-store"}, media_type=_content_type(file_name))
 
     return router
+
+
+def _serve(request: Request, media: Media, *, has_range: bool) -> Response:
+    """The file, or the requested part of it, while it is being downloaded."""
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-store, no-transform",
+        "Content-Length": str(media.range.length),
+    }
+    if has_range:
+        headers["Content-Range"] = f"bytes {media.range.start}-{media.range.end}/{media.size}"
+    status = 206 if has_range else 200
+    content_type = _content_type(media.name)
+    if request.method == "HEAD":
+        return Response(status_code=status, headers=headers, media_type=content_type)
+    return StreamingResponse(media.read(), status, headers, content_type)
 
 
 def _content_type(name: str) -> str:

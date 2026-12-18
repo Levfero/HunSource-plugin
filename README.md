@@ -31,6 +31,7 @@ Add the printed address to the player as an add-on. It contains the user's key, 
 | `HUNSOURCE_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
 | `HUNSOURCE_KEEP_DAYS` | `14` | unwatched torrents may be deleted after this many days; at least 3 |
 | `HUNSOURCE_MAX_STORAGE_GB` | no limit | above this, torrents not watched for longer may be deleted earlier |
+| `HUNSOURCE_BORROW_SUBTITLES` | `false` | offers the subtitle of another torrent if the watched one has none; that one has to be seeded too |
 | `HUNSOURCE_TMDB_API_KEY` | none | a free key from [TMDb](https://www.themoviedb.org/settings/api); helps to find Hungarian shows |
 | `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 

@@ -32,6 +32,7 @@ class IpTorrents(Tracker):
     # Strict limits: more requests at once are refused, so searches by name are left out too.
     max_parallel = 1
     searches_names = False
+    is_hungarian = False
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         data = {"username": credentials.username, "password": credentials.password}

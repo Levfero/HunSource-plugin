@@ -16,6 +16,7 @@ class FakeNcore:
         self.searches = 0
         self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
+        self.is_down = False
         self._session: str | None = None
 
     def add(
@@ -38,6 +39,8 @@ class FakeNcore:
         return httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
+        if self.is_down:
+            return httpx.Response(200, text="<html>Karbantartás</html>")
         if request.url.path == "/login.php":
             self.login_attempts += request.method == "POST"
             if request.method == "POST" and f"pass={self.password}".encode() in request.content:

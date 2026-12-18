@@ -58,6 +58,17 @@ only used where it cannot mean something else: not in the folder of another seas
 the torrent is about that arc. For anime, the number comes from a catalogue of anime; adding up the length of the seasons
 is the fallback, because it is sometimes off by one. Torrents found by name must have the title in their name.
 
+## Subtitles only for the torrent being watched
+
+A subtitle made for another release is out of sync, so without knowing what is being played the answer is an empty list, not
+a guess. Borrowing from another torrent is off by default: that torrent has to be seeded too. It is never done on trackers
+where the whole torrent has to be downloaded.
+
+## Subtitles are converted while they are being read
+
+Animated signs can make an ASS file tens of megabytes long. Only the resulting WebVTT is kept in memory, and the event loop
+gets regular turns, so a conversion does not interrupt other viewers.
+
 ## Catalogues may be silent
 
 Identifiers are looked up in Cinemeta, Kitsu, TVmaze, Wikidata and, with a key, TMDb. They complement each other, so if one

@@ -3,20 +3,23 @@
 from collections.abc import Iterable
 from dataclasses import replace
 
-from hunsource.areas.discovery._model import Source, TrackerHit
+from hunsource.areas.discovery._model import Source, Subtitle, TrackerHit
 from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.engine import Torrent, TorrentFile
 
 
-def describe(hit: TrackerHit, tracker_name: str, torrent: Torrent, file: TorrentFile) -> Source:
+def describe(
+    hit: TrackerHit, tracker_name: str, torrent: Torrent, file: TorrentFile, subtitles: tuple[Subtitle, ...]
+) -> Source:
     return Source(
         tracker_id=hit.tracker_id,
         torrent_id=hit.torrent_id,
         trackers=(tracker_name,),
-        torrent=torrent,
+        info_hash=torrent.info_hash,
         file=file,
         seeders=hit.seeders,
         quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian, resolution=hit.resolution),
+        subtitles=subtitles,
     )
 
 
@@ -24,7 +27,7 @@ def merge_duplicates(sources: Iterable[Source]) -> list[Source]:
     """The same torrent may be on several trackers: it becomes one result with the seeders added up."""
     merged: dict[tuple[str, int], Source] = {}
     for source in sources:
-        key = (source.torrent.info_hash, source.file.index)
+        key = (source.info_hash, source.file.index)
         if (known := merged.get(key)) is None:
             merged[key] = source
         else:

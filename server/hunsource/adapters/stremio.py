@@ -1,27 +1,58 @@
 """The Stremio add-on, used by both Stremio and Nuvio."""
 
 import re
+import sys
 from collections.abc import Sequence
 from typing import Any, Literal
+from urllib.parse import parse_qsl, quote
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from hunsource.areas.accounts import Accounts
-from hunsource.areas.discovery import Discovery, Source
+from hunsource.areas.accounts import Accounts, User
+from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Playback
+from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.core.errors import InvalidRequest
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
+type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]
 _ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:"]
 
 
+# Nuvio's own apps can show styled subtitles, and choose the first one by themselves. The number is the size
+# of the largest one to put first: animated signs of tens of megabytes are too much for phones and TVs.
+_SHOWS_STYLES = {"nuvio/": 16 * 1024 * 1024, "okhttp/": sys.maxsize}
+
+
 def stremio_router(
-    accounts: Accounts, discovery: Discovery, playback: Playback, base_url: str, version: str
+    accounts: Accounts,
+    discovery: Discovery,
+    playback: Playback,
+    subtitles: Subtitles,
+    base_url: str,
+    version: str,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio")
+
+    def offer_subtitles(
+        request: Request, user: User, source: Source, findings: Findings
+    ) -> list[dict[str, str]]:
+        agent = request.headers.get("user-agent", "").lower()
+        largest_styled = next((size for name, size in _SHOWS_STYLES.items() if agent.startswith(name)), None)
+        found: list[dict[str, str]] = []
+        for offer in _ordered(subtitles.offers(source, findings), largest_styled or 0):
+            token = playback.token(offer.source, offer.subtitle.file)
+            url = f"{base_url}/api/{user.api_key}/subtitles/{token}/{quote(offer.file_name)}"
+            # Nuvio's apps only recognise a subtitle they already have if the identifier is its address.
+            # Others may show the identifier on screen, and the address contains the user's key.
+            short_id = f"{offer.source.torrent_id}-{offer.subtitle.file.index}-{offer.file_name[-3:]}"
+            found.append(
+                {"id": url if largest_styled else short_id, "url": url, "lang": "hun", "label": offer.label}
+            )
+        return found
 
     @router.get("/manifest.json")
     async def manifest(api_key: str) -> dict[str, Any]:
@@ -33,20 +64,24 @@ def stremio_router(
             "version": version,
             "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
             "types": _TYPES,
-            "resources": [{"name": "stream", "types": _TYPES, "idPrefixes": _ID_PREFIXES}],
+            "resources": [
+                {"name": name, "types": _TYPES, "idPrefixes": _ID_PREFIXES}
+                for name in ("stream", "subtitles")
+            ],
             "catalogs": [],
             "behaviorHints": {"configurable": False},
         }
 
     @router.get("/stream/{media_type}/{media_id}.json")
     async def streams(
-        api_key: str, media_type: Literal["movie", "series", "anime"], media_id: str
+        request: Request, api_key: str, media_type: MediaType, media_id: str
     ) -> dict[str, list[dict[str, Any]]]:
         user = await accounts.by_api_key(api_key)
         findings = await discovery.find(_parse_media_id(media_id))
         return {
             "streams": [
-                _stream(source, f"{base_url}/api/{user.api_key}/stream/{playback.token(source)}")
+                _stream(source, f"{base_url}/api/{user.api_key}/stream/{playback.token(source, source.file)}")
+                | {"subtitles": offer_subtitles(request, user, source, findings)}
                 for source in findings.sources
             ]
             + [
@@ -55,7 +90,47 @@ def stremio_router(
             ]
         }
 
+    @router.get("/subtitles/{media_type}/{media_id}.json")
+    @router.get("/subtitles/{media_type}/{media_id}/{extra:path}.json")
+    async def subtitles_of_played(
+        request: Request, api_key: str, media_type: MediaType, media_id: str, extra: str = ""
+    ) -> dict[str, list[dict[str, str]]]:
+        user = await accounts.by_api_key(api_key)
+        findings = await discovery.find(_parse_media_id(media_id))
+        # Subtitles of a different release would be out of sync, so nothing is better than a guess.
+        played = _find_played(findings.sources, request) or await playback.now_playing(
+            user.id, findings.sources
+        )
+        if played is None and len(findings.sources) == 1:
+            played = findings.sources[0]
+        return {"subtitles": offer_subtitles(request, user, played, findings) if played else []}
+
     return router
+
+
+def _find_played(sources: Sequence[Source], request: Request) -> Source | None:
+    """Some players tell the name and the size of the video, e.g. `/filename=a.mkv&videoSize=123.json`."""
+    # The raw address, because an encoded `&` may be part of the file's name.
+    last_part = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2]
+    details = dict(parse_qsl(last_part.removesuffix(".json")))
+    name, size = details.get("filename"), details.get("videoSize")
+    if not name and not size:
+        return None
+    matching = [
+        source
+        for source in sources
+        if (not name or source.file.name == name) and (not size or str(source.file.size) == size)
+    ]
+    return matching[0] if matching else None
+
+
+def _ordered(offers: list[Offer], largest_styled: int) -> list[Offer]:
+    """Puts the styled original before its converted version, unless it is too large for the player."""
+    ordered: list[Offer] = []
+    for offer in offers:
+        goes_first = offer.is_styled and offer.subtitle.file.size <= largest_styled
+        ordered.insert(len(ordered) - goes_first, offer)
+    return ordered
 
 
 def _parse_media_id(text: str) -> MediaId:
@@ -77,7 +152,8 @@ def _stream(source: Source, url: str) -> dict[str, Any]:
     quality = source.quality
     title = [f"{quality.resolution}p" if quality.resolution else "?", "HDR" if quality.hdr else None]
     origin = [f"🧲 {', '.join(source.trackers)}", f"👥 {source.seeders}", f"💾 {_size(source.file.size)}"]
-    details = ["🇭🇺 Magyar" if quality.hungarian else None, quality.source]
+    subtitle = "💬 Magyar felirat" if source.subtitles else None
+    details = ["🇭🇺 Magyar" if quality.hungarian else None, subtitle, quality.source]
     lines = [_joined(origin), _joined(details), f"📁 {source.file.name}"]
     return {
         "name": _joined(title),

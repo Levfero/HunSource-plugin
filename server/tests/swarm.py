@@ -4,7 +4,7 @@ import hashlib
 import random
 import socket
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -61,15 +61,24 @@ class Peer:
 
 
 class Swarm:
-    """One torrent with one seeder. `files` maps names to sizes; the same `salt` gives the same contents.
+    """One torrent with one seeder. `files` maps names to contents or just sizes; the same
+    `salt` gives the same random contents.
 
     With `first_bytes` the seeder only has the beginning of each file, until `complete` is called.
     """
 
     def __init__(
-        self, root: Path, name: str, files: dict[str, int], salt: str = "", first_bytes: int | None = None
+        self,
+        root: Path,
+        name: str,
+        files: Mapping[str, int | bytes],
+        salt: str = "",
+        first_bytes: int | None = None,
     ) -> None:
-        self.contents = {path: random.Random(salt + path).randbytes(size) for path, size in files.items()}
+        self.contents = {
+            path: content if isinstance(content, bytes) else random.Random(salt + path).randbytes(content)
+            for path, content in files.items()
+        }
         self._root = root
         self._name = name
         self._write_files(first_bytes)

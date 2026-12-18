@@ -1,6 +1,7 @@
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
+from typing import Any
 
 import httpx2 as httpx
 import pytest
@@ -45,29 +46,38 @@ class Server:
         assert self.client.portal is not None
         return self.client.portal.call(work, *args)
 
-    def streams(self, media_type: str, media_id: str) -> list[dict]:
-        response = self.client.get(f"/api/{self.api_key}/stremio/stream/{media_type}/{media_id}.json")
+    def streams(self, media_type: str, media_id: str, headers: dict[str, str] | None = None) -> list[dict]:
+        address = f"/api/{self.api_key}/stremio/stream/{media_type}/{media_id}.json"
+        response = self.client.get(address, headers=headers)
         assert response.status_code == 200, response.text
         return response.json()["streams"]
 
     def path(self, stream: dict) -> str:
         assert stream["url"].startswith(f"{BASE_URL}/api/{self.api_key}/stream/")
-        return stream["url"].removeprefix(BASE_URL)
+        return self.local(stream["url"])
+
+    def local(self, url: str) -> str:
+        return url.removeprefix(BASE_URL)
 
 
 @pytest.fixture
 def run_server(
     tmp_path: Path, ncore: FakeNcore, catalogs: FakeCatalogs
-) -> Callable[[], AbstractContextManager[Server]]:
+) -> Callable[..., AbstractContextManager[Server]]:
     """Starts the program; a test may call it several times with the same data folder."""
-    config = Config(data_dir=tmp_path / "data", public_url=HttpUrl(BASE_URL), torrent_listen=listen_address())
     keys: list[str] = []
 
     def internet(request: httpx.Request) -> httpx.Response:
         return ncore.handle(request) if request.url.host == "ncore.pro" else catalogs.handle(request)
 
     @contextmanager
-    def run() -> Iterator[Server]:
+    def run(**settings: Any) -> Iterator[Server]:
+        config = Config(
+            data_dir=tmp_path / "data",
+            public_url=HttpUrl(BASE_URL),
+            torrent_listen=listen_address(),
+            **settings,
+        )
         services = Services(config, httpx.MockTransport(internet))
         with TestClient(create_app(config, services)) as client:
             assert client.portal is not None

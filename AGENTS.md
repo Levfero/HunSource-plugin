@@ -24,6 +24,8 @@ A change is done when `python scripts/check.py` passes.
 | Searching, filtering, ranking | a new step in `discovery/_steps.py`, called from `find` in `_service.py` |
 | Season and episode numbers in names | `discovery/_numbering.py`, with a row for each case in `test_episode_picking.py` |
 | Which file of a torrent to play | `discovery/_picking.py`, with the real torrent as a case in `test_episode_picking.py` |
+| Which subtitle files belong to a video | `discovery/_subtitles.py` |
+| Labels and formats of subtitles | `areas/subtitles` |
 | Quality and language from names | `discovery/_names.py` |
 | New catalogue of movies or series | one new file in `areas/metadata/catalogs`, used in `areas/metadata/_service.py` |
 | Downloading, seeding, peers, pieces | `areas/engine` |

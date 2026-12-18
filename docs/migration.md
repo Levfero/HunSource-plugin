@@ -27,7 +27,10 @@ into this project. This is the single list of what is done, what comes next, and
 - finding anime and everything else (milestone 2): `kitsu:`, `mal:`, `tmdb:` and `tvdb:` identifiers; episodes numbered by
   season or from the beginning of the series; series with two IMDb entries; search by name when the IMDb identifier finds
   nothing; openings, menus and other extras are never picked as an episode
-- Stremio add-on: manifest and stream list
+- subtitles (milestone 3): Hungarian subtitle files of the watched torrent, matched to the episode; older encodings are
+  turned into UTF-8; ASS is offered as it is and converted to WebVTT while it is read, so large files work too; borrowing
+  from another torrent can be turned on
+- Stremio add-on: manifest, streams and subtitles
 - playback while downloading: Range, HEAD, pausing, seeking, parallel viewers
 - seeding continues after a restart or a crash; cleanup based on the trackers' hit and run lists, the last time watched, and
   the storage limit
@@ -36,12 +39,6 @@ into this project. This is the single list of what is done, what comes next, and
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 3. Subtitles
-
-A new `subtitles` area: subtitle files from the torrent being watched, matched to the episode and the language. ASS is
-offered as it is and converted to WebVTT, streamed, so that large files work too. Borrowing a subtitle from another torrent
-is optional, because it creates a second seeding obligation.
 
 ### 4. A better stream list
 
@@ -55,7 +52,7 @@ requested first, because players read both before they start.
 
 ### 6. Users and web interface
 
-Login, users, tracker accounts, torrents, log, and settings for each user (language, resolution, order, exclusions). A new
+Login, users, tracker accounts, torrents, log, and settings for each user (language, resolution, order, exclusions, borrowing subtitles). A new
 React interface on top of a small API. Settings move from environment variables to the interface where that helps.
 
 ### 7. Network

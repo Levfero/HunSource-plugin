@@ -61,6 +61,16 @@ def test_name_search_is_not_needed_if_there_are_results(run_server, ncore, catal
         assert (ncore.searches, catalogs.requests) == (1, [])
 
 
+def test_results_return_as_soon_as_the_tracker_does(run_server, ncore):
+    ncore.add("1", torrent_file("Film.2024", ["film.mkv"]), imdb_id=SHOW)
+    with run_server() as server:
+        ncore.is_down = True
+        (notice,) = server.streams("movie", SHOW)
+        assert "nCore" in notice["description"]
+        ncore.is_down = False
+        assert names(server.streams("movie", SHOW)) == ["film.mkv"]
+
+
 def test_unknown_identifier_is_explained_to_the_viewer(run_server):
     with run_server() as server:
         (notice,) = server.streams("movie", "tmdb:404")
