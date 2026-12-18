@@ -3,7 +3,7 @@ import pytest
 from hunsource.areas.discovery import Quality, Source
 from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.discovery._steps import merge_duplicates, rank
-from hunsource.areas.engine import Torrent, TorrentFile
+from hunsource.areas.engine import TorrentFile
 
 
 @pytest.mark.parametrize(
@@ -20,15 +20,9 @@ def test_quality(names, expected):
     assert parse_quality(*names) == expected
 
 
-def torrent(name: str, *paths: str, info_hash: str = "a") -> Torrent:
-    files = tuple(TorrentFile(i, path, 1000 + i, 0) for i, path in enumerate(paths))
-    return Torrent(info_hash, name, 1024, files, data=b"")
-
-
 def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungarian: bool) -> Source:
-    content = torrent("x", "x.mkv", info_hash=info_hash)
     quality = Quality(resolution, False, None, hungarian)
-    return Source(tracker, "1", (tracker,), content, content.files[0], seeders, quality)
+    return Source(tracker, "1", (tracker,), info_hash, TorrentFile(0, "x.mkv", 1000, 0), seeders, quality)
 
 
 def test_same_torrent_from_two_trackers_is_one_result():

@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from hunsource.areas.engine import Torrent, TorrentFile
+from hunsource.areas.engine import TorrentFile
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,16 +41,23 @@ class Quality:
 
 
 @dataclass(frozen=True, slots=True)
+class Subtitle:
+    file: TorrentFile
+    forced: bool  # only translates signs and foreign speech
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     """A playable file and where it is available."""
 
     tracker_id: str
     torrent_id: str
     trackers: tuple[str, ...]  # name of every tracker that has this same file
-    torrent: Torrent
+    info_hash: str
     file: TorrentFile
     seeders: int
     quality: Quality
+    subtitles: tuple[Subtitle, ...] = ()  # Hungarian ones, from the same torrent
 
 
 @dataclass(frozen=True, slots=True)

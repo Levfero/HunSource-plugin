@@ -17,6 +17,7 @@ from hunsource.areas.engine import Engine
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.playback import Playback
 from hunsource.areas.retention import Policy, Retention
+from hunsource.areas.subtitles import Subtitles
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 
@@ -37,6 +38,7 @@ class Services:
         policy = Policy(timedelta(days=config.keep_days), config.storage_limit)
         self.retention = Retention(self.db, self.discovery, self.engine, policy)
         self.playback = Playback(self.discovery, self.engine, self.retention, config.signing_key())
+        self.subtitles = Subtitles(self.discovery, self.playback, may_borrow=config.borrow_subtitles)
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
@@ -73,7 +75,14 @@ def create_app(config: Config, services: Services) -> FastAPI:
         return {"ok": True}
 
     app.include_router(
-        stremio_router(services.accounts, services.discovery, services.playback, config.base_url, VERSION)
+        stremio_router(
+            services.accounts,
+            services.discovery,
+            services.playback,
+            services.subtitles,
+            config.base_url,
+            VERSION,
+        )
     )
-    app.include_router(media_router(services.accounts, services.playback))
+    app.include_router(media_router(services.accounts, services.playback, services.subtitles))
     return app

@@ -13,9 +13,12 @@ class Cache[K: Hashable, V]:
         self._entries: OrderedDict[K, tuple[float, V]] = OrderedDict()
         self._loading: dict[K, asyncio.Task[V]] = {}
 
-    async def get(self, key: K, load: Callable[[], Awaitable[V]]) -> V:
+    async def get(
+        self, key: K, load: Callable[[], Awaitable[V]], *, keep: Callable[[V], bool] = lambda _: True
+    ) -> V:
         """The stored value, or the result of `load`. Errors are not stored, only passed on.
 
+        `keep` decides whether a result is worth storing.
         Cancelling one waiting caller does not stop the shared load.
         """
         entry = self._entries.get(key)
@@ -24,14 +27,16 @@ class Cache[K: Hashable, V]:
             return entry[1]
         task = self._loading.get(key)
         if task is None:
-            task = asyncio.create_task(self._load(key, load))
+            task = asyncio.create_task(self._load(key, load, keep))
             self._loading[key] = task
             task.add_done_callback(_retrieve_exception)
         return await asyncio.shield(task)
 
-    async def _load(self, key: K, load: Callable[[], Awaitable[V]]) -> V:
+    async def _load(self, key: K, load: Callable[[], Awaitable[V]], keep: Callable[[V], bool]) -> V:
         try:
             value = await load()
+            if not keep(value):
+                return value
             self._entries[key] = (time.monotonic() + self._ttl, value)
             self._entries.move_to_end(key)
             while len(self._entries) > self._max_entries:

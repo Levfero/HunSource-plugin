@@ -1,0 +1,305 @@
+"""Subtitles: finding, labelling, converting and serving them."""
+
+from collections.abc import AsyncGenerator
+from urllib.parse import quote
+
+import pytest
+
+from hunsource.areas.discovery import Quality, Source, Subtitle
+from hunsource.areas.discovery._picking import pick_file
+from hunsource.areas.discovery._subtitles import find_subtitles
+from hunsource.areas.engine import TorrentFile
+from hunsource.areas.metadata import Media
+from hunsource.areas.subtitles._ass import TooLargeError, ass_to_vtt
+from hunsource.areas.subtitles._offers import offers
+from tests.swarm import PIECE, Swarm
+from tests.test_episode_picking import episode, torrent
+
+MOVIE = "tt1234567"
+NUVIO = {"User-Agent": "Nuvio/1.2 (Android)"}
+
+
+# --- which files belong to the video ---
+
+NORAGAMI = torrent(
+    "Noragami Aragoto S02",
+    "Noragami Aragoto/Noragami Aragoto - 01 [1080p].mkv",
+    "Noragami Aragoto/Noragami Aragoto - 02 [1080p].mkv",
+    "Noragami Aragoto/Noragami Aragoto - 01 [1080p].ass",
+    "Noragami Aragoto/Noragami Aragoto - 02 [1080p].hun.forced.ass",
+    "Noragami Aragoto/Noragami Aragoto - 02 [1080p].hun.ass",
+    "Noragami Aragoto/Noragami Aragoto - 02 [1080p].eng.ass",
+    "Noragami Aragoto/Extras/01.ass",
+)
+SEASONS = torrent(
+    "Sorozat S01-S02",
+    "S01/Sorozat.S01E01.1080p.mkv",
+    "S02/Sorozat.S02E01.1080p.mkv",
+    "S01/Feliratok/01.srt",
+    "S02/Feliratok/01.srt",
+    "S02/Feliratok/English/01.srt",
+)
+
+
+@pytest.mark.parametrize(
+    ("pack", "media", "expected"),
+    [
+        (torrent("Film", "film.mkv", "sample/sample.mkv", "Subs/barmi.srt"), Media(("tt1",)), ["barmi.srt"]),
+        (torrent("Film", "film.mkv", "film.srt", "Extras/werkfilm.srt"), Media(("tt1",)), ["film.srt"]),
+        (NORAGAMI, episode(2, 1), ["01 [1080p].ass"]),
+        (NORAGAMI, episode(2, 2), ["02 [1080p].hun.ass", "02 [1080p].hun.forced.ass"]),
+        (SEASONS, episode(1, 1), ["S01/Feliratok/01.srt"]),
+        (SEASONS, episode(2, 1), ["S02/Feliratok/01.srt"]),
+        (torrent("AoT", "AoT - HunSub - 01.mkv", "AoT - HunSub - 02.mkv", "AoT - 02.ass"), episode(1, 1), []),
+        (
+            torrent("AoT", "AoT - HunSub - 01.mkv", "AoT - HunSub - 02.mkv", "AoT - 02.ass"),
+            episode(1, 2),
+            ["02.ass"],
+        ),
+        (torrent("Sorozat.S01E01", "a.mkv", "Subs/barmi.srt"), episode(1, 1), ["barmi.srt"]),
+        (torrent("S", "S - 1.mkv", "S - 10.mkv", "S - 10.srt"), episode(1, 1), []),
+    ],
+)
+def test_files_of_the_episode(pack, media, expected):
+    video = pick_file(pack, media)
+    assert video is not None
+    found = [subtitle.file.path for subtitle in find_subtitles(pack, video, media, assume_hungarian=True)]
+    assert len(found) == len(expected)
+    assert all(path.endswith(end) for path, end in zip(found, expected, strict=True))
+
+
+@pytest.mark.parametrize(
+    ("path", "hungarian"),
+    [
+        ("Noragami.hun.ass", True),
+        ("Noragami [HunSub].ass", True),
+        ("Noragami.hu.srt", True),
+        ("Noragami.eng.srt", False),
+        ("ep01.en.srt", False),
+        ("ep01.de.srt", False),
+        ("Film.ger.srt", False),
+        # The file's own name counts more than the folder of a Hungarian release, and the nearest folder most.
+        ("Movie.HUN.1080p/Subs/English.srt", False),
+        ("Movie.HUN.1080p/Subs/English/01.srt", False),
+        ("Movie.ENG/Subs/hun/01.srt", True),
+        # Without a language it depends on the tracker. Short words of a title are not languages.
+        ("01.ass", None),
+        ("Kaland es Mas - 01.srt", None),
+        ("Film de jo - 01.srt", None),
+    ],
+)
+def test_language(path, hungarian):
+    pack = torrent("Valami", "video.mkv", path)
+    for assumed in (True, False):
+        found = find_subtitles(pack, pack.files[0], episode(1, 1), assume_hungarian=assumed)
+        assert bool(found) is (assumed if hungarian is None else hungarian)
+
+
+# --- what the player offers ---
+
+
+def source(tracker: str, *subtitles: str, forced: tuple[str, ...] = ()) -> Source:
+    video = TorrentFile(0, "video.mkv", 1000, 0)
+    files = [TorrentFile(i + 1, path, 10, 0) for i, path in enumerate(subtitles)]
+    found = tuple(Subtitle(file, file.path in forced) for file in files)
+    return Source(tracker, "1", (tracker,), tracker, video, 5, Quality(1080, False, None, True), found)
+
+
+def labels(*args, **kwargs) -> list[tuple[str, str]]:
+    return [(offer.label, offer.file_name) for offer in offers(*args, **kwargs)]
+
+
+def test_own_subtitles_are_numbered_and_styled_ones_offered_twice():
+    own = source("nCore", "a.srt", "b.ass", "c.srt", forced=("c.srt",))
+    assert labels(own, [own], None) == [
+        ("Mellékelt", "a.srt"),
+        ("Mellékelt 2 (konvertált)", "b.vtt"),
+        ("Mellékelt 2", "b.ass"),
+        ("Mellékelt (Forced)", "c.srt"),
+    ]
+
+
+def test_borrowing_names_the_source_and_can_be_forbidden():
+    video, strict, lender = source("a"), source("Majomparádé", "x.srt"), source("nCore", "y.srt")
+    everyone = [video, strict, lender]
+    assert labels(video, everyone, None) == []
+    assert labels(video, everyone, lambda s: s is not strict) == [("Másik forrásból - nCore", "y.srt")]
+    assert labels(video, everyone, lambda s: s is not video) == []
+    assert labels(lender, everyone, lambda _: True) == [("Mellékelt", "y.srt")]
+
+
+# --- ASS to WebVTT ---
+
+
+def ass(*dialogues: str) -> str:
+    return "[Script Info]\nTitle: x\n\n[Events]\nFormat: ...\n" + "".join(
+        f"Dialogue: {d}\n" for d in dialogues
+    )
+
+
+async def convert(content: bytes, *, chunk: int = 7, max_chars: int = 10_000) -> str:
+    async def chunks() -> AsyncGenerator[bytes]:
+        for start in range(0, len(content), chunk):
+            yield content[start : start + chunk]
+
+    return await ass_to_vtt(chunks, max_chars)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (r"{\pos(192,200)}Szia,\hez egy teszt!\NMásodik sor.", "Szia, ez egy teszt!\nMásodik sor."),
+        (r"Első\N\NMásodik", "Első\nMásodik"),  # an empty line would end the cue
+        (r"a < b & c --> d", "a &lt; b &amp; c --&gt; d"),
+        (r"vesszők, a szövegben, maradnak", "vesszők, a szövegben, maradnak"),
+        (r"{\an7\pos(0,0)\p1}m 0 0 l 100 0{\p0}Szöveg", "Szöveg"),
+        (r"{\p1}m 0 0 l 100 0", None),
+        (r"{\pbo3}Nem rajz", "Nem rajz"),
+    ],
+)
+async def test_text_of_a_cue(text, expected):
+    result = await convert(ass(f"0,0:01:23.45,0:01:27.8,Default,,0,0,0,,{text}").encode())
+    cue = f"\n00:01:23.450 --> 00:01:27.800\n{expected}\n" if expected else ""
+    assert result == f"WEBVTT\n{cue}"
+
+
+@pytest.mark.anyio
+async def test_layers_and_frames_of_a_sign_become_one_cue_in_order():
+    content = ass(
+        "0,0:00:09.00,0:00:10.00,D,,0,0,0,,Utolsó",
+        "0,0:00:01.00,0:00:01.50,D,,0,0,0,,Tábla",
+        "1,0:00:01.00,0:00:01.50,D,,0,0,0,,Tábla",
+        "0,0:00:01.50,0:00:02.00,D,,0,0,0,,Tábla",
+        "0,0:00:05.00,0:00:06.00,D,,0,0,0,,Tábla",
+    )
+    lines = [line for line in (await convert(content.encode())).splitlines() if "-->" in line]
+    assert lines == [
+        "00:00:01.000 --> 00:00:02.000",
+        "00:00:05.000 --> 00:00:06.000",
+        "00:00:09.000 --> 00:00:10.000",
+    ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1250"])
+@pytest.mark.parametrize("chunk", [1, 100_000])
+async def test_accents_survive_any_encoding_and_chunk_size(encoding, chunk):
+    content = ass("0,0:00:01.00,0:00:02.00,D,,0,0,0,,Árvíztűrő tükörfúrógép")
+    assert "Árvíztűrő tükörfúrógép" in await convert(content.encode(encoding), chunk=chunk)
+
+
+@pytest.mark.anyio
+async def test_result_is_limited():
+    content = ass(*(f"0,0:00:01.00,0:00:02.00,D,,0,0,0,,Sor {n}" for n in range(100)))
+    with pytest.raises(TooLargeError):
+        await convert(content.encode(), max_chars=200)
+
+
+# --- from the player to the torrent and back ---
+
+VIDEO = "Film.2024.1080p.mkv"
+STYLED = ass("0,0:00:01.00,0:00:02.00,D,,0,0,0,,Üdvözöllek")
+
+
+@pytest.fixture
+def movie(tmp_path, ncore):
+    files = {
+        VIDEO: 10 * PIECE,
+        "Film.2024.1080p.hun.srt": "1\n00:00:01,000 --> 00:00:02,000\nÁrvíztűrő\n".encode("cp1250"),
+        "Subs/Film & más.ass": STYLED.encode(),
+    }
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", files) as swarm:
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE, category="hd_hun")
+        yield swarm
+
+
+def test_subtitles_can_be_played(run_server, movie):
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        assert "💬 Magyar felirat" in stream["description"]
+        offered = {subtitle["label"]: subtitle for subtitle in stream["subtitles"]}
+        assert list(offered) == ["Mellékelt", "Mellékelt 2 (konvertált)", "Mellékelt 2"]
+
+        srt = server.client.get(server.local(offered["Mellékelt"]["url"]))
+        assert "Árvíztűrő" in srt.content.decode("utf-8")  # it was Windows-1250
+        converted = server.client.get(server.local(offered["Mellékelt 2 (konvertált)"]["url"]))
+        assert converted.headers["content-type"].startswith("text/vtt")
+        assert converted.text == "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nÜdvözöllek\n"
+        original = server.client.get(server.local(offered["Mellékelt 2"]["url"]))
+        assert original.text == STYLED
+
+        assert movie.uploaded <= 2 * PIECE  # the video itself is not downloaded
+        head = server.client.head(server.local(offered["Mellékelt"]["url"]))
+        assert (head.status_code, head.content) == (200, b"")
+
+
+def test_only_subtitles_can_be_asked_for_as_subtitles(run_server, movie):
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        wrong = server.path(stream).replace("/stream/", "/subtitles/") + "/film.vtt"
+        assert server.client.get(wrong).status_code == 400
+        assert movie.uploaded == 0
+
+
+def test_nuvio_gets_the_styled_version_first_with_the_address_as_identifier(run_server, movie):
+    with run_server() as server:
+        for agent, first, id_is_url in [
+            (NUVIO, "Mellékelt 2", True),
+            ({}, "Mellékelt 2 (konvertált)", False),
+        ]:
+            (stream,) = server.streams("movie", MOVIE, headers=agent)
+            assert [subtitle["label"] for subtitle in stream["subtitles"]][1] == first
+            assert all((s["id"] == s["url"]) is id_is_url for s in stream["subtitles"])
+            assert id_is_url or all(server.api_key not in s["id"] for s in stream["subtitles"])
+
+
+@pytest.fixture
+def two_releases(tmp_path, ncore):
+    files = {"a.1080p.mkv": 3 * PIECE, "a.srt": 10}
+    with (
+        Swarm(tmp_path / "seed1", "A.Film.1080p", files) as first,
+        Swarm(tmp_path / "seed2", "B.Film.720p", {"b & c.720p.mkv": 2 * PIECE, "b.srt": 10}) as second,
+        Swarm(tmp_path / "seed3", "C.Film.480p", {"c.480p.mkv": PIECE}) as bare,
+    ):
+        for number, swarm in enumerate((first, second, bare), 1):
+            ncore.add(str(number), swarm.torrent, imdb_id=MOVIE)
+        yield
+
+
+def asked(server, extra: str = "") -> list[str]:
+    response = server.client.get(f"/api/{server.api_key}/stremio/subtitles/movie/{MOVIE}{extra}.json")
+    assert response.status_code == 200, response.text
+    return [subtitle["id"] for subtitle in response.json()["subtitles"]]
+
+
+def test_subtitles_always_belong_to_the_played_torrent(run_server, two_releases):
+    with run_server() as server:
+        streams = {stream["behaviorHints"]["filename"]: stream for stream in server.streams("movie", MOVIE)}
+        assert asked(server) == []  # nothing is playing, so any answer would be a guess
+        assert asked(server, f"/filename={quote('b & c.720p.mkv', safe='')}&videoSize={2 * PIECE}") == [
+            "2-1-srt"
+        ]
+        assert asked(server, "/videoSize=5") == []
+        # Nuvio does not tell what it plays, but the server knows.
+        for name, expected in [
+            ("a.1080p.mkv", ["1-1-srt"]),
+            ("b & c.720p.mkv", ["2-1-srt"]),
+            ("c.480p.mkv", []),
+        ]:
+            server.client.head(server.path(streams[name]))
+            assert asked(server) == expected
+
+
+def test_borrowing_has_to_be_turned_on(run_server, two_releases, monkeypatch):
+    with run_server(borrow_subtitles=True) as server:
+        bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
+        assert [subtitle["label"] for subtitle in bare["subtitles"]] == ["Másik forrásból - nCore"]
+    with run_server() as server:
+        bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
+        assert bare["subtitles"] == []
+    # Borrowing would download the whole lender here.
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.ncore.Ncore.needs_whole_torrent", True)
+    with run_server(borrow_subtitles=True) as server:
+        bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
+        assert bare["subtitles"] == []

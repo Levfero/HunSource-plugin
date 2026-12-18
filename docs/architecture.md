@@ -13,7 +13,8 @@ flowchart TD
     end
     adapters --> areas
     subgraph areas["areas"]
-        playback["playback"] --> retention["retention"]
+        subtitles["subtitles"] --> playback["playback"]
+        playback --> retention["retention"]
         retention --> discovery["discovery"]
         discovery --> engine["engine"]
         discovery --> metadata["metadata"]
@@ -28,8 +29,9 @@ are at the end of `server/pyproject.toml`.
 | Layer | Its job | What it does not know |
 | :--- | :--- | :--- |
 | `adapters` | HTTP and the formats of the players | how to search or download |
+| `areas/subtitles` | which subtitles to offer, and their text in a form players can show | how a file is downloaded |
 | `areas/playback` | signed links, requested ranges | HTTP, libtorrent |
-| `areas/discovery` | trackers, reading names, ranking, downloaded `.torrent` files | how a result reaches the player |
+| `areas/discovery` | trackers, reading names, ranking, the subtitle files of a video, downloaded `.torrent` files | how a result reaches the player |
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
 | `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
@@ -56,6 +58,12 @@ are at the end of `server/pyproject.toml`.
 3. `Engine.read` adds the torrent and requests 32 MiB ahead of the playback position, with deadlines. This window moves
    along with playback; when the player leaves, the unused pieces are no longer wanted.
 4. Viewers who need the same piece share a single read.
+
+**Subtitles** – `GET /api/{key}/subtitles/{token}/{file name}`
+
+1. The stream list already contains them. Players that ask separately get those of the torrent being watched:
+   `Playback.now_playing` knows which one that is, even if the player does not say.
+2. `Subtitles.open` reads the file through `Playback.open`, like a video. The extension asked for decides the format.
 
 ## The life of a torrent
 

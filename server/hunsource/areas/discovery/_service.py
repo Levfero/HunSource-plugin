@@ -8,6 +8,7 @@ from hunsource.areas.discovery import _steps
 from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit
 from hunsource.areas.discovery._picking import pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow
+from hunsource.areas.discovery._subtitles import find_subtitles
 from hunsource.areas.discovery._titles import is_about, queries
 from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
@@ -38,6 +39,7 @@ class Discovery:
         self._metadata = metadata
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
+        self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(max_entries=1000, ttl_seconds=1800)
 
     async def start(self) -> None:
@@ -79,6 +81,12 @@ class Discovery:
 
     async def find(self, media_id: MediaId) -> Findings:
         """Every playable source, the best first."""
+        # Players ask for the streams and the subtitles separately, at about the same time.
+        return await self._findings.get(
+            media_id, lambda: self._find(media_id), keep=lambda findings: not findings.problems
+        )
+
+    async def _find(self, media_id: MediaId) -> Findings:
         if not self._trackers:
             return Findings((), ("Nincs beállított tracker.",))
         try:
@@ -156,7 +164,11 @@ class Discovery:
         if check_title and not is_about(torrent.name, media):
             return None
         file = pick_file(torrent, media)
-        return _steps.describe(hit, tracker.name, torrent, file) if file else None
+        if file is None:
+            return None
+        assume_hungarian = tracker.is_hungarian or hit.hungarian
+        subtitles = find_subtitles(torrent, file, media, assume_hungarian=assume_hungarian)
+        return _steps.describe(hit, tracker.name, torrent, file, subtitles)
 
     async def _torrent_data(self, tracker: Tracker, hit: TrackerHit) -> bytes:
         stored = await self._stored(hit.tracker_id, hit.torrent_id)

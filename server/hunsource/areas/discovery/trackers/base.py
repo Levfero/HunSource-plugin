@@ -35,6 +35,7 @@ class Tracker(ABC):
     login_advice: ClassVar[str] = ""  # shown after a rejected login
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
+    is_hungarian: ClassVar[bool] = True  # its users mostly upload Hungarian subtitles
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
 
     def __init__(self, credentials: Credentials, transport: httpx.AsyncBaseTransport | None = None) -> None:

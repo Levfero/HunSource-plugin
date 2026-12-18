@@ -1,5 +1,7 @@
 """Picks the video of a movie or an episode from the files of a torrent."""
 
+from collections.abc import Iterable
+
 from hunsource.areas.discovery._names import is_video
 from hunsource.areas.discovery._numbering import (
     FINAL_SEASON,
@@ -23,14 +25,22 @@ def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
     wants_special = media.episodes[0].season == 0
     if not wants_special:
         videos = [file for file in videos if not is_extra(_folders(file), file.name)]
-    many_seasons = len({season for file in videos if (season := _folder_season(file, media))}) > 1
-    matches = {file: _match(torrent, file, media, many_seasons) for file in videos}
+    matches = {file: _match(torrent, file, media, _has_many_seasons(videos, media)) for file in videos}
     best = max(matches.values(), default=_NO_MATCH)
     if best == _NO_MATCH:
         if len(videos) == 1 and _matches_torrent(torrent, media):
             return videos[0]
         return None
     return max((file for file in videos if matches[file] == best), key=lambda file: file.size)
+
+
+def matches_episode(torrent: Torrent, file: TorrentFile, media: Media) -> bool:
+    """Whether a file that is not a video, e.g. a subtitle, is about the same episode."""
+    return _match(torrent, file, media, _has_many_seasons(torrent.files, media)) != _NO_MATCH
+
+
+def _has_many_seasons(files: Iterable[TorrentFile], media: Media) -> bool:
+    return len({season for file in files if (season := _folder_season(file, media))}) > 1
 
 
 def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool) -> int:

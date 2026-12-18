@@ -45,6 +45,7 @@ class FileList(Tracker):
     name = "FileList"
     base_url = "https://filelist.io"
     searches_names = False
+    is_hungarian = False
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         page = LexborHTMLParser((await http.get("/login.php", params={"returnto": "/"})).text)
