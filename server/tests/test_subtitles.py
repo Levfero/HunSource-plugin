@@ -102,7 +102,7 @@ def source(tracker: str, *subtitles: str, forced: tuple[str, ...] = ()) -> Sourc
     video = TorrentFile(0, "video.mkv", 1000, 0)
     files = [TorrentFile(i + 1, path, 10, 0) for i, path in enumerate(subtitles)]
     found = tuple(Subtitle(file, file.path in forced) for file in files)
-    return Source(tracker, "1", (tracker,), tracker, video, 5, Quality(1080, False, None, True), found)
+    return Source(tracker, "1", (tracker,), tracker, video, 5, Quality(1080, False, None), found)
 
 
 def labels(*args, **kwargs) -> list[tuple[str, str]]:

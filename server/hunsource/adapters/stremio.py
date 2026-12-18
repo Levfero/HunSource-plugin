@@ -11,12 +11,22 @@ from fastapi import APIRouter, Request
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
-from hunsource.areas.playback import Playback
+from hunsource.areas.playback import Choice, Playback
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.core.errors import InvalidRequest
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
+_LANGUAGES = {
+    "hun": "🇭🇺 Magyar",
+    "eng": "🇬🇧 Angol",
+    "jpn": "🇯🇵 Japán",
+    "kor": "🇰🇷 Koreai",
+    "ger": "🇩🇪 Német",
+    "fre": "🇫🇷 Francia",
+    "spa": "🇪🇸 Spanyol",
+    "ita": "🇮🇹 Olasz",
+}
 type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]
 _ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:"]
@@ -80,9 +90,9 @@ def stremio_router(
         findings = await discovery.find(_parse_media_id(media_id))
         return {
             "streams": [
-                _stream(source, f"{base_url}/api/{user.api_key}/stream/{playback.token(source, source.file)}")
-                | {"subtitles": offer_subtitles(request, user, source, findings)}
-                for source in findings.sources
+                _stream(choice, f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}")
+                | {"subtitles": offer_subtitles(request, user, choice.source, findings)}
+                for choice in await playback.choices(user.id, findings.sources)
             ]
             + [
                 {"name": "⚠️ HunSource", "description": problem, "externalUrl": base_url}
@@ -148,12 +158,19 @@ def _parse_media_id(text: str) -> MediaId:
     raise InvalidRequest("Ismeretlen médiaazonosító.")
 
 
-def _stream(source: Source, url: str) -> dict[str, Any]:
+def _token(playback: Playback, source: Source) -> str:
+    return playback.token(source, source.file)
+
+
+def _stream(choice: Choice, url: str) -> dict[str, Any]:
+    source = choice.source
     quality = source.quality
-    title = [f"{quality.resolution}p" if quality.resolution else "?", "HDR" if quality.hdr else None]
+    state = "⚡ Letöltve" if choice.downloaded else "🕒 Legutóbb használt" if choice.last_used else None
+    title = [f"{quality.resolution}p" if quality.resolution else "?", "HDR" if quality.hdr else None, state]
     origin = [f"🧲 {', '.join(source.trackers)}", f"👥 {source.seeders}", f"💾 {_size(source.file.size)}"]
-    subtitle = "💬 Magyar felirat" if source.subtitles else None
-    details = ["🇭🇺 Magyar" if quality.hungarian else None, subtitle, quality.source]
+    has_subtitle = source.subtitles or "hun" in source.embedded_subtitles
+    languages = ", ".join(_LANGUAGES.get(code, code) for code in quality.audio)
+    details = [languages or None, "💬 Magyar felirat" if has_subtitle else None, quality.source]
     lines = [_joined(origin), _joined(details), f"📁 {source.file.name}"]
     return {
         "name": _joined(title),

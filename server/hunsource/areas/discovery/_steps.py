@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from hunsource.areas.discovery._model import Source, Subtitle, TrackerHit
 from hunsource.areas.discovery._names import parse_quality
+from hunsource.areas.discovery._tracks import Tracks
 from hunsource.areas.engine import Torrent, TorrentFile
 
 
@@ -21,6 +22,14 @@ def describe(
         quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian, resolution=hit.resolution),
         subtitles=subtitles,
     )
+
+
+def apply_tracks(source: Source, tracks: Tracks | None) -> Source:
+    """What the details page tells is more reliable than the name and the category."""
+    if tracks is None:
+        return source
+    quality = replace(source.quality, audio=tracks.audio) if tracks.audio else source.quality
+    return replace(source, quality=quality, embedded_subtitles=tracks.subtitles)
 
 
 def merge_duplicates(sources: Iterable[Source]) -> list[Source]:

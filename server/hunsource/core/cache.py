@@ -7,22 +7,30 @@ from collections.abc import Awaitable, Callable, Hashable
 
 
 class Cache[K: Hashable, V]:
-    def __init__(self, *, max_entries: int, ttl_seconds: float) -> None:
+    def __init__(self, *, max_entries: int, ttl_seconds: float, stale_seconds: float = 0) -> None:
+        """For `stale_seconds` after a value expires it is still returned, while it is loaded again."""
         self._max_entries = max_entries
         self._ttl = ttl_seconds
+        self._stale = stale_seconds
         self._entries: OrderedDict[K, tuple[float, V]] = OrderedDict()
         self._loading: dict[K, asyncio.Task[V]] = {}
 
     async def get(
-        self, key: K, load: Callable[[], Awaitable[V]], *, keep: Callable[[V], bool] = lambda _: True
+        self,
+        key: K,
+        load: Callable[[], Awaitable[V]],
+        *,
+        keep: Callable[[V], bool] = lambda _: True,
+        fresh: bool = False,
     ) -> V:
         """The stored value, or the result of `load`. Errors are not stored, only passed on.
 
-        `keep` decides whether a result is worth storing.
+        `keep` decides whether a result is worth storing. `fresh` does not accept an expired value.
         Cancelling one waiting caller does not stop the shared load.
         """
         entry = self._entries.get(key)
-        if entry and time.monotonic() < entry[0]:
+        now = time.monotonic()
+        if entry and now < entry[0]:
             self._entries.move_to_end(key)
             return entry[1]
         task = self._loading.get(key)
@@ -30,7 +38,14 @@ class Cache[K: Hashable, V]:
             task = asyncio.create_task(self._load(key, load, keep))
             self._loading[key] = task
             task.add_done_callback(_retrieve_exception)
+        if entry and not fresh and now < entry[0] + self._stale:
+            return entry[1]
         return await asyncio.shield(task)
+
+    def is_expired(self, key: K) -> bool:
+        """Whether there is a value, but an old one."""
+        entry = self._entries.get(key)
+        return entry is not None and time.monotonic() >= entry[0]
 
     async def _load(self, key: K, load: Callable[[], Awaitable[V]], keep: Callable[[V], bool]) -> V:
         try:

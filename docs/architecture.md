@@ -30,7 +30,7 @@ are at the end of `server/pyproject.toml`.
 | :--- | :--- | :--- |
 | `adapters` | HTTP and the formats of the players | how to search or download |
 | `areas/subtitles` | which subtitles to offer, and their text in a form players can show | how a file is downloaded |
-| `areas/playback` | signed links, requested ranges | HTTP, libtorrent |
+| `areas/playback` | signed links, requested ranges, what each user watched | HTTP, libtorrent |
 | `areas/discovery` | trackers, reading names, ranking, the subtitle files of a video, downloaded `.torrent` files | how a result reaches the player |
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
@@ -48,8 +48,10 @@ are at the end of `server/pyproject.toml`.
    A failing or slow tracker only loses its own results; its error is shown at the end of the list.
 4. For each result: download the `.torrent` file (once, then it comes from the database) → `pick_file` → `describe`.
 5. If nothing was found, the same again by name. These torrents must also have the title in their name.
-6. `merge_duplicates` → `rank`.
-7. `Playback.token` gives every result a signed link.
+6. `merge_duplicates` → `rank`, with the actual languages from the trackers' details pages where they are known. The best
+   results without them are looked up for at most 2 seconds; the rest arrives in the background.
+7. `Playback.choices` puts downloaded torrents first, then the one this user watched last.
+8. `Playback.token` gives every result a signed link.
 
 **Playback** – `GET /api/{key}/stream/{token}`
 
@@ -81,7 +83,7 @@ seeds, it keeps just the downloaders. Switching re-adds the torrent, keeping the
 
 | Place in the data folder | Contents |
 | :--- | :--- |
-| `hunsource.db` | users, tracker accounts, downloaded `.torrent` files, what was watched |
+| `hunsource.db` | users, tracker accounts, downloaded `.torrent` files, languages of torrents, what was watched |
 | `torrents/<id>.resume` | the state of one torrent, used to continue after a restart |
 | `downloads/<id>/` | the files of one torrent |
 

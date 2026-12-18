@@ -17,6 +17,8 @@ class FakeNcore:
         self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
         self.is_down = False
+        self.details: dict[str, str] = {}
+        self.details_requests = 0
         self._session: str | None = None
 
     def add(
@@ -53,6 +55,11 @@ class FakeNcore:
             return httpx.Response(200, text="<html>Belépés</html>")
         if self._session is None or f"session={self._session}" not in request.headers.get("cookie", ""):
             return httpx.Response(302, headers={"Location": "/login.php"})
+        if request.url.path == "/ajax.php":
+            self.details_requests += 1
+            text = self.details.get(request.url.params["id"])
+            is_nfo = request.url.params["action"] == "nfo"
+            return httpx.Response(404) if text is None else httpx.Response(200, text=text if is_nfo else "")
         if request.url.path == "/hitnrun.php":
             self.owed_requests += 1
             if self.owed is None:

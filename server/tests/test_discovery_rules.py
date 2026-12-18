@@ -9,11 +9,12 @@ from hunsource.areas.engine import TorrentFile
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
-        (["Film.2024.2160p.UHD.BluRay.DV.HDR10+.HUN.mkv"], Quality(2160, True, "BluRay", True)),
-        (["Film.720p.WEB-DL.mkv"], Quality(720, False, "WEB-DL", False)),
-        (["01.mkv", "Film_1080p_WEBRip_magyar"], Quality(1080, False, "WEBRip", True)),
-        (["Film.4K.Remux.mkv"], Quality(2160, False, "Remux", False)),
-        (["Huncutka.mkv"], Quality(None, False, None, False)),
+        (["Film.2024.2160p.UHD.BluRay.DV.HDR10+.HUN.mkv"], Quality(2160, True, "BluRay", ("hun",))),
+        (["Film.720p.WEB-DL.mkv"], Quality(720, False, "WEB-DL")),
+        (["01.mkv", "Film_1080p_WEBRip_magyar"], Quality(1080, False, "WEBRip", ("hun",))),
+        (["Film.4K.Remux.mkv"], Quality(2160, False, "Remux")),
+        (["Anime.HUN.JAP.1080p.mkv"], Quality(1080, False, None, ("hun", "jpn"))),
+        (["Huncutka.mkv"], Quality(None, False, None)),
     ],
 )
 def test_quality(names, expected):
@@ -21,7 +22,7 @@ def test_quality(names, expected):
 
 
 def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungarian: bool) -> Source:
-    quality = Quality(resolution, False, None, hungarian)
+    quality = Quality(resolution, False, None, ("hun",) if hungarian else ())
     return Source(tracker, "1", (tracker,), info_hash, TorrentFile(0, "x.mkv", 1000, 0), seeders, quality)
 
 

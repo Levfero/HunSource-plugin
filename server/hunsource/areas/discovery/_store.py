@@ -12,6 +12,17 @@ class TrackerAccountRow(Table):
     totp_secret: Mapped[str | None]
 
 
+class TracksRow(Table):
+    """The languages from a torrent's details page. They never change, so they are only asked for once."""
+
+    __tablename__ = "tracks"
+
+    tracker_id: Mapped[str] = mapped_column(primary_key=True)
+    torrent_id: Mapped[str] = mapped_column(primary_key=True)
+    audio: Mapped[str]  # codes separated by spaces
+    subtitles: Mapped[str]
+
+
 class TorrentFileRow(Table):
     """A downloaded .torrent file. Playback links refer to it, so it must not expire on its own."""
 

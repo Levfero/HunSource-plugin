@@ -69,6 +69,16 @@ where the whole torrent has to be downloaded.
 Animated signs can make an ASS file tens of megabytes long. Only the resulting WebVTT is kept in memory, and the event loop
 gets regular turns, so a conversion does not interrupt other viewers.
 
+## The languages of a torrent are only asked for once
+
+The technical details of a torrent do not change, so they are stored in the database for good. A search asks for the ten best
+results at most, and does not wait long for them. Where the details say nothing, the name and the category decide.
+
+## Old search results are better than waiting
+
+For a day after they expire, stored results are shown at once and refreshed in the background. If they do not contain the
+requested episode, the search waits for fresh ones: the episode may have come out since.
+
 ## Catalogues may be silent
 
 Identifiers are looked up in Cinemeta, Kitsu, TVmaze, Wikidata and, with a key, TMDb. They complement each other, so if one

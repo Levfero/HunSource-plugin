@@ -9,7 +9,12 @@ VIDEO_EXTENSIONS = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".m2ts", ".we
 _RESOLUTION = re.compile(r"\b(2160|1080|720|576|480)[pi]\b", re.IGNORECASE)
 _UHD = re.compile(r"\b(?:4k|uhd)\b", re.IGNORECASE)
 _HDR = re.compile(r"\b(?:hdr(?:10)?(?:\+|plus)?|dv|dovi|dolby[ ._]?vision)\b", re.IGNORECASE)
-_HUNGARIAN = re.compile(r"\b(?:hun|hungarian|magyar)\b", re.IGNORECASE)
+# Two-letter codes are left out: they may be words of the title.
+_AUDIO = {
+    "hun": re.compile(r"\b(?:hun|hungarian|magyar)\b", re.IGNORECASE),
+    "eng": re.compile(r"\b(?:eng|english|angol)\b", re.IGNORECASE),
+    "jpn": re.compile(r"\b(?:jpn|jap|japanese|japán)\b", re.IGNORECASE),
+}
 _SOURCES = {
     "Remux": re.compile(r"\bremux\b", re.IGNORECASE),
     "BluRay": re.compile(r"\b(?:blu-?ray|bdrip|brrip|bd)\b", re.IGNORECASE),
@@ -36,5 +41,9 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
         source=next(
             (label for name in names for label, pattern in _SOURCES.items() if pattern.search(name)), None
         ),
-        hungarian=hungarian or any(_HUNGARIAN.search(name) for name in names),
+        audio=tuple(
+            code
+            for code, pattern in _AUDIO.items()
+            if (code == "hun" and hungarian) or any(pattern.search(name) for name in names)
+        ),
     )

@@ -109,6 +109,13 @@ class Engine:
                 found.append(StoredTorrent(info_hash, status.name, status.total_done, loaded.in_use))
         return found
 
+    def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
+        """Whether the whole file is on the disk."""
+        loaded = self._loaded.get(info_hash)
+        if loaded is None or loaded.handle is None:
+            return False
+        return loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)[file_index] >= size
+
     async def remove(self, info_hash: str) -> bool:
         """Deletes the torrent together with its data. Never touches one that is being watched."""
         return await self._uninterrupted(self._remove(info_hash))
