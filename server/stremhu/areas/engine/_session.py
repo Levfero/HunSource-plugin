@@ -1,0 +1,176 @@
+"""A libtorrent-munkamenet: kérések és a rájuk érkező események összepárosítása."""
+
+import asyncio
+import logging
+import socket
+from collections.abc import Callable
+from contextlib import suppress
+
+import libtorrent as lt
+
+from stremhu.areas.engine._pieces import PieceReader
+from stremhu.areas.engine._settings import session_settings
+from stremhu.core.log import describe
+
+logger = logging.getLogger(__name__)
+
+_GOODBYE_SECONDS = 3
+_ANSWER_SECONDS = 5
+_DELETE_SECONDS = 60  # sok nagy fájl törlése lassú lemezen
+
+type _Question = tuple[str, str]  # mire várunk, melyik torrentnél
+
+
+class TorrentSession:
+    """A `start` és a `close` között használható, egyetlen event loopon."""
+
+    def __init__(self, listen: str, pieces: PieceReader) -> None:
+        self._listen = listen
+        self._pieces = pieces
+        self._answers: dict[_Question, asyncio.Future[bytes | None]] = {}
+        self._checked: dict[str, asyncio.Event] = {}
+        self._stopping = False
+        self._running: set[str] = set()  # nem szüneteltetett torrentek
+        self._signing_off: set[str] = set()  # a tracker még nem nyugtázta a kijelentkezésüket
+        self._quiet = asyncio.Event()  # egyik halmazban sincs semmi
+
+    async def start(self) -> None:
+        self._session = lt.session(session_settings(self._listen))
+        # A libtorrent egy bájttal jelzi, hogy van feldolgozandó esemény. Python-függvényt nem
+        # adhatunk át neki, mert azt a saját szálán, a GIL-re várva hívná.
+        self._wakeup, self._signal = socket.socketpair()
+        self._wakeup.setblocking(False)
+        self._signal.setblocking(False)
+        self._session.set_alert_fd(self._signal.fileno())
+        self._alerts = asyncio.create_task(self._pump_alerts(), name="torrent-alerts")
+
+    def stop_waiting(self) -> None:
+        """A `close` előtt: nagy torrent ellenőrzése percekig tarthat, a leállás nem várhat rá."""
+        self._stopping = True
+        for info_hash, checked in self._checked.items():
+            if not checked.is_set():
+                self._running.discard(info_hash)  # még be sem jelentkezett sehová
+                checked.set()
+
+    async def close(self) -> None:
+        await self._say_goodbye()
+        self._alerts.cancel()
+        await asyncio.gather(self._alerts, return_exceptions=True)
+        del self._session
+        self._wakeup.close()
+        self._signal.close()
+
+    async def _say_goodbye(self) -> None:
+        """Kijelentkezik a trackerekről, és megvárja a válaszukat.
+
+        A munkamenet bontása is megtenné, de az a várakozás alatt a GIL-t is fogja, vagyis az egész
+        program megállna.
+        """
+        self._quiet.clear()
+        self._session.pause()
+        if self._running:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(self._quiet.wait(), _GOODBYE_SECONDS)
+
+    def add(self, info_hash: str, params: "lt.add_torrent_params") -> "lt.torrent_handle":
+        self._checked[info_hash] = asyncio.Event()
+        handle = self._session.add_torrent(params)
+        self._running.add(info_hash)
+        return handle
+
+    async def wait_checked(self, info_hash: str) -> None:
+        """Megvárja, hogy kiderüljön, mely darabok vannak meg a lemezen."""
+        if not self._stopping:
+            await self._checked[info_hash].wait()
+
+    async def resume_data(
+        self, handle: "lt.torrent_handle", *, only_if_modified: bool = False
+    ) -> bytes | None:
+        """A torrent menthető állapota; `None`, ha nem változott vagy nem készült el."""
+        kinds = lt.save_resume_flags_t
+        flags = kinds.flush_disk_cache | kinds.save_info_dict
+        if only_if_modified:
+            flags |= kinds.only_if_modified
+        return await self._ask("resume", handle, _ANSWER_SECONDS, lambda: handle.save_resume_data(flags))
+
+    async def remove(
+        self, info_hash: str, handle: "lt.torrent_handle", *, delete_files: bool = False
+    ) -> None:
+        kind, seconds = ("deleted", _DELETE_SECONDS) if delete_files else ("removed", _ANSWER_SECONDS)
+        options = lt.options_t.delete_files if delete_files else 0
+        await self._ask(kind, handle, seconds, lambda: self._session.remove_torrent(handle, options))
+        self._checked.pop(info_hash, None)
+
+    async def _ask(
+        self, kind: str, handle: "lt.torrent_handle", seconds: float, request: Callable[[], object]
+    ) -> bytes | None:
+        question = (kind, str(handle.info_hash()))
+        future = self._answers[question] = asyncio.get_running_loop().create_future()
+        try:
+            request()
+            return await asyncio.wait_for(future, seconds)
+        except TimeoutError:
+            logger.warning("A torrentmotor nem válaszolt időben: %s", kind)
+            return None
+        finally:
+            del self._answers[question]
+
+    def _answer(self, kind: str, info_hash: str, value: bytes | None = None) -> None:
+        future = self._answers.get((kind, info_hash))
+        if future is not None and not future.done():
+            future.set_result(value)
+
+    async def _pump_alerts(self) -> None:
+        loop = asyncio.get_running_loop()
+        while True:
+            # A `pop_alerts` a korábban kapott eseményeket felszabadítja: ami kell belőlük, azt
+            # még a következő hívás előtt Python-adattá kell alakítani.
+            for alert in self._session.pop_alerts():
+                try:
+                    self._handle(alert)
+                except Exception as error:
+                    logger.error("Hibás torrentesemény: %s %s", type(alert).__name__, describe(error))
+            if not self._running and not self._signing_off:
+                self._quiet.set()
+            await loop.sock_recv(self._wakeup, 4096)
+
+    def _handle(self, alert: "lt.alert") -> None:
+        match alert:
+            # Eltávolított torrentnél a `handle` már üres, az azonosító csak az eseményben van meg.
+            case lt.torrent_removed_alert():
+                info_hash = str(alert.info_hash)
+                self._running.discard(info_hash)
+                self._signing_off.discard(info_hash)
+                self._answer("removed", info_hash)
+            case lt.torrent_deleted_alert() | lt.torrent_delete_failed_alert():
+                self._answer("deleted", str(alert.info_hash))
+            case lt.listen_failed_alert():
+                logger.warning("A torrentport nem nyitható meg, kevesebb peer ér el: %s", alert.message())
+            case lt.torrent_alert():
+                self._handle_torrent(alert, str(alert.handle.info_hash()))
+
+    def _handle_torrent(self, alert: "lt.torrent_alert", info_hash: str) -> None:
+        match alert:
+            case lt.piece_finished_alert():
+                self._pieces.on_downloaded(info_hash, alert.piece_index)
+            case lt.read_piece_alert():
+                error = alert.error.value()
+                self._pieces.on_read(info_hash, alert.piece, b"" if error else bytes(alert.buffer), error)
+            case lt.save_resume_data_alert():
+                self._answer("resume", info_hash, bytes(lt.write_resume_data_buf(alert.params)))
+            case lt.save_resume_data_failed_alert():
+                self._answer("resume", info_hash)
+            case lt.torrent_checked_alert():
+                if checked := self._checked.get(info_hash):
+                    checked.set()
+            case lt.tracker_announce_alert():
+                if alert.event == lt.event_t.stopped:
+                    self._signing_off.add(info_hash)
+            case lt.tracker_reply_alert() | lt.tracker_error_alert():
+                self._signing_off.discard(info_hash)
+            case lt.torrent_paused_alert():
+                self._running.discard(info_hash)
+            case lt.torrent_error_alert() | lt.file_error_alert():
+                logger.error("Torrenthiba: %s", alert.error.message())
+            case lt.fastresume_rejected_alert():
+                logger.warning("A mentett állapot nem használható, a torrent fájljait újra ellenőrzöm.")

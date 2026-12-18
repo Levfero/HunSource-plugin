@@ -1,12 +1,18 @@
 """A torrentmotor viselkedése, amikor a lejátszó szünetel, ugrik vagy eltűnik."""
 
 import asyncio
-from contextlib import aclosing
+import shutil
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing, asynccontextmanager
+from pathlib import Path
 
+import libtorrent as lt
 import pytest
 
 from stremhu.areas.engine import Engine, read_torrent
-from tests.swarm import PIECE, Swarm
+from stremhu.areas.engine._session import TorrentSession
+from stremhu.core.errors import Unavailable
+from tests.swarm import PIECE, Swarm, listen_address
 
 pytestmark = pytest.mark.anyio
 SIZE = 60 * PIECE
@@ -19,10 +25,10 @@ def swarm(tmp_path):
 
 
 @pytest.fixture
-async def engine(tmp_path, monkeypatch):
+async def engine(tmp_path, monkeypatch, swarm):  # a motornak a trackernél előbb kell leállnia
     # Kis előretöltéssel a teszt is eljut oda, hogy nincs több kért darab.
     monkeypatch.setattr("stremhu.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
-    engine = Engine(tmp_path / "data", "127.0.0.1:0")
+    engine = Engine(tmp_path / "data", listen_address())
     await engine.start()
     yield engine
     await engine.close()
@@ -72,7 +78,7 @@ async def test_leaving_viewer_stops_the_download_but_not_the_other_viewer(engine
 
 async def test_close_releases_a_waiting_viewer_without_freezing_the_program(tmp_path, swarm):
     swarm.stop_seeding()
-    engine = Engine(tmp_path / "data", "127.0.0.1:0")
+    engine = Engine(tmp_path / "data", listen_address())
     await engine.start()
     waiting = asyncio.create_task(read(engine, swarm, 0, 10))
     await asyncio.sleep(0.2)
@@ -83,8 +89,131 @@ async def test_close_releases_a_waiting_viewer_without_freezing_the_program(tmp_
 
 
 async def test_tracker_hears_when_the_download_starts_and_stops(tmp_path, swarm):
-    engine = Engine(tmp_path / "data", "127.0.0.1:0")
+    engine = Engine(tmp_path / "data", listen_address())
     await engine.start()
     await read(engine, swarm, 0, 10)
     await engine.close()
     assert (swarm.client_events[0], swarm.client_events[-1]) == ("started", "stopped")
+
+
+@asynccontextmanager
+async def running(data_dir: Path) -> AsyncIterator[Engine]:
+    engine = Engine(data_dir, listen_address())
+    await engine.start()
+    try:
+        yield engine
+    finally:
+        await engine.close()
+
+
+async def until(condition: Callable[[], bool]) -> None:
+    async with asyncio.timeout(6):
+        while not condition():  # noqa: ASYNC110 - a figyelt állapot egy másik kliensé
+            await asyncio.sleep(0.02)
+
+
+async def test_downloaded_data_is_seeded_again_after_a_restart(tmp_path, swarm):
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, SIZE - 1)
+    swarm.stop_seeding()
+    async with running(tmp_path / "data"):  # itt senki nem olvas, csak elindult a program
+        with swarm.leecher(tmp_path / "leecher") as other:
+            await until(lambda: other.status().is_seeding)
+    assert (tmp_path / "leecher/Film/film.mkv").read_bytes() == swarm.contents["film.mkv"]
+
+
+async def test_half_watched_video_continues_after_a_restart(tmp_path, swarm):
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 20 * PIECE - 1)
+        (stored,) = engine.torrents()
+        assert 20 * PIECE <= stored.size < SIZE
+    before = swarm.uploaded
+    async with running(tmp_path / "data") as engine:
+        await asyncio.sleep(0.5)  # közben „csak feltöltőként” már bemutatkozott a seedernek
+        assert await read(engine, swarm, 0, SIZE - 1) == swarm.contents["film.mkv"]
+    assert swarm.uploaded - before <= SIZE - 20 * PIECE  # ami megvolt, nem töltődött le újra
+
+
+async def test_started_torrent_survives_a_crash(tmp_path, swarm):
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+        shutil.copytree(tmp_path / "data", tmp_path / "crashed")  # mintha itt állt volna le a gép
+    async with running(tmp_path / "crashed") as engine:
+        assert [torrent.name for torrent in engine.torrents()] == ["Film"]
+
+
+async def test_damaged_state_file_does_not_stop_the_others(tmp_path, swarm):
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+    (tmp_path / "data/torrents/0000.resume").write_bytes(b"nem bencode")
+    async with running(tmp_path / "data") as engine:
+        assert len(engine.torrents()) == 1
+
+
+async def test_unwatched_torrent_lets_the_seeders_go_and_can_be_watched_again(tmp_path, swarm, monkeypatch):
+    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0.3)
+    monkeypatch.setattr("stremhu.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+        assert swarm.seed_connections == 1
+        await until(lambda: swarm.seed_connections == 0)
+        assert await read(engine, swarm, SIZE - 100, SIZE - 1) == swarm.contents["film.mkv"][-100:]
+
+
+async def test_playback_recovers_when_every_connection_was_lost(tmp_path, swarm, monkeypatch):
+    monkeypatch.setattr("stremhu.areas.engine._engine._RECONNECT_SECONDS", 0.5)
+    monkeypatch.setattr("stremhu.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
+    async with running(tmp_path / "data") as engine:
+        received = b""
+        chunks = engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1)
+        async with asyncio.timeout(4), aclosing(chunks):
+            async for chunk in chunks:
+                received += chunk
+                if len(received) == 2 * PIECE:
+                    await asyncio.sleep(0.5)  # a lejátszó szünetel, és minden kért darab megérkezik
+                    await asyncio.to_thread(swarm.stop_seeding)
+                    await asyncio.to_thread(swarm.resume_seeding)
+        assert received == swarm.contents["film.mkv"]
+
+
+async def test_close_does_not_wait_for_a_long_file_check(tmp_path, swarm, monkeypatch):
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+    handle = TorrentSession._handle_torrent
+
+    def endless_check(self: TorrentSession, alert: lt.torrent_alert, info_hash: str) -> None:
+        if not isinstance(alert, lt.torrent_checked_alert):
+            handle(self, alert, info_hash)
+
+    monkeypatch.setattr(TorrentSession, "_handle_torrent", endless_check)
+    async with asyncio.timeout(3), running(tmp_path / "data") as engine:
+        waiting = asyncio.create_task(read(engine, swarm, 0, SIZE - 1))
+        await asyncio.sleep(0.2)
+    with pytest.raises((asyncio.CancelledError, Unavailable)):
+        await waiting
+
+
+async def test_removing_deletes_everything_but_never_under_a_viewer(tmp_path, swarm, monkeypatch):
+    async with running(tmp_path / "data") as engine:
+        info_hash = read_torrent(swarm.torrent).info_hash
+        async with aclosing(engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1)) as viewer:
+            await anext(viewer)
+            monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+            assert not await engine.remove(info_hash)
+        assert await engine.remove(info_hash)
+        assert engine.torrents() == []
+        assert [path for path in (tmp_path / "data").rglob("*") if path.is_file()] == []
+        assert not await engine.remove(info_hash)
+        # Ugyanaz a torrent később is elindítható.
+        assert await read(engine, swarm, 0, 99) == swarm.contents["film.mkv"][:100]
+
+
+async def test_torrents_with_the_same_name_keep_their_own_files(tmp_path, swarm, monkeypatch):
+    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    with Swarm(tmp_path / "seed2", "Film", {"film.mkv": SIZE}, salt="másik kiadás") as other:
+        async with running(tmp_path / "data") as engine:
+            for source in (swarm, other):
+                assert await read(engine, source, 0, SIZE - 1) == source.contents["film.mkv"]
+            swarm.stop_seeding()
+            assert await engine.remove(read_torrent(other.torrent).info_hash)
+            assert await read(engine, swarm, 0, SIZE - 1) == swarm.contents["film.mkv"]

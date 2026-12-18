@@ -54,6 +54,13 @@ class Tracker(ABC):
     async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
         """Egy oldalnyi találat, és hogy van-e következő oldal."""
 
+    @abstractmethod
+    async def owed_seeds(self) -> set[str]:
+        """Azok a torrentek, amelyeket a tracker szerint még seedelni kell (hit and run).
+
+        Ami ebben nincs benne, az törölhető. Ezért ha a válasz nem egyértelmű, hibát kell dobni.
+        """
+
     async def search(self, imdb_id: str) -> list[TrackerHit]:
         hits: list[TrackerHit] = []
         for page in range(1, _MAX_PAGES + 1):

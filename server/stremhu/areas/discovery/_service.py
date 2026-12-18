@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 # Egy lassú tracker nem tarthatja fel a többi találatát.
 _SEARCH_TIMEOUT_SECONDS = 8
 _FETCH_TIMEOUT_SECONDS = 15
+_OWED_TIMEOUT_SECONDS = 60
 _MAX_HITS_PER_TRACKER = 40
 
 
@@ -125,6 +126,14 @@ class Discovery:
             return row.data if row else None
 
         return await self._db.run(work)
+
+    async def owed_seeds(self, tracker_id: str) -> set[str]:
+        """Azok a torrentek, amelyeket a tracker szerint még seedelni kell."""
+        tracker = self._trackers.get(tracker_id)
+        if tracker is None:
+            raise NotFound(f"Nincs beállított fiók: {tracker_id}")
+        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
+            return await tracker.owed_seeds()
 
     async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
         """A lejátszáshoz szükséges .torrent, amelyet egy korábbi keresés már letöltött."""

@@ -57,6 +57,17 @@ class Ncore(Tracker):
         has_next = page * int(data.get("perpage") or 1) < int(data.get("total_results") or 0)
         return hits, has_next
 
+    async def owed_seeds(self) -> set[str]:
+        response = await self._get("/hitnrun.php", params={"showall": "false"})
+        content = LexborHTMLParser(response.text).css_first("#main_tartalom")
+        if not response.is_success or content is None:
+            raise Unavailable("Az nCore hit and run listája nem olvasható.")
+        links = [link.attributes.get("href") or "" for link in content.css('a[href*="action=details"]')]
+        ids = {httpx.URL(link).params.get("id", "") for link in links}
+        if "" in ids:
+            raise Unavailable("Az nCore hit and run listája megváltozott.")
+        return ids
+
     def _no_results(self, page: str) -> list[TrackerHit]:
         """Találat nélkül az nCore JSON helyett egy HTML-oldalt küld."""
         message = LexborHTMLParser(page).css_first(".lista_mini_error")

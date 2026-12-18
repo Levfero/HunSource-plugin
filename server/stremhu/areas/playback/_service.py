@@ -1,10 +1,12 @@
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from dataclasses import dataclass
 
 from stremhu.areas.discovery import Discovery, Source
 from stremhu.areas.engine import Engine, Torrent, TorrentFile, read_torrent
 from stremhu.areas.playback._links import LinkSigner, Target
 from stremhu.areas.playback._ranges import ByteRange, parse_range
+from stremhu.areas.retention import Retention
 from stremhu.core.errors import NotFound
 
 
@@ -17,17 +19,26 @@ class Media:
     range: ByteRange
     _torrent: Torrent
     _file: TorrentFile
+    _target: Target
     _engine: Engine
+    _retention: Retention
 
-    def read(self) -> AsyncGenerator[bytes]:
+    async def read(self) -> AsyncGenerator[bytes]:
         """A fájl kért része. A letöltés csak ezzel indul el, a link megnyitásával még nem."""
-        return self._engine.read(self._torrent, self._file.index, self.range.start, self.range.end)
+        await self._retention.watched(
+            self._torrent.info_hash, self._target.tracker_id, self._target.torrent_id
+        )
+        chunks = self._engine.read(self._torrent, self._file.index, self.range.start, self.range.end)
+        async with aclosing(chunks):
+            async for chunk in chunks:
+                yield chunk
 
 
 class Playback:
-    def __init__(self, discovery: Discovery, engine: Engine, signing_key: str) -> None:
+    def __init__(self, discovery: Discovery, engine: Engine, retention: Retention, signing_key: str) -> None:
         self._discovery = discovery
         self._engine = engine
+        self._retention = retention
         self._links = LinkSigner(signing_key)
 
     def token(self, source: Source) -> str:
@@ -45,5 +56,7 @@ class Playback:
             range=parse_range(range_header, file.size),
             _torrent=torrent,
             _file=file,
+            _target=target,
             _engine=self._engine,
+            _retention=self._retention,
         )

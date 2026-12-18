@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 import httpx2 as httpx
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from stremhu.areas.accounts import Accounts
 from stremhu.areas.discovery import Discovery
 from stremhu.areas.engine import Engine
 from stremhu.areas.playback import Playback
+from stremhu.areas.retention import Policy, Retention
 from stremhu.core.config import Config
 from stremhu.core.db import Database
 
@@ -28,15 +30,21 @@ class Services:
         self.db.create_tables()
         self.accounts = Accounts(self.db)
         self.discovery = Discovery(self.db, transport)
-        self.engine = Engine(config.downloads_dir, config.torrent_listen)
-        self.playback = Playback(self.discovery, self.engine, config.signing_key())
+        self.engine = Engine(config.data_dir, config.torrent_listen)
+        policy = Policy(timedelta(days=config.keep_days), config.storage_limit)
+        self.retention = Retention(self.db, self.discovery, self.engine, policy)
+        self.playback = Playback(self.discovery, self.engine, self.retention, config.signing_key())
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
         await self.engine.start()
         try:
             await self.discovery.start()
-            yield
+            await self.retention.start()
+            try:
+                yield
+            finally:
+                await self.retention.close()
         finally:
             await self.engine.close()
             await self.discovery.close()

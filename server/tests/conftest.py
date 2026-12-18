@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from stremhu.areas.discovery import Credentials
 from stremhu.core.config import Config
 from stremhu.startup import Services, create_app
 from tests.fake_ncore import FakeNcore
+from tests.swarm import listen_address
 
 BASE_URL = "https://stremhu.invalid"
 
@@ -27,9 +28,15 @@ def ncore() -> FakeNcore:
 class Server:
     """A futó program, ahogy egy lejátszó látja."""
 
-    def __init__(self, client: TestClient, api_key: str) -> None:
+    def __init__(self, client: TestClient, api_key: str, services: Services) -> None:
         self.client = client
         self.api_key = api_key
+        self.services = services
+
+    def call[T](self, work: Callable[..., Awaitable[T]], *args: object) -> T:
+        """Meghív egy aszinkron függvényt a szerver event loopján."""
+        assert self.client.portal is not None
+        return self.client.portal.call(work, *args)
 
     def streams(self, media_type: str, media_id: str) -> list[dict]:
         response = self.client.get(f"/api/{self.api_key}/stremio/stream/{media_type}/{media_id}.json")
@@ -44,7 +51,7 @@ class Server:
 @pytest.fixture
 def run_server(tmp_path: Path, ncore: FakeNcore) -> Callable[[], AbstractContextManager[Server]]:
     """Elindítja a programot; ugyanabban a tesztben többször is hívható, azonos adatmappával."""
-    config = Config(data_dir=tmp_path / "data", public_url=HttpUrl(BASE_URL), torrent_listen="127.0.0.1:0")
+    config = Config(data_dir=tmp_path / "data", public_url=HttpUrl(BASE_URL), torrent_listen=listen_address())
     keys: list[str] = []
 
     @contextmanager
@@ -56,6 +63,6 @@ def run_server(tmp_path: Path, ncore: FakeNcore) -> Callable[[], AbstractContext
                 keys.append(client.portal.call(services.accounts.create, "anna").api_key)
                 credentials = Credentials("anna", ncore.password)
                 client.portal.call(services.discovery.add_tracker, "ncore", credentials)
-            yield Server(client, keys[0])
+            yield Server(client, keys[0], services)
 
     return run

@@ -26,7 +26,12 @@ A kiírt címet kell a lejátszóban kiegészítőként felvenni. A cím tartalm
 | `STREMHU_PUBLIC_URL` | `http://127.0.0.1:7070` | ezen a címen érik el a lejátszók a szervert |
 | `STREMHU_PORT` | `7070` | |
 | `STREMHU_DATA_DIR` | `data` (Dockerben `/data`) | adatbázis, aláírókulcs, letöltések |
+| `STREMHU_KEEP_DAYS` | `14` | ennyi nap után törölhető, amit nem néznek; legalább 3 |
+| `STREMHU_MAX_STORAGE_GB` | nincs korlát | efölött a régebben nézett torrent előbb is törölhető |
 | `STREMHU_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | ezen a porton várja a peereket |
+
+Amit megnéztél, az újraindítás után is seedel. Törölni csak azt törli, amit legalább három napja nem néztek, és
+amit a tracker szerint már nem kell seedelni. Ha a tracker ezt nem mondja meg, onnan semmit nem töröl.
 
 Az adatmappa a trackerek jelszavát is tartalmazza: ne oszd meg, és a mentését is védd.
 

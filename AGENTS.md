@@ -23,7 +23,8 @@ Kész az a változtatás, amelyre a `python scripts/check.py` hiba nélkül lefu
 | Új tracker | egy új fájl: `server/stremhu/areas/discovery/trackers/<név>.py`, minta: `ncore.py` |
 | Keresés, szűrés, rangsor | új lépés a `discovery/_steps.py` fájlban, bekötve a `_service.py: find` függvénybe |
 | Fájl- és torrentnevek értelmezése | `discovery/_names.py`, minden szabályhoz egy sor a `test_discovery_rules.py` táblájában |
-| Letöltés, peerek, darabok | `areas/engine` |
+| Letöltés, seedelés, peerek, darabok | `areas/engine` |
+| Mi törölhető, és mikor | `areas/retention/_rules.py` |
 | Új lejátszó vagy API | új adapter a `server/stremhu/adapters` mappában, bekötve a `startup.py` fájlban |
 | Új beállítás | `core/config.py` |
 
@@ -46,12 +47,17 @@ Kész az a változtatás, amelyre a `python scripts/check.py` hiba nélkül lefu
 
 - **A libtorrent a munkamenet bontásakor fogja a GIL-t.** Előtte szüneteltetni kell, és megvárni a trackerek
   válaszát (`Engine._say_goodbye`), különben az egész program megáll.
-- **Kért darab nélküli torrent „csak feltöltőként” jelentkezik be**, és a seederek bontják vele a kapcsolatot.
-  Ezért a torrent csak olvasáskor, az első kért darabbal együtt kerül a motorba.
+- **Kért darab nélküli torrent „csak feltöltőként” jelentkezik be**: a seederek bontják vele a kapcsolatot, és a
+  libtorrent később sem próbálkozik újra náluk. Nézéshez ezért mindig az első *hiányzó* darabbal együtt kell
+  felvenni (`Engine._add`), akkor is, ha addig seedelt (`Engine._readd`).
+- **Törölni csak biztos tudás alapján szabad.** Ha egy tracker `owed_seeds` válasza nem egyértelmű, hibát kell
+  dobnia, nem üres listát: az üres lista azt jelenti, hogy minden törölhető.
 - **A `pop_alerts` felszabadítja a korábbi eseményeket.** Eseményre hivatkozást eltenni tilos, csak a belőle
   kimásolt adatot.
 - **A trackerre bejelentkezés közvetlenül a HTTP-klienst használja**, nem a `_get` metódust: így a bejelentkező
   oldal sosem indít újabb bejelentkezést.
+- **Tesztben a 0-s port nem használható**: Windowson a TCP-re kapott szám UDP-n foglalt lehet. Erre való a
+  `tests/swarm.py: listen_address`.
 - A lejátszási link formátuma (`playback/_links.py`) és az URL-ek alakja kifelé ígéret: a lejátszók elmentik őket.
 
 ## Git

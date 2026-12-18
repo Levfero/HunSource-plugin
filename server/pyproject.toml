@@ -56,7 +56,7 @@ exhaustive = true
 [[tool.importlinter.contracts]]
 name = "A területek sorrendje"
 type = "layers"
-layers = ["playback", "discovery", "engine | accounts"]
+layers = ["playback", "retention", "discovery", "engine | accounts"]
 containers = ["stremhu.areas"]
 exhaustive = true
 

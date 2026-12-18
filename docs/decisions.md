@@ -31,6 +31,25 @@ Kért darab nélkül a libtorrent „csak feltöltőként” mutatkozik be, és 
 lejátszó szokásos HEAD kérése után így a lejátszás nem indult el. Ugyanezért marad kikapcsolva a
 `close_redundant_connections`: szünet és tekerés után a kapcsolatok megvannak. Mindkettőre teszt van.
 
+## Nézés és seedelés között újrafelvétellel váltunk
+
+A libtorrent nem kapcsolódik vissza azokhoz a seederekhez, akiket „kész” torrentnél egyszer elengedett; a korábbi
+projektben ez 120 másodperces leállást okozott. A torrent kivétele és visszatétele tiszta lapot ad, és egyetlen
+művelet oldja meg vele az újraindítás utáni folytatást, a seederek elengedését és az elveszett kapcsolatok
+helyreállítását.
+
+## Torrentenként külön mappa és állapotfájl
+
+Ugyanaz a kiadás két trackeren azonos nevű, de külön torrent lehet. Közös mappában egymás fájljait írnák, és az egyik
+törlése a másik adatait is vinné. Az állapot azért fájl és nem adatbázissor, mert a libtorrent saját, önmagában
+teljes formátuma, és sérülés esetén csak egyetlen torrentet érint.
+
+## Törölni csak a tracker szavára szabad
+
+A seedelési kötelezettséget a tracker tartja nyilván, ezért az ő listája dönt, nem a saját időmérésünk. Ha a lista
+nem olvasható, semmi nem törlődik. Három napig akkor sem, ha a tracker nem jelez kötelezettséget: a friss letöltés
+késve is megjelenhet a listán. A tárhelykorlát ezeket nem írhatja felül, inkább teljen meg a lemez.
+
 ## Búcsú a trackerektől leállás előtt
 
 A libtorrent a munkamenet bontásakor legfeljebb 5 másodpercig vár a trackerekre, közben fogja a GIL-t. Ezért a

@@ -43,6 +43,20 @@ async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Trac
     assert len(await tracker.search(IMDB)) == 1
 
 
+async def test_owed_seeds_are_read_from_the_hit_and_run_page(tracker: Tracker, ncore):
+    ncore.owed = ["12", "345"]
+    assert await tracker.owed_seeds() == {"12", "345"}
+    ncore.owed = []
+    assert await tracker.owed_seeds() == set()
+
+
+async def test_unreadable_hit_and_run_page_is_an_error_not_an_empty_list(tracker: Tracker, ncore):
+    for unreadable in (None, [""]):
+        ncore.owed = unreadable
+        with pytest.raises(Unavailable):
+            await tracker.owed_seeds()
+
+
 async def test_no_results_is_not_an_error(tracker: Tracker):
     assert await tracker.search("tt0000001") == []
 
