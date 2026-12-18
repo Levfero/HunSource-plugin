@@ -5,7 +5,7 @@ import re
 from hunsource.areas.discovery._model import Subtitle
 from hunsource.areas.discovery._names import is_video
 from hunsource.areas.discovery._numbering import is_extra, is_sample
-from hunsource.areas.discovery._picking import matches_episode
+from hunsource.areas.discovery._picking import files_of_episode, next_episode
 from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Media
 
@@ -34,6 +34,15 @@ def find_subtitles(
     return tuple(sorted(subtitles, key=lambda subtitle: (subtitle.forced, subtitle.file.index)))
 
 
+def following_episode(torrent: Torrent, video: TorrentFile) -> list[TorrentFile]:
+    """The video of the next episode in the same torrent and its subtitles; empty if there is none."""
+    if (found := next_episode(torrent, video)) is None:
+        return []
+    following, media = found
+    subtitles = find_subtitles(torrent, following, media, assume_hungarian=True)
+    return [following, *(subtitle.file for subtitle in subtitles)]
+
+
 def _belonging_to(torrent: Torrent, video: TorrentFile, media: Media) -> list[TorrentFile]:
     files = [f for f in torrent.files if f.size > 0 and f.name.lower().endswith(SUBTITLE_EXTENSIONS)]
     if not (media.episodes and media.episodes[0].season == 0):
@@ -46,7 +55,7 @@ def _belonging_to(torrent: Torrent, video: TorrentFile, media: Media) -> list[To
     ]
     if named_after_video:
         return named_after_video
-    return [file for file in files if matches_episode(torrent, file, media)]
+    return files_of_episode(torrent, files, media)
 
 
 def _stem(file: TorrentFile) -> str:

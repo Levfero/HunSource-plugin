@@ -30,7 +30,7 @@ are at the end of `server/pyproject.toml`.
 | :--- | :--- | :--- |
 | `adapters` | HTTP and the formats of the players | how to search or download |
 | `areas/subtitles` | which subtitles to offer, and their text in a form players can show | how a file is downloaded |
-| `areas/playback` | signed links, requested ranges, what each user watched | HTTP, libtorrent |
+| `areas/playback` | signed links, requested ranges, what each user watched, loading in advance | HTTP, libtorrent |
 | `areas/discovery` | trackers, reading names, ranking, the subtitle files of a video, downloaded `.torrent` files | how a result reaches the player |
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
@@ -60,6 +60,8 @@ are at the end of `server/pyproject.toml`.
 3. `Engine.read` adds the torrent and requests 32 MiB ahead of the playback position, with deadlines. This window moves
    along with playback; when the player leaves, the unused pieces are no longer wanted.
 4. Viewers who need the same piece share a single read.
+5. `Preloader` reads in the background what the player is going to need soon: the end of the video when it starts, and parts
+   of the next episode when nothing is missing from this one.
 
 **Subtitles** – `GET /api/{key}/subtitles/{token}/{file name}`
 

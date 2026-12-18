@@ -32,6 +32,9 @@ into this project. This is the single list of what is done, what comes next, and
   from another torrent can be turned on
 - a better stream list (milestone 4): the actual audio and subtitle languages from nCore's details page; downloaded torrents
   first, then the one this user watched last; stored search results are shown at once and refreshed in the background
+- smoother playback (milestone 5): the end of a video is loaded as soon as it starts, because players read the index there;
+  when an episode has been downloaded, the beginning, the end and the subtitles of the next one follow, from the same
+  torrent only
 - Stremio add-on: manifest, streams and subtitles
 - playback while downloading: Range, HEAD, pausing, seeking, parallel viewers
 - seeding continues after a restart or a crash; cleanup based on the trackers' hit and run lists, the last time watched, and
@@ -41,11 +44,6 @@ into this project. This is the single list of what is done, what comes next, and
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 5. Smoother playback
-
-The start of the next episode is loaded in advance, from the same torrent only. The first and last pieces of a file are
-requested first, because players read both before they start.
 
 ### 6. Users and web interface
 
@@ -82,12 +80,13 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 ## Tried for real
 
 With nCore and Nuvio on Windows, 2026-12-18: login, search, playing a movie and an episode from a large pack (only that
-episode was downloaded), the subtitle menu, and the hit and run list. nCore asks for about 48 hours of seeding, and counts
-the time of partly downloaded torrents too.
+episode was downloaded), the subtitle menu, the languages from the details page, and the hit and run list. nCore asks for
+about 48 hours of seeding, and counts the time of partly downloaded torrents too.
 
 ## Not tried for real yet
 
 - the other six trackers; their pages are only known from the old project's code
-- two-factor login, and the details page of nCore
+- two-factor login
+- how much sooner a video and the next episode start since milestone 5
 - deleting torrents that no longer have to be seeded
 - Stremio, and Nuvio on phones and TVs

@@ -49,6 +49,7 @@ class Services:
             try:
                 yield
             finally:
+                await self.playback.close()
                 await self.retention.close()
         finally:
             await self.engine.close()
