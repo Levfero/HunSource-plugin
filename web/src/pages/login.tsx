@@ -16,6 +16,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
 
   return (
     <main className="login">
+      <img src="/logo.svg" alt="HunSource" />
       <Card title={isSetup ? "Üdv a HunSource-ban!" : "Bejelentkezés"}>
         {isSetup && (
           <p>

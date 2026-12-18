@@ -1,13 +1,14 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f6f7f7, #111615);
-  --card: light-dark(#ffffff, #1a211f);
-  --line: light-dark(#dbe1df, #2c3633);
-  --text: light-dark(#17211e, #e4ebe8);
-  --quiet: light-dark(#5a6965, #94a5a0);
-  --accent: light-dark(#0f766e, #5eead4);
-  --on-accent: light-dark(#ffffff, #08201c);
-  --danger: light-dark(#b42318, #fda29b);
+  /* The colours of the logo. */
+  --page: light-dark(#f5f7fb, #0f172a);
+  --card: light-dark(#ffffff, #182338);
+  --line: light-dark(#dae1ec, #2c3a52);
+  --text: light-dark(#0f172a, #e6ecf5);
+  --quiet: light-dark(#54627a, #97a6bd);
+  --accent: light-dark(#2563eb, #60a5fa);
+  --on-accent: light-dark(#ffffff, #0b1324);
+  --danger: light-dark(#b42332, #fda4af);
   font:
     16px / 1.5 system-ui,
     sans-serif;
@@ -125,6 +126,11 @@ main {
 main.login {
   max-width: 26rem;
   margin: 12vh auto 0;
+}
+
+main.login > img {
+  width: 18rem;
+  margin: 0 auto 0.5rem;
 }
 
 .intro {

@@ -1,3 +1,5 @@
+<img src="web/public/logo.svg" alt="HunSource" width="440">
+
 # HunSource - Nuvio
 
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still

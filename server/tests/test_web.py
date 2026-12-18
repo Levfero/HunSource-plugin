@@ -1,6 +1,7 @@
 """The API of the web interface: who may do what, and what it changes."""
 
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 import httpx2 as httpx
@@ -324,6 +325,12 @@ def test_log_shows_what_happened(server, admin, ncore):
     ncore.add("1", b"not a torrent", imdb_id=MOVIE)
     server.streams("movie", MOVIE)
     assert "A torrent kimarad: ncore/1" in admin("GET", "/log")[-1]["text"]
+
+
+def test_addon_has_the_logo_of_the_interface(server):
+    manifest = server.client.get(f"/api/{server.api_key}/stremio/manifest.json").json()
+    file = Path(__file__).parents[2] / "web/public" / server.local(manifest["logo"]).removeprefix("/")
+    assert file.read_bytes().startswith(b"\x89PNG")
 
 
 def test_pages_are_served_next_to_the_api(run_server, tmp_path):

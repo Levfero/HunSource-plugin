@@ -53,8 +53,8 @@ function Layout({ user, version }: { user: User; version: string }) {
     <div className="layout">
       <header>
         <a href="#/" className="brand">
-          <img src="/icon.svg" alt="" width="28" height="28" />
-          HunSource
+          <img src="/icon.svg" alt="" width="34" height="34" />
+          <img src="/wordmark.svg" alt="HunSource" height="22" />
         </a>
         <nav aria-label="Oldalak">
           {pages.map((page) => (

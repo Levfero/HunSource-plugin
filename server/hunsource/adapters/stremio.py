@@ -76,6 +76,7 @@ def stremio_router(
             "id": "hu.hunsource-nuvio.addon",
             "name": "HunSource - Nuvio",
             "version": version,
+            "logo": f"{base_url}/icon.png",
             "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
             "types": _TYPES,
             "resources": [
