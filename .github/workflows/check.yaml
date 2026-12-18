@@ -1,0 +1,45 @@
+name: Ellenőrzés
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Szerver
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.5"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+      - run: uv run --frozen python ../scripts/check.py
+        working-directory: server
+
+  image:
+    name: Lemezkép
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t stremhu-next .
+      - name: A szerver elindul és válaszol
+        run: |
+          docker run -d --name stremhu -p 7070:7070 stremhu-next
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:7070/api/health
+          docker stop stremhu
+          test "$(docker inspect -f '{{.State.ExitCode}}' stremhu)" = 0
+      - if: failure()
+        run: docker logs stremhu

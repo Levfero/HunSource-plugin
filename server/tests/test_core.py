@@ -1,0 +1,94 @@
+import asyncio
+
+import pytest
+from itsdangerous import URLSafeSerializer
+
+from stremhu.areas.accounts import Accounts
+from stremhu.areas.playback import ByteRange
+from stremhu.areas.playback._links import LinkSigner, Target
+from stremhu.areas.playback._ranges import parse_range
+from stremhu.core.cache import Cache
+from stremhu.core.config import Config
+from stremhu.core.db import Database
+from stremhu.core.errors import InvalidRequest, NotAllowed
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        (None, (0, 99)),
+        ("bytes=10-19", (10, 19)),
+        ("bytes=90-500", (90, 99)),
+        ("bytes=-5", (95, 99)),
+        ("bytes=7-", (7, 99)),
+    ],
+)
+def test_range(header, expected):
+    assert parse_range(header, 100) == ByteRange(*expected)
+
+
+def test_link_from_stremhu_source_still_works_with_the_same_key():
+    old = {"indexer_id": "ncore", "torrent_id": "5", "file_index": 2, "playback_id": "x", "imdb_id": None}
+    token = URLSafeSerializer("kulcs", salt="stream-token").dumps(old)
+    assert LinkSigner("kulcs").read(token) == Target("ncore", "5", 2)
+    with pytest.raises(InvalidRequest):
+        LinkSigner("masik").read(token)
+
+
+def test_signing_key_is_created_once(tmp_path):
+    config = Config(data_dir=tmp_path / "data")
+    assert config.signing_key() == config.signing_key()
+    assert len(config.signing_key()) >= 32
+
+
+@pytest.mark.anyio
+async def test_cache_shares_the_load_and_never_keeps_errors():
+    cache: Cache[str, int] = Cache(max_entries=2, ttl_seconds=60)
+    calls = 0
+
+    async def load() -> int:
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0)
+        if calls == 1:
+            raise InvalidRequest("hiba")
+        return calls
+
+    failed = await asyncio.gather(*(cache.get("a", load) for _ in range(3)), return_exceptions=True)
+    assert [type(error) for error in failed] == [InvalidRequest] * 3
+    assert [await cache.get("a", load) for _ in range(3)] == [2, 2, 2]
+    await cache.get("b", load)
+    await cache.get("c", load)  # kiszorítja a legrégebben használt „a” kulcsot
+    assert await cache.get("a", load) == 5
+
+
+@pytest.mark.anyio
+async def test_cancelled_waiter_does_not_stop_the_shared_load():
+    cache: Cache[str, int] = Cache(max_entries=2, ttl_seconds=60)
+    release = asyncio.Event()
+
+    async def load() -> int:
+        await release.wait()
+        return 1
+
+    impatient, patient = (asyncio.create_task(cache.get("a", load)) for _ in range(2))
+    await asyncio.sleep(0)
+    impatient.cancel()
+    release.set()
+    assert await patient == 1
+
+
+@pytest.mark.anyio
+async def test_accounts(tmp_path):
+    db = Database(tmp_path / "x.db")
+    db.create_tables()
+    accounts = Accounts(db)
+    anna = await accounts.create(" anna ")
+    assert await accounts.by_api_key(anna.api_key) == anna
+    assert anna.api_key not in repr(anna)
+    for name in ("anna", "  "):
+        with pytest.raises(InvalidRequest):
+            await accounts.create(name)
+    with pytest.raises(NotAllowed):
+        await accounts.by_api_key("nincs ilyen")
+    db.close()

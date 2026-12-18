@@ -1,0 +1,71 @@
+import asyncio
+
+import httpx2 as httpx
+import pytest
+
+from stremhu.areas.discovery import Credentials
+from stremhu.areas.discovery.trackers.base import Tracker
+from stremhu.areas.discovery.trackers.ncore import Ncore
+from stremhu.core.errors import NotAllowed, Unavailable
+
+pytestmark = pytest.mark.anyio
+IMDB = "tt1234567"
+
+
+@pytest.fixture
+async def tracker(ncore):
+    ncore.add("1", b"egy", imdb_id=IMDB)
+    ncore.add("2", b"ketto", imdb_id="tt7654321")
+    tracker = Ncore(Credentials("anna", ncore.password), ncore.transport)
+    yield tracker
+    await tracker.close()
+
+
+async def test_parallel_requests_share_one_login(tracker: Tracker, ncore):
+    results = await asyncio.gather(*(tracker.search(IMDB) for _ in range(5)))
+    assert [[hit.torrent_id for hit in hits] for hits in results] == [["1"]] * 5
+    assert ncore.logins == 1
+
+    ncore.expire_session()
+    await asyncio.gather(*(tracker.search(IMDB) for _ in range(5)))
+    assert ncore.logins == 2
+
+
+async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Tracker, ncore, monkeypatch):
+    good, ncore.password = ncore.password, "mas"
+    for _ in range(3):  # sok sikertelen próbálkozásra a tracker zárolhatja a fiókot
+        with pytest.raises(NotAllowed):
+            await asyncio.wait_for(tracker.search(IMDB), 2)
+    assert ncore.login_attempts == 1
+
+    ncore.password = good
+    monkeypatch.setattr("stremhu.areas.discovery.trackers.base._REJECTED_LOGIN_PAUSE_SECONDS", 0)
+    assert len(await tracker.search(IMDB)) == 1
+
+
+async def test_no_results_is_not_an_error(tracker: Tracker):
+    assert await tracker.search("tt0000001") == []
+
+
+@pytest.mark.parametrize("target", ["https://idegen.invalid/x", "http://ncore.pro/x", "https://xncore.pro/x"])
+async def test_redirect_never_takes_the_session_elsewhere(target):
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        return httpx.Response(302, headers={"Location": target})
+
+    tracker = Ncore(Credentials("a", "b"), httpx.MockTransport(handler))
+    with pytest.raises(Unavailable):
+        await tracker.download("https://ncore.pro/letoltes")
+    await tracker.close()
+    assert asked == ["https://ncore.pro/letoltes"]
+
+
+async def test_oversized_torrent_file_is_dropped(monkeypatch):
+    monkeypatch.setattr("stremhu.areas.discovery.trackers.base._MAX_TORRENT_BYTES", 10)
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, content=b"x" * 11))
+    tracker = Ncore(Credentials("a", "b"), transport)
+    with pytest.raises(Unavailable):
+        await tracker.download("https://ncore.pro/letoltes")
+    await tracker.close()

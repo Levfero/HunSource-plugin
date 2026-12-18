@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+# A gép saját szabályai ügynököknek; a közös útmutató az AGENTS.md
+AGENTS.local.md

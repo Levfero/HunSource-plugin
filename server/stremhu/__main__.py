@@ -1,0 +1,49 @@
+"""Parancssor: `python -m stremhu serve | add-user NÉV | add-tracker TRACKER FELHASZNÁLÓNÉV`."""
+
+import argparse
+import asyncio
+import getpass
+import sys
+
+import uvicorn
+
+from stremhu.areas.discovery import Credentials
+from stremhu.core.config import Config
+from stremhu.core.errors import AppError
+from stremhu.core.log import configure_logging
+from stremhu.startup import Services, create_app
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="stremhu", description="StremHU Next")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("serve", help="a szerver indítása")
+    user = commands.add_parser("add-user", help="új felhasználó; kiírja a kiegészítő címét")
+    user.add_argument("name")
+    tracker = commands.add_parser("add-tracker", help="trackerfiók; a jelszót bekéri")
+    tracker.add_argument("tracker")
+    tracker.add_argument("username")
+    arguments = parser.parse_args()
+
+    configure_logging()
+    config = Config()
+    services = Services(config)
+    if arguments.command == "serve":
+        uvicorn.run(create_app(config, services), host="0.0.0.0", port=config.port, access_log=False)
+        return 0
+    try:
+        if arguments.command == "add-user":
+            created = asyncio.run(services.accounts.create(arguments.name))
+            print(f"{config.base_url}/api/{created.api_key}/stremio/manifest.json")
+        else:
+            credentials = Credentials(arguments.username, getpass.getpass("Jelszó: "))
+            asyncio.run(services.discovery.add_tracker(arguments.tracker, credentials))
+            print("A trackerfiók elmentve. A szervert újra kell indítani.")
+    except AppError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

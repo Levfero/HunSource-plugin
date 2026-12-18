@@ -1,0 +1,36 @@
+"""A területek hibáinak fordítása HTTP-válaszra. Az egyetlen hely, ahol ez eldől."""
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from stremhu.areas.playback import RangeNotSatisfiable
+from stremhu.core.errors import AppError, InvalidRequest, NotAllowed, NotFound, Unavailable
+from stremhu.core.log import describe
+
+logger = logging.getLogger(__name__)
+
+_STATUS: dict[type[AppError], int] = {
+    InvalidRequest: 400,
+    NotAllowed: 401,
+    NotFound: 404,
+    RangeNotSatisfiable: 416,
+    Unavailable: 503,
+}
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, _handle)
+
+
+async def _handle(_request: Request, error: Exception) -> JSONResponse:
+    status = next((code for kind, code in _STATUS.items() if isinstance(error, kind)), 500)
+    headers = {"Cache-Control": "no-store"}
+    if isinstance(error, RangeNotSatisfiable):
+        headers["Content-Range"] = f"bytes */{error.size}"
+    if status == 503:
+        headers["Retry-After"] = "5"
+    if status == 500:
+        logger.error("Ismeretlen alkalmazáshiba: %s", describe(error))
+    return JSONResponse({"detail": str(error)}, status, headers)

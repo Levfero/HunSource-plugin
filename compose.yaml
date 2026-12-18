@@ -1,0 +1,15 @@
+services:
+  stremhu:
+    build: .
+    restart: unless-stopped
+    environment:
+      STREMHU_PUBLIC_URL: ${STREMHU_PUBLIC_URL:-http://127.0.0.1:7070}
+    ports:
+      - "7070:7070"
+      - "6881:6881/tcp"
+      - "6881:6881/udp"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

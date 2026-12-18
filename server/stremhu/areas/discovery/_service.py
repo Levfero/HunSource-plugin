@@ -1,0 +1,134 @@
+import asyncio
+import logging
+
+import httpx2 as httpx
+from sqlalchemy.orm import Session
+
+from stremhu.areas.discovery import _steps
+from stremhu.areas.discovery._model import Credentials, Findings, MediaRequest, Source, TrackerHit
+from stremhu.areas.discovery._store import TorrentFileRow, TrackerAccountRow
+from stremhu.areas.discovery.trackers import available_trackers
+from stremhu.areas.discovery.trackers.base import Tracker
+from stremhu.areas.engine import read_torrent
+from stremhu.core.cache import Cache
+from stremhu.core.db import Database, Table
+from stremhu.core.errors import AppError, NotFound
+from stremhu.core.log import describe
+
+logger = logging.getLogger(__name__)
+
+# Egy lassú tracker nem tarthatja fel a többi találatát.
+_SEARCH_TIMEOUT_SECONDS = 8
+_FETCH_TIMEOUT_SECONDS = 15
+_MAX_HITS_PER_TRACKER = 40
+
+
+class Discovery:
+    def __init__(self, db: Database, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._db = db
+        self._transport = transport
+        self._trackers: dict[str, Tracker] = {}
+        self._hits: Cache[tuple[str, str], list[TrackerHit]] = Cache(max_entries=1000, ttl_seconds=1800)
+
+    async def start(self) -> None:
+        def work(session: Session) -> dict[str, Credentials]:
+            rows = session.query(TrackerAccountRow).all()
+            return {row.tracker_id: Credentials(row.username, row.password) for row in rows}
+
+        kinds = available_trackers()
+        for tracker_id, credentials in (await self._db.run(work)).items():
+            self._trackers[tracker_id] = kinds[tracker_id](credentials, self._transport)
+
+    async def close(self) -> None:
+        for tracker in self._trackers.values():
+            await tracker.close()
+
+    async def add_tracker(self, tracker_id: str, credentials: Credentials) -> None:
+        """Belép a trackerre, és siker esetén elmenti a fiókot. A korábbi fiókot lecseréli."""
+        kind = available_trackers().get(tracker_id)
+        if kind is None:
+            raise NotFound(f"Ismeretlen tracker: {tracker_id}")
+        tracker = kind(credentials, self._transport)
+        try:
+            await tracker.log_in()
+            await self._save(
+                TrackerAccountRow(
+                    tracker_id=tracker_id, username=credentials.username, password=credentials.password
+                )
+            )
+        except BaseException:
+            await tracker.close()
+            raise
+        if previous := self._trackers.pop(tracker_id, None):
+            await previous.close()
+        self._trackers[tracker_id] = tracker
+
+    async def find(self, request: MediaRequest) -> Findings:
+        """Minden tracker találata egyszerre; a hibázó tracker csak a saját találatait veszíti el."""
+        trackers = list(self._trackers.values())
+        results = await asyncio.gather(*(self._find_on(tracker, request) for tracker in trackers))
+        sources = [source for found, _ in results for source in found]
+        problems = tuple(problem for _, problem in results if problem)
+        if not trackers:
+            problems = ("Nincs beállított tracker.",)
+        return Findings(tuple(_steps.rank(_steps.merge_duplicates(sources))), problems)
+
+    async def _find_on(self, tracker: Tracker, request: MediaRequest) -> tuple[list[Source], str | None]:
+        try:
+            async with asyncio.timeout(_SEARCH_TIMEOUT_SECONDS):
+                hits = await self._hits.get(
+                    (tracker.id, request.imdb_id), lambda: tracker.search(request.imdb_id)
+                )
+        except TimeoutError:
+            return [], f"A(z) {tracker.name} nem válaszolt időben."
+        except AppError as error:
+            return [], str(error)
+        except Exception as error:
+            logger.warning("A keresés sikertelen: %s %s", tracker.id, describe(error))
+            return [], f"A(z) {tracker.name} most nem érhető el."
+        found = await asyncio.gather(
+            *(self._source(tracker, hit, request) for hit in hits[:_MAX_HITS_PER_TRACKER])
+        )
+        return [source for source in found if source], None
+
+    async def _source(self, tracker: Tracker, hit: TrackerHit, request: MediaRequest) -> Source | None:
+        """A találat lejátszható fájlja; egy hibás torrent nem ronthatja el a többi találatot."""
+        try:
+            async with asyncio.timeout(_FETCH_TIMEOUT_SECONDS):
+                torrent = read_torrent(await self._torrent_data(tracker, hit))
+        except Exception as error:
+            logger.warning("A torrent kimarad: %s/%s %s", hit.tracker_id, hit.torrent_id, describe(error))
+            return None
+        file = _steps.select_file(torrent, request)
+        return _steps.describe(hit, tracker.name, torrent, file) if file else None
+
+    async def _torrent_data(self, tracker: Tracker, hit: TrackerHit) -> bytes:
+        stored = await self._stored(hit.tracker_id, hit.torrent_id)
+        if stored is not None:
+            return stored
+        data = await tracker.download(hit.download_url)
+        read_torrent(data)  # hibás fájlt ne tároljunk
+        await self._save(TorrentFileRow(tracker_id=hit.tracker_id, torrent_id=hit.torrent_id, data=data))
+        return data
+
+    async def _save(self, row: Table) -> None:
+        """Beszúrja a sort, vagy lecseréli az azonos kulcsút."""
+
+        def work(session: Session) -> None:
+            session.merge(row)
+
+        await self._db.run(work)
+
+    async def _stored(self, tracker_id: str, torrent_id: str) -> bytes | None:
+        def work(session: Session) -> bytes | None:
+            row = session.get(TorrentFileRow, (tracker_id, torrent_id))
+            return row.data if row else None
+
+        return await self._db.run(work)
+
+    async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
+        """A lejátszáshoz szükséges .torrent, amelyet egy korábbi keresés már letöltött."""
+        data = await self._stored(tracker_id, torrent_id)
+        if data is None:
+            raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")
+        return data

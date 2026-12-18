@@ -1,0 +1,49 @@
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+
+from stremhu.areas.discovery import Discovery, Source
+from stremhu.areas.engine import Engine, Torrent, TorrentFile, read_torrent
+from stremhu.areas.playback._links import LinkSigner, Target
+from stremhu.areas.playback._ranges import ByteRange, parse_range
+from stremhu.core.errors import NotFound
+
+
+@dataclass(frozen=True, slots=True)
+class Media:
+    """Egy kiszolgálható fájl és a belőle kért tartomány."""
+
+    name: str
+    size: int
+    range: ByteRange
+    _torrent: Torrent
+    _file: TorrentFile
+    _engine: Engine
+
+    def read(self) -> AsyncGenerator[bytes]:
+        """A fájl kért része. A letöltés csak ezzel indul el, a link megnyitásával még nem."""
+        return self._engine.read(self._torrent, self._file.index, self.range.start, self.range.end)
+
+
+class Playback:
+    def __init__(self, discovery: Discovery, engine: Engine, signing_key: str) -> None:
+        self._discovery = discovery
+        self._engine = engine
+        self._links = LinkSigner(signing_key)
+
+    def token(self, source: Source) -> str:
+        return self._links.sign(Target(source.tracker_id, source.torrent_id, source.file.index))
+
+    async def open(self, token: str, range_header: str | None) -> Media:
+        target = self._links.read(token)
+        torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
+        if not 0 <= target.file_index < len(torrent.files):
+            raise NotFound("A torrentben nincs ilyen fájl.")
+        file = torrent.files[target.file_index]
+        return Media(
+            name=file.name,
+            size=file.size,
+            range=parse_range(range_header, file.size),
+            _torrent=torrent,
+            _file=file,
+            _engine=self._engine,
+        )

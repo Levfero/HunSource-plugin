@@ -1,0 +1,85 @@
+[project]
+name = "stremhu"
+version = "0.1.0"
+description = "Saját szerveren futó torrent-streamelő Stremio- és Nuvio-kiegészítőként"
+requires-python = ">=3.13,<3.14"  # a libtorrent kész csomagja 3.13-ig létezik
+license = "GPL-3.0-only"
+dependencies = [
+    "fastapi==0.167.0",
+    "httpx2==2.18.1",
+    "itsdangerous==2.2.0",
+    "libtorrent==2.1.3",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "selectolax==1.0.2",
+    "sqlalchemy==2.1.10",
+    "starlette==1.10.0",
+    "uvicorn==0.58.0",
+]
+
+# Alkalmazás, nem telepíthető csomag: az uv csak a függőségeit kezeli.
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W", "ASYNC", "RUF", "SIM", "PTH"]
+# B008: a FastAPI Depends így használatos. RUF001-003: a magyar szöveg nem elírás.
+ignore = ["B008", "RUF001", "RUF002", "RUF003"]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.13"
+include = ["stremhu", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+filterwarnings = ["error"]
+
+# --- A szerkezet szabályai; a leírásuk: docs/architecture.md ---
+[tool.importlinter]
+root_package = "stremhu"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Minden függőség lefelé mutat"
+type = "layers"
+layers = ["__main__", "startup", "adapters", "areas", "core"]
+containers = ["stremhu"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "A területek sorrendje"
+type = "layers"
+layers = ["playback", "discovery", "engine | accounts"]
+containers = ["stremhu.areas"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "Az aláhúzással kezdődő modul a saját csomagjáé"
+type = "private_modules"
+
+[[tool.importlinter.contracts]]
+name = "libtorrent csak a torrentmotorban"
+type = "protected"
+protected_modules = ["libtorrent"]
+allowed_importers = ["stremhu.areas.engine"]
+
+[[tool.importlinter.contracts]]
+name = "Webes keretrendszer csak az adapterekben"
+type = "forbidden"
+source_modules = ["stremhu.areas", "stremhu.core"]
+forbidden_modules = ["fastapi", "starlette"]
+
+[dependency-groups]
+dev = [
+    "basedpyright==1.40.2",
+    "import-linter==2.18",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
