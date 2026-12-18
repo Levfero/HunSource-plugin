@@ -82,7 +82,7 @@ async def test_cancelled_waiter_does_not_stop_the_shared_load():
 @pytest.mark.anyio
 async def test_accounts(tmp_path):
     db = Database(tmp_path / "x.db")
-    db.create_tables()
+    db.prepare()
     accounts = Accounts(db)
     anna = await accounts.create(" anna ")
     assert await accounts.by_api_key(anna.api_key) == anna

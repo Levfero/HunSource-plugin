@@ -292,14 +292,15 @@ def test_subtitles_always_belong_to_the_played_torrent(run_server, two_releases)
 
 
 def test_borrowing_has_to_be_turned_on(run_server, two_releases, monkeypatch):
-    with run_server(borrow_subtitles=True) as server:
+    def offered(server) -> list[str]:
         bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
-        assert [subtitle["label"] for subtitle in bare["subtitles"]] == ["Másik forrásból - nCore"]
+        return [subtitle["label"] for subtitle in bare["subtitles"]]
+
     with run_server() as server:
-        bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
-        assert bare["subtitles"] == []
+        assert offered(server) == []
+        server.prefer(borrow_subtitles=True)
+        assert offered(server) == ["Másik forrásból - nCore"]
     # Borrowing would download the whole lender here.
     monkeypatch.setattr("hunsource.areas.discovery.trackers.ncore.Ncore.needs_whole_torrent", True)
-    with run_server(borrow_subtitles=True) as server:
-        bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])
-        assert bare["subtitles"] == []
+    with run_server() as server:
+        assert offered(server) == []

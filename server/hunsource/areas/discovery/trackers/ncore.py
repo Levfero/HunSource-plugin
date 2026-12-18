@@ -22,6 +22,7 @@ class Ncore(Tracker):
     id = "ncore"
     name = "nCore"
     base_url = "https://ncore.pro"
+    has_two_factor = True
     has_details = True
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:

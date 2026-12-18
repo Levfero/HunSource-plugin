@@ -5,6 +5,15 @@ updates:
     schedule: { interval: weekly }
     groups:
       server: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups:
+      web: { patterns: ["*"] }
+    ignore:
+      # The generator of the API types needs TypeScript 5.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }

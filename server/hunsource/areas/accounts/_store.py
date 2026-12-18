@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hunsource.core.db import Table
@@ -9,3 +12,15 @@ class UserRow(Table):
     id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
     api_key: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str | None]  # without one the user can only use the add-on
+    is_admin: Mapped[bool]
+
+
+class SessionRow(Table):
+    """A browser where somebody is logged in."""
+
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime]  # UTC without a time zone, because SQLite does not store it

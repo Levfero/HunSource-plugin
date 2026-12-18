@@ -1,5 +1,5 @@
-"""Users: who may use the server, and with which key."""
+"""Users: who may use the server, how they log in, and the key of their players."""
 
-from hunsource.areas.accounts._service import Accounts, User
+from hunsource.areas.accounts._service import SESSION_LENGTH, Accounts, User
 
-__all__ = ["Accounts", "User"]
+__all__ = ["SESSION_LENGTH", "Accounts", "User"]

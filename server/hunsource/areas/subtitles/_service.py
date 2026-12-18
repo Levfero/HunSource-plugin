@@ -17,14 +17,13 @@ _MAX_STORED_BYTES = 2 * 1024 * 1024
 
 
 class Subtitles:
-    def __init__(self, discovery: Discovery, playback: Playback, *, may_borrow: bool) -> None:
+    def __init__(self, discovery: Discovery, playback: Playback) -> None:
         self._discovery = discovery
         self._playback = playback
-        self._may_borrow = may_borrow
         self._texts: Cache[tuple[str, bool], bytes] = Cache(max_entries=32, ttl_seconds=3600)
 
-    def offers(self, source: Source, findings: Findings) -> list[Offer]:
-        return offers(source, findings.sources, self._can_lend if self._may_borrow else None)
+    def offers(self, source: Source, findings: Findings, *, may_borrow: bool) -> list[Offer]:
+        return offers(source, findings.sources, self._can_lend if may_borrow else None)
 
     def _can_lend(self, source: Source) -> bool:
         # Where the whole torrent has to be downloaded, a subtitle would cost gigabytes.

@@ -5,6 +5,8 @@ __pycache__/
 .import_linter_cache/
 node_modules/
 dist/
+# Generated from web/openapi.json
+web/src/api-types.ts
 data/
 .env
 .env.*

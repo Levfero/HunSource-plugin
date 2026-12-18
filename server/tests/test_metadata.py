@@ -2,16 +2,23 @@ import httpx2 as httpx
 import pytest
 
 from hunsource.areas.metadata import Entry, Episode, Media, MediaId, Metadata
+from hunsource.core.db import Database
 from hunsource.core.errors import NotFound
+from hunsource.core.settings import SettingsStore
 
 pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-async def metadata(catalogs):
-    metadata = Metadata("kulcs", httpx.MockTransport(catalogs.handle))
+async def metadata(catalogs, tmp_path):
+    db = Database(tmp_path / "x.db")
+    db.prepare()
+    metadata = Metadata(SettingsStore(db), httpx.MockTransport(catalogs.handle))
+    await metadata.set_tmdb_key("kulcs")
+    catalogs.requests.clear()
     yield metadata
     await metadata.close()
+    db.close()
 
 
 async def test_imdb_identifier_needs_no_request(metadata, catalogs):

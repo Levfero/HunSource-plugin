@@ -6,7 +6,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from hunsource.areas.playback import RangeNotSatisfiable
-from hunsource.core.errors import AppError, InvalidRequest, NotAllowed, NotFound, Unavailable
+from hunsource.core.errors import (
+    AppError,
+    Forbidden,
+    InvalidRequest,
+    NeedsConfirmation,
+    NotAllowed,
+    NotFound,
+    Unavailable,
+)
 from hunsource.core.log import describe
 
 logger = logging.getLogger(__name__)
@@ -14,7 +22,9 @@ logger = logging.getLogger(__name__)
 _STATUS: dict[type[AppError], int] = {
     InvalidRequest: 400,
     NotAllowed: 401,
+    Forbidden: 403,
     NotFound: 404,
+    NeedsConfirmation: 409,
     RangeNotSatisfiable: 416,
     Unavailable: 503,
 }

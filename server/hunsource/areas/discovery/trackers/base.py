@@ -36,6 +36,7 @@ class Tracker(ABC):
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
     is_hungarian: ClassVar[bool] = True  # its users mostly upload Hungarian subtitles
+    has_two_factor: ClassVar[bool] = False  # `Credentials.totp_secret` is used
     has_details: ClassVar[bool] = False  # `details` is implemented
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
 
@@ -129,6 +130,10 @@ class Tracker(ABC):
 
     async def close(self) -> None:
         await self._http.aclose()
+
+    @property
+    def username(self) -> str:
+        return self._credentials.username
 
     @property
     def _rejected_message(self) -> str:

@@ -1,4 +1,4 @@
-"""Command line: `python -m hunsource serve | add-user NAME | add-tracker TRACKER USERNAME`."""
+"""Command line: `python -m hunsource serve | reset-password NAME`."""
 
 import argparse
 import asyncio
@@ -7,8 +7,9 @@ import sys
 
 import uvicorn
 
-from hunsource.areas.discovery import Credentials, available_trackers
+from hunsource.areas.accounts import Accounts
 from hunsource.core.config import Config
+from hunsource.core.db import Database
 from hunsource.core.errors import AppError
 from hunsource.core.log import configure_logging
 from hunsource.startup import Services, create_app
@@ -18,34 +19,34 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="hunsource", description="HunSource - Nuvio")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("serve", help="a szerver indítása")
-    user = commands.add_parser("add-user", help="új felhasználó; kiírja a kiegészítő címét")
-    user.add_argument("name")
-    tracker = commands.add_parser("add-tracker", help="trackerfiók; a jelszót bekéri")
-    tracker.add_argument("tracker", choices=sorted(available_trackers()))
-    tracker.add_argument("username")
-    tracker.add_argument("--2fa", dest="two_factor", action="store_true", help="kétlépcsős azonosítás")
+    reset = commands.add_parser("reset-password", help="új jelszó, ha a régi elveszett; futás közben is")
+    reset.add_argument("name")
     arguments = parser.parse_args()
 
     configure_logging()
     config = Config()
-    services = Services(config)
     if arguments.command == "serve":
-        uvicorn.run(create_app(config, services), host="0.0.0.0", port=config.port, access_log=False)
+        app = create_app(config, Services(config))
+        uvicorn.run(app, host="0.0.0.0", port=config.port, access_log=False)
         return 0
     try:
-        if arguments.command == "add-user":
-            created = asyncio.run(services.accounts.create(arguments.name))
-            print(f"{config.base_url}/api/{created.api_key}/stremio/manifest.json")
-        else:
-            password = getpass.getpass("Jelszó: ")
-            secret = getpass.getpass("A 2FA titkos kulcsa: ") if arguments.two_factor else None
-            credentials = Credentials(arguments.username, password, secret)
-            asyncio.run(services.discovery.add_tracker(arguments.tracker, credentials))
-            print("A trackerfiók elmentve. A szervert újra kell indítani.")
+        asyncio.run(_reset_password(config, arguments.name))
     except AppError as error:
         print(error, file=sys.stderr)
         return 1
+    print("Az új jelszó elmentve.")
     return 0
+
+
+async def _reset_password(config: Config, name: str) -> None:
+    db = Database(config.database_path)
+    try:
+        db.prepare()
+        accounts = Accounts(db)
+        user = await accounts.by_name(name)
+        await accounts.set_password(user.id, getpass.getpass("Új jelszó: "))
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":

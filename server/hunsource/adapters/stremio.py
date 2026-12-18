@@ -12,6 +12,7 @@ from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Choice, Playback
+from hunsource.areas.preferences import Preferences, PreferenceStore, arrange
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.core.errors import InvalidRequest
 
@@ -42,18 +43,21 @@ def stremio_router(
     discovery: Discovery,
     playback: Playback,
     subtitles: Subtitles,
+    preferences: PreferenceStore,
     base_url: str,
     version: str,
 ) -> APIRouter:
-    router = APIRouter(prefix="/api/{api_key}/stremio")
+    router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
 
     def offer_subtitles(
-        request: Request, user: User, source: Source, findings: Findings
+        request: Request, user: User, source: Source, findings: Findings, wanted: Preferences
     ) -> list[dict[str, str]]:
         agent = request.headers.get("user-agent", "").lower()
         largest_styled = next((size for name, size in _SHOWS_STYLES.items() if agent.startswith(name)), None)
         found: list[dict[str, str]] = []
-        for offer in _ordered(subtitles.offers(source, findings), largest_styled or 0):
+        for offer in _ordered(
+            subtitles.offers(source, findings, may_borrow=wanted.borrow_subtitles), largest_styled or 0
+        ):
             token = playback.token(offer.source, offer.subtitle.file)
             url = f"{base_url}/api/{user.api_key}/subtitles/{token}/{quote(offer.file_name)}"
             # Nuvio's apps only recognise a subtitle they already have if the identifier is its address.
@@ -87,11 +91,13 @@ def stremio_router(
         request: Request, api_key: str, media_type: MediaType, media_id: str
     ) -> dict[str, list[dict[str, Any]]]:
         user = await accounts.by_api_key(api_key)
-        findings = await discovery.find(_parse_media_id(media_id))
+        wanted = await preferences.of(user.id)
+        everything = await discovery.find(_parse_media_id(media_id))
+        findings = arrange(everything, wanted)
         return {
             "streams": [
                 _stream(choice, f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}")
-                | {"subtitles": offer_subtitles(request, user, choice.source, findings)}
+                | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
                 for choice in await playback.choices(user.id, findings.sources)
             ]
             + [
@@ -113,7 +119,10 @@ def stremio_router(
         )
         if played is None and len(findings.sources) == 1:
             played = findings.sources[0]
-        return {"subtitles": offer_subtitles(request, user, played, findings) if played else []}
+        if played is None:
+            return {"subtitles": []}
+        wanted = await preferences.of(user.id)
+        return {"subtitles": offer_subtitles(request, user, played, findings, wanted)}
 
     return router
 
