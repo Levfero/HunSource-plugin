@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -9,6 +9,7 @@ from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine
 from hunsource.areas.retention._rules import Candidate, Policy, choose
 from hunsource.areas.retention._store import WatchedTorrentRow
+from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
 from hunsource.core.log import describe
 
@@ -42,7 +43,7 @@ class Retention:
 
     async def watched(self, info_hash: str, tracker_id: str, torrent_id: str) -> None:
         """Notes that a torrent is watched. Call it before downloading, so that no torrent lacks a source."""
-        now = _now()
+        now = utc_now()
         noted = self._noted.get(info_hash)
         if noted is not None and (now - noted).total_seconds() < _NOTE_SECONDS:
             return
@@ -63,7 +64,7 @@ class Retention:
 
     async def clean_up(self, now: datetime | None = None) -> list[str]:
         """Deletes the torrents that are no longer needed, and returns their names."""
-        now = now or _now()
+        now = now or utc_now()
         torrents = self._engine.torrents()
         stored = sum(torrent.size for torrent in torrents)
         sources = await self._sources()
@@ -120,7 +121,3 @@ class Retention:
 
         await self._db.run(work)
         self._noted.pop(info_hash, None)
-
-
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)

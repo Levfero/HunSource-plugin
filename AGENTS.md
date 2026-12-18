@@ -26,6 +26,7 @@ A change is done when `python scripts/check.py` passes.
 | Which file of a torrent to play | `discovery/_picking.py`, with the real torrent as a case in `test_episode_picking.py` |
 | Which subtitle files belong to a video | `discovery/_subtitles.py` |
 | Labels and formats of subtitles | `areas/subtitles` |
+| Languages from a tracker's details page | `details` in the tracker's file, and `discovery/_tracks.py` |
 | Quality and language from names | `discovery/_names.py` |
 | New catalogue of movies or series | one new file in `areas/metadata/catalogs`, used in `areas/metadata/_service.py` |
 | Downloading, seeding, peers, pieces | `areas/engine` |

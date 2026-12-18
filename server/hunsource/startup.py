@@ -37,7 +37,7 @@ class Services:
         self.engine = Engine(config.data_dir, config.torrent_listen)
         policy = Policy(timedelta(days=config.keep_days), config.storage_limit)
         self.retention = Retention(self.db, self.discovery, self.engine, policy)
-        self.playback = Playback(self.discovery, self.engine, self.retention, config.signing_key())
+        self.playback = Playback(self.db, self.discovery, self.engine, self.retention, config.signing_key())
         self.subtitles = Subtitles(self.discovery, self.playback, may_borrow=config.borrow_subtitles)
 
     @asynccontextmanager

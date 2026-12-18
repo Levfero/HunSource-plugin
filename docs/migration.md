@@ -30,6 +30,8 @@ into this project. This is the single list of what is done, what comes next, and
 - subtitles (milestone 3): Hungarian subtitle files of the watched torrent, matched to the episode; older encodings are
   turned into UTF-8; ASS is offered as it is and converted to WebVTT while it is read, so large files work too; borrowing
   from another torrent can be turned on
+- a better stream list (milestone 4): the actual audio and subtitle languages from nCore's details page; downloaded torrents
+  first, then the one this user watched last; stored search results are shown at once and refreshed in the background
 - Stremio add-on: manifest, streams and subtitles
 - playback while downloading: Range, HEAD, pausing, seeking, parallel viewers
 - seeding continues after a restart or a crash; cleanup based on the trackers' hit and run lists, the last time watched, and
@@ -39,11 +41,6 @@ into this project. This is the single list of what is done, what comes next, and
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 4. A better stream list
-
-Actual audio and subtitle tracks from the tracker's details page. Torrents that are already downloaded or were used last come
-first. Stored search results are shown at once and refreshed in the background.
 
 ### 5. Smoother playback
 
@@ -82,9 +79,15 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 | Looking for a series' second IMDb entry by its title | the search by name finds the same torrents |
 | VPN speed test, event loop monitor | tools for development, not for everyday use |
 
+## Tried for real
+
+With nCore and Nuvio on Windows, 2026-12-18: login, search, playing a movie and an episode from a large pack (only that
+episode was downloaded), the subtitle menu, and the hit and run list. nCore asks for about 48 hours of seeding, and counts
+the time of partly downloaded torrents too.
+
 ## Not tried for real yet
 
-- every tracker with a real account: login, search, and recognising the hit and run list; their pages are only known from the
-  old project's code
-- how nCore counts seeding a partly downloaded torrent that was continued after a restart
-- a real player (Stremio, Nuvio)
+- the other six trackers; their pages are only known from the old project's code
+- two-factor login, and the details page of nCore
+- deleting torrents that no longer have to be seeded
+- Stremio, and Nuvio on phones and TVs

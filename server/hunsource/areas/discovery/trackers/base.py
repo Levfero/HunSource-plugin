@@ -36,6 +36,7 @@ class Tracker(ABC):
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
     is_hungarian: ClassVar[bool] = True  # its users mostly upload Hungarian subtitles
+    has_details: ClassVar[bool] = False  # `details` is implemented
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
 
     def __init__(self, credentials: Credentials, transport: httpx.AsyncBaseTransport | None = None) -> None:
@@ -102,6 +103,10 @@ class Tracker(ABC):
             if not has_next or len(hits) >= _ENOUGH_HITS:
                 break
         return hits
+
+    async def details(self, torrent_id: str) -> str:
+        """The technical details written by the uploader, as text or HTML."""
+        raise NotImplementedError
 
     async def download(self, url: str) -> bytes:
         response = await self._get(url, max_bytes=_MAX_TORRENT_BYTES)

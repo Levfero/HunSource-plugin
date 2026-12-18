@@ -7,9 +7,10 @@ from sqlalchemy.orm import Session
 from hunsource.areas.discovery import _steps
 from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit
 from hunsource.areas.discovery._picking import pick_file
-from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow
+from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
 from hunsource.areas.discovery._titles import is_about, queries
+from hunsource.areas.discovery._tracks import Tracks, parse_tracks
 from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.engine import read_torrent
@@ -29,6 +30,9 @@ _IDENTIFY_TIMEOUT_SECONDS = 10
 _NUMBERS_TIMEOUT_SECONDS = 5
 _NAME_SEARCH_TIMEOUT_SECONDS = 20
 _MAX_HITS_PER_TRACKER = 40
+# The details page is only asked for the results that the viewer is likely to see.
+_DESCRIBED_SOURCES = 10
+_TRACKS_TIMEOUT_SECONDS = 2
 
 
 class Discovery:
@@ -40,7 +44,10 @@ class Discovery:
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
         self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
-        self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(max_entries=1000, ttl_seconds=1800)
+        self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
+            max_entries=1000, ttl_seconds=1800, stale_seconds=24 * 3600
+        )
+        self._background: set[asyncio.Task[Tracks | None]] = set()
 
     async def start(self) -> None:
         def work(session: Session) -> dict[str, Credentials]:
@@ -52,6 +59,9 @@ class Discovery:
             self._trackers[tracker_id] = kinds[tracker_id](credentials, self._transport)
 
     async def close(self) -> None:
+        for task in self._background:
+            task.cancel()
+        await asyncio.gather(*self._background, return_exceptions=True)
         for tracker in self._trackers.values():
             await tracker.close()
 
@@ -96,12 +106,66 @@ class Discovery:
             return Findings((), (str(error),))
         except TimeoutError:
             return Findings((), ("A katalógusok most nem válaszolnak, próbáld újra.",))
-        queries = [Query(imdb_id) for imdb_id in media.imdb_ids]
-        (hits, problems), media = await asyncio.gather(self._search(queries), self._with_numbers(media))
+        searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in self._trackers.values()]
+        expired = [(t, query) for t, query in searches if self._hits.is_expired((t.id, query))]
+        (hits, problems), media = await asyncio.gather(self._search(searches), self._with_numbers(media))
         sources = await self._sources(hits, media)
+        if not sources and expired:  # the stored results may be older than the episode
+            hits, _ = await self._search(expired, fresh=True)
+            sources = await self._sources(hits, media)
         if not sources:
             sources = await self._find_by_name(media)
-        return Findings(tuple(_steps.rank(_steps.merge_duplicates(sources))), problems)
+        return Findings(tuple(await self._with_tracks(_steps.merge_duplicates(sources))), problems)
+
+    async def _with_tracks(self, sources: list[Source]) -> list[Source]:
+        """Ranks the sources, with the actual languages where the tracker tells them."""
+        known = await self._known_tracks(sources)
+        ranked = _steps.rank(_steps.apply_tracks(source, known.get(_key(source))) for source in sources)
+        unknown = [s for s in ranked if _key(s) not in known and self._trackers[s.tracker_id].has_details]
+        asked = unknown[:_DESCRIBED_SOURCES]
+        if not asked:
+            return ranked
+        loading = [asyncio.create_task(self._load_tracks(*_key(source))) for source in asked]
+        self._background.update(loading)
+        for task in loading:
+            task.add_done_callback(self._background.discard)
+        # Whatever does not arrive in time is stored in the background, for the next time.
+        done, _ = await asyncio.wait(loading, timeout=_TRACKS_TIMEOUT_SECONDS)
+        found = {
+            _key(source): task.result() for source, task in zip(asked, loading, strict=True) if task in done
+        }
+        return _steps.rank(_steps.apply_tracks(source, found.get(_key(source))) for source in ranked)
+
+    async def _known_tracks(self, sources: list[Source]) -> dict[tuple[str, str], Tracks]:
+        keys = {_key(source) for source in sources}
+
+        def work(session: Session) -> dict[tuple[str, str], Tracks]:
+            rows = session.query(TracksRow).filter(TracksRow.torrent_id.in_({key[1] for key in keys}))
+            found = {
+                (row.tracker_id, row.torrent_id): Tracks(
+                    tuple(row.audio.split()), tuple(row.subtitles.split())
+                )
+                for row in rows
+            }
+            return {key: tracks for key, tracks in found.items() if key in keys}
+
+        return await self._db.run(work)
+
+    async def _load_tracks(self, tracker_id: str, torrent_id: str) -> Tracks | None:
+        try:
+            tracks = parse_tracks(await self._trackers[tracker_id].details(torrent_id))
+        except Exception as error:
+            logger.info("Az adatlap nem olvasható: %s/%s %s", tracker_id, torrent_id, describe(error))
+            return None
+        await self._save(
+            TracksRow(
+                tracker_id=tracker_id,
+                torrent_id=torrent_id,
+                audio=" ".join(tracks.audio),
+                subtitles=" ".join(tracks.subtitles),
+            )
+        )
+        return tracks
 
     async def _with_numbers(self, media: Media) -> Media:
         """The other numbers of the episode are useful, but not worth a long wait."""
@@ -117,7 +181,8 @@ class Discovery:
             async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
                 media = await self._metadata.add_title(media)
                 for text in queries(media):
-                    hits, _ = await self._search([Query(text, by_name=True)])
+                    query = Query(text, by_name=True)
+                    hits, _ = await self._search([(tracker, query) for tracker in self._trackers.values()])
                     hits = [hit for hit in hits if hit.imdb_id is None or hit.imdb_id in media.imdb_ids]
                     if sources := await self._sources(hits, media, check_title=True):
                         return sources
@@ -125,18 +190,22 @@ class Discovery:
             logger.info("A név szerinti keresés nem ért véget időben.")
         return []
 
-    async def _search(self, queries: list[Query]) -> tuple[list[TrackerHit], tuple[str, ...]]:
+    async def _search(
+        self, searches: list[tuple[Tracker, Query]], *, fresh: bool = False
+    ) -> tuple[list[TrackerHit], tuple[str, ...]]:
         """Asks every tracker at once; a failing tracker only loses its own results."""
         results = await asyncio.gather(
-            *(self._search_on(tracker, query) for tracker in self._trackers.values() for query in queries)
+            *(self._search_on(tracker, query, fresh) for tracker, query in searches)
         )
         hits = {(hit.tracker_id, hit.torrent_id): hit for found, _ in results for hit in found}
         return list(hits.values()), tuple(dict.fromkeys(problem for _, problem in results if problem))
 
-    async def _search_on(self, tracker: Tracker, query: Query) -> tuple[list[TrackerHit], str | None]:
+    async def _search_on(
+        self, tracker: Tracker, query: Query, fresh: bool
+    ) -> tuple[list[TrackerHit], str | None]:
         try:
             async with asyncio.timeout(_SEARCH_TIMEOUT_SECONDS):
-                hits = await self._hits.get((tracker.id, query), lambda: tracker.search(query))
+                hits = await self._hits.get((tracker.id, query), lambda: tracker.search(query), fresh=fresh)
         except TimeoutError:
             return [], f"A(z) {tracker.name} nem válaszolt időben."
         except AppError as error:
@@ -213,3 +282,7 @@ class Discovery:
         if data is None:
             raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")
         return data
+
+
+def _key(source: Source) -> tuple[str, str]:
+    return source.tracker_id, source.torrent_id

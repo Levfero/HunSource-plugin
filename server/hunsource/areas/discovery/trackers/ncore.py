@@ -1,5 +1,6 @@
 """nCore. Knowledge of the site comes from StremHU Source (author: Sappi, GPL-3.0)."""
 
+import asyncio
 from typing import Any
 
 import httpx2 as httpx
@@ -21,6 +22,7 @@ class Ncore(Tracker):
     id = "ncore"
     name = "nCore"
     base_url = "https://ncore.pro"
+    has_details = True
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         data = {"nev": credentials.username, "pass": credentials.password}
@@ -67,6 +69,18 @@ class Ncore(Tracker):
         if message and message.text(strip=True) == "Nincs találat!":
             return []
         raise Unavailable("Az nCore váratlan választ adott.")
+
+    async def details(self, torrent_id: str) -> str:
+        # The NFO usually has the output of MediaInfo; subtitles are often only listed in the description.
+        pages = await asyncio.gather(
+            *(
+                self._get("/ajax.php", params={"action": action, "id": torrent_id})
+                for action in ("nfo", "torrent_drop")
+            )
+        )
+        if not all(page.is_success for page in pages):
+            raise Unavailable("Az nCore adatlapja most nem érhető el.")
+        return "\n".join(page.text for page in pages)
 
     async def owed_seeds(self) -> set[str]:
         page = await self._get_list("/hitnrun.php", params={"showall": "false"})

@@ -37,7 +37,11 @@ class Quality:
     resolution: int | None  # picture height, e.g. 1080
     hdr: bool
     source: str | None  # e.g. BluRay, WEB-DL
-    hungarian: bool
+    audio: tuple[str, ...] = ()  # languages, e.g. "hun"
+
+    @property
+    def hungarian(self) -> bool:
+        return "hun" in self.audio
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +61,8 @@ class Source:
     file: TorrentFile
     seeders: int
     quality: Quality
-    subtitles: tuple[Subtitle, ...] = ()  # Hungarian ones, from the same torrent
+    subtitles: tuple[Subtitle, ...] = ()  # Hungarian files from the same torrent
+    embedded_subtitles: tuple[str, ...] = ()  # languages inside the video, if the tracker tells
 
 
 @dataclass(frozen=True, slots=True)
