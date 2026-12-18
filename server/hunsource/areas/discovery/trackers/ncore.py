@@ -5,7 +5,7 @@ from typing import Any
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery._totp import one_time_code
 from hunsource.areas.discovery.trackers._pages import url_parameters
 from hunsource.areas.discovery.trackers.base import Tracker
@@ -28,13 +28,13 @@ class Ncore(Tracker):
             data["2factor"] = one_time_code(credentials.totp_secret)
         return await http.post("/login.php", data=data)
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         response = await self._get(
             "/torrents.php",
             params=[
                 ("oldal", str(page)),
-                ("miben", "imdb"),
-                ("mire", imdb_id),
+                ("miben", "nev" if query.by_name else "imdb"),
+                ("mire", query.text),
                 ("miszerint", "seeders"),
                 ("hogyan", "DESC"),
                 ("jsons", "true"),

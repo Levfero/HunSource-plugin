@@ -95,7 +95,7 @@ def test_wrong_key_or_token_gives_nothing(run_server, movie):
         assert server.client.get(path.replace(server.api_key, "masik")).status_code == 401
         assert server.client.get(path[:-3] + "xyz").status_code == 400
         assert server.client.get("/api/masik/stremio/manifest.json").status_code == 401
-        unknown = f"/api/{server.api_key}/stremio/stream/movie/kitsu:1.json"
+        unknown = f"/api/{server.api_key}/stremio/stream/movie/valami:1.json"
         assert server.client.get(unknown).status_code == 400
 
 

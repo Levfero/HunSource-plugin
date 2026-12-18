@@ -16,6 +16,7 @@ flowchart TD
         playback["playback"] --> retention["retention"]
         retention --> discovery["discovery"]
         discovery --> engine["engine"]
+        discovery --> metadata["metadata"]
         accounts["accounts"]
     end
     areas --> core["core · shared foundation"]
@@ -31,6 +32,7 @@ are at the end of `server/pyproject.toml`.
 | `areas/discovery` | trackers, reading names, ranking, downloaded `.torrent` files | how a result reaches the player |
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
+| `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
 | `areas/accounts` | users and API keys | everything else |
 | `core` | settings, database, cache, errors, logging | any of the areas |
 
@@ -38,12 +40,14 @@ are at the end of `server/pyproject.toml`.
 
 **Stream list** – `GET /api/{key}/stremio/stream/{type}/{id}.json`
 
-1. The `stremio` adapter reads the identifier and turns it into a `MediaRequest`.
-2. `Discovery.find` searches every tracker at once. A failing or slow tracker only loses its own results; its error is
-   shown at the end of the list.
-3. For each result: download the `.torrent` file (once, then it comes from the database) → `select_file` → `describe`.
-4. `merge_duplicates` → `rank`.
-5. `Playback.token` gives every result a signed link.
+1. The `stremio` adapter reads the identifier and turns it into a `MediaId`.
+2. `Metadata.identify` tells what it means: IMDb identifiers, titles, and the number of the episode.
+3. `Discovery.find` searches every tracker at once, while `Metadata.add_numbers` looks up the other numbers of the episode.
+   A failing or slow tracker only loses its own results; its error is shown at the end of the list.
+4. For each result: download the `.torrent` file (once, then it comes from the database) → `pick_file` → `describe`.
+5. If nothing was found, the same again by name. These torrents must also have the title in their name.
+6. `merge_duplicates` → `rank`.
+7. `Playback.token` gives every result a signed link.
 
 **Playback** – `GET /api/{key}/stream/{token}`
 

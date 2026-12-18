@@ -3,7 +3,7 @@
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
@@ -38,10 +38,10 @@ class Majomparade(Tracker):
         except ValueError:
             return True
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
             "action": "search",
-            "search_text": imdb_id,
+            "search_text": query.text,
             "sort": "5",
             "order_by": "0",
             "page": str(page - 1),

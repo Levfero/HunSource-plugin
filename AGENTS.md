@@ -22,7 +22,10 @@ A change is done when `python scripts/check.py` passes.
 | :--- | :--- |
 | New tracker | one new file: `server/hunsource/areas/discovery/trackers/<name>.py`, modelled on `ncore.py` |
 | Searching, filtering, ranking | a new step in `discovery/_steps.py`, called from `find` in `_service.py` |
-| Reading file and torrent names | `discovery/_names.py`, with a row for each rule in the table of `test_discovery_rules.py` |
+| Season and episode numbers in names | `discovery/_numbering.py`, with a row for each case in `test_episode_picking.py` |
+| Which file of a torrent to play | `discovery/_picking.py`, with the real torrent as a case in `test_episode_picking.py` |
+| Quality and language from names | `discovery/_names.py` |
+| New catalogue of movies or series | one new file in `areas/metadata/catalogs`, used in `areas/metadata/_service.py` |
 | Downloading, seeding, peers, pieces | `areas/engine` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |

@@ -2,6 +2,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
+import httpx2 as httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import HttpUrl
@@ -9,6 +10,7 @@ from pydantic import HttpUrl
 from hunsource.areas.discovery import Credentials
 from hunsource.core.config import Config
 from hunsource.startup import Services, create_app
+from tests.fake_catalogs import FakeCatalogs
 from tests.fake_ncore import FakeNcore
 from tests.swarm import listen_address
 
@@ -23,6 +25,11 @@ def anyio_backend() -> str:
 @pytest.fixture
 def ncore() -> FakeNcore:
     return FakeNcore()
+
+
+@pytest.fixture
+def catalogs() -> FakeCatalogs:
+    return FakeCatalogs()
 
 
 class Server:
@@ -49,14 +56,19 @@ class Server:
 
 
 @pytest.fixture
-def run_server(tmp_path: Path, ncore: FakeNcore) -> Callable[[], AbstractContextManager[Server]]:
+def run_server(
+    tmp_path: Path, ncore: FakeNcore, catalogs: FakeCatalogs
+) -> Callable[[], AbstractContextManager[Server]]:
     """Starts the program; a test may call it several times with the same data folder."""
     config = Config(data_dir=tmp_path / "data", public_url=HttpUrl(BASE_URL), torrent_listen=listen_address())
     keys: list[str] = []
 
+    def internet(request: httpx.Request) -> httpx.Response:
+        return ncore.handle(request) if request.url.host == "ncore.pro" else catalogs.handle(request)
+
     @contextmanager
     def run() -> Iterator[Server]:
-        services = Services(config, ncore.transport)
+        services = Services(config, httpx.MockTransport(internet))
         with TestClient(create_app(config, services)) as client:
             assert client.portal is not None
             if not keys:

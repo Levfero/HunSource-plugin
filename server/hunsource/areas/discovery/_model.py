@@ -4,15 +4,11 @@ from hunsource.areas.engine import Torrent, TorrentFile
 
 
 @dataclass(frozen=True, slots=True)
-class Episode:
-    season: int
-    number: int
+class Query:
+    """What to ask from a tracker."""
 
-
-@dataclass(frozen=True, slots=True)
-class MediaRequest:
-    imdb_id: str
-    episode: Episode | None = None  # none for a movie
+    text: str
+    by_name: bool = False  # otherwise the text is an IMDb identifier
 
 
 @dataclass(frozen=True, slots=True)

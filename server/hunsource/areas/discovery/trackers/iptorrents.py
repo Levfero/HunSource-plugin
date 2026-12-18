@@ -5,7 +5,7 @@ import re
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import attribute, number, path_part
 from hunsource.areas.discovery.trackers.base import Tracker
 
@@ -29,7 +29,9 @@ class IpTorrents(Tracker):
     id = "iptorrents"
     name = "IPTorrents"
     base_url = "https://iptorrents.com"
-    max_parallel = 1  # strict limits: more requests at once are refused
+    # Strict limits: more requests at once are refused, so searches by name are left out too.
+    max_parallel = 1
+    searches_names = False
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         data = {"username": credentials.username, "password": credentials.password}
@@ -38,13 +40,13 @@ class IpTorrents(Tracker):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         return response.url.path in ("/login.php", "/do-login.php")
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         # Some torrents only have the number of the identifier in their description.
-        for query in (imdb_id, imdb_id.removeprefix("tt")):
-            params = {"q": query, "qf": "all", "o": "seeders", **dict.fromkeys(_CATEGORY_IDS, "")}
+        for text in (query.text, query.text.removeprefix("tt")):
+            params = {"q": text, "qf": "all", "o": "seeders", **dict.fromkeys(_CATEGORY_IDS, "")}
             content = LexborHTMLParser((await self._get("/t", params=params)).text)
             rows = content.css("table#torrents tbody tr")
-            if hits := self._read_rows(rows, lambda row: self._read_row(row, imdb_id)):
+            if hits := self._read_rows(rows, lambda row: self._read_row(row, query.text)):
                 # Only the best results, without further pages, because of the strict limits.
                 return sorted(hits, key=lambda hit: hit.seeders, reverse=True)[:_MAX_HITS], False
         return [], False

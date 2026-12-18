@@ -4,6 +4,7 @@ import httpx2 as httpx
 import pytest
 
 from hunsource.areas.discovery import Credentials
+from hunsource.areas.discovery._model import Query
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.discovery.trackers.ncore import Ncore
 from hunsource.core.errors import NotAllowed, Unavailable
@@ -22,12 +23,12 @@ async def tracker(ncore):
 
 
 async def test_parallel_requests_share_one_login(tracker: Tracker, ncore):
-    results = await asyncio.gather(*(tracker.search(IMDB) for _ in range(5)))
+    results = await asyncio.gather(*(tracker.search(Query(IMDB)) for _ in range(5)))
     assert [[hit.torrent_id for hit in hits] for hits in results] == [["1"]] * 5
     assert ncore.logins == 1
 
     ncore.expire_session()
-    await asyncio.gather(*(tracker.search(IMDB) for _ in range(5)))
+    await asyncio.gather(*(tracker.search(Query(IMDB)) for _ in range(5)))
     assert ncore.logins == 2
 
 
@@ -35,12 +36,12 @@ async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Trac
     good, ncore.password = ncore.password, "mas"
     for _ in range(3):  # the tracker may lock the account after many failed attempts
         with pytest.raises(NotAllowed):
-            await asyncio.wait_for(tracker.search(IMDB), 2)
+            await asyncio.wait_for(tracker.search(Query(IMDB)), 2)
     assert ncore.login_attempts == 1
 
     ncore.password = good
     monkeypatch.setattr("hunsource.areas.discovery.trackers.base._REJECTED_LOGIN_PAUSE_SECONDS", 0)
-    assert len(await tracker.search(IMDB)) == 1
+    assert len(await tracker.search(Query(IMDB))) == 1
 
 
 async def test_owed_seeds_are_read_from_the_hit_and_run_page(tracker: Tracker, ncore):
@@ -58,7 +59,7 @@ async def test_unreadable_hit_and_run_page_is_an_error_not_an_empty_list(tracker
 
 
 async def test_no_results_is_not_an_error(tracker: Tracker):
-    assert await tracker.search("tt0000001") == []
+    assert await tracker.search(Query("tt0000001")) == []
 
 
 @pytest.mark.parametrize("target", ["https://idegen.invalid/x", "http://ncore.pro/x", "https://xncore.pro/x"])

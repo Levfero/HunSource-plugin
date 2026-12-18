@@ -10,7 +10,7 @@ import httpx2 as httpx
 import pytest
 
 from hunsource.areas.discovery import Credentials
-from hunsource.areas.discovery._model import TrackerHit
+from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.core.errors import NotAllowed, Unavailable
@@ -306,10 +306,23 @@ def summary(hit: TrackerHit) -> tuple[str, int]:
 
 async def test_search_reads_every_page_and_only_the_right_title(tracker_and_site: tuple[Tracker, Site]):
     tracker, _ = tracker_and_site
-    hits = await tracker.search(IMDB)
+    hits = await tracker.search(Query(IMDB))
     assert [summary(hit) for hit in hits] == [("1", 1234), ("3", 0)]
     assert tuple((hit.hungarian, hit.resolution) for hit in hits) == EXPECTED[tracker.id]
     assert all(hit.download_url.startswith(tracker.base_url) and "1" in hit.download_url for hit in hits[:1])
+
+
+async def test_search_by_name_keeps_every_title_if_the_tracker_supports_it(tracker_and_site):
+    tracker, site = tracker_and_site
+    hits = await tracker.search(Query("matrix", by_name=True))
+    if tracker.searches_names:
+        assert [(hit.torrent_id, hit.imdb_id) for hit in hits] == [
+            ("1", IMDB),
+            ("2", "tt7654321"),
+            ("3", IMDB),
+        ]
+    else:
+        assert (hits, site.requests) == ([], [])
 
 
 async def test_owed_seeds_are_read_from_its_own_list(tracker_and_site: tuple[Tracker, Site]):
@@ -322,7 +335,7 @@ async def test_wrong_password_is_refused_once_and_not_repeated(tracker_and_site:
     tracker._credentials = Credentials("anna", "rossz")
     for _ in range(3):
         with pytest.raises(NotAllowed):
-            await tracker.search(IMDB)
+            await tracker.search(Query(IMDB))
     assert [request.method for request in site.requests].count("POST") == 1
 
 
@@ -362,10 +375,10 @@ async def test_changed_page_is_an_error_and_the_tracker_gets_some_rest(tracker_i
     tracker = available_trackers()[tracker_id](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
     for _ in range(2):
         with pytest.raises(Unavailable, match="megváltozott"):
-            await tracker.search(IMDB)
+            await tracker.search(Query(IMDB))
     asked = len(site.requests)
     with pytest.raises(Unavailable, match="kihagyom"):
-        await tracker.search(IMDB)
+        await tracker.search(Query(IMDB))
     assert len(site.requests) == asked
     await tracker.close()
 
@@ -400,5 +413,5 @@ async def test_huntorrent_login_form_without_a_redirect_is_noticed():
     expired = [html('<form id="loginForm"></form>')]
     site.logged_in = True
     site.pages["/browse/"] = lambda request: expired.pop() if expired else browse(request)
-    assert len(await tracker.search(IMDB)) == 2
+    assert len(await tracker.search(Query(IMDB))) == 2
     await tracker.close()

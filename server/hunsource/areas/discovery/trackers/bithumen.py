@@ -3,7 +3,7 @@
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
@@ -30,8 +30,8 @@ class Bithumen(Tracker):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         return response.status_code == 401 or super()._is_logged_out(response)
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
-        params = {"genre": "0", "search": imdb_id, "page": str(page - 1)}
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
+        params = {"genre": "0", "search": query.text, "page": str(page - 1)}
         content = LexborHTMLParser((await self._get("/browse.php", params=params)).text)
         hits = self._read_rows(content.css("#torrenttable tbody tr")[1:], self._read_row)
         has_next = any(

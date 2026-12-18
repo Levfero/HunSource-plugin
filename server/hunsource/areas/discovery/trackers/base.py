@@ -9,11 +9,12 @@ from typing import Any, ClassVar
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import UnreadableError
 from hunsource.core.errors import NotAllowed, Unavailable
 
 _MAX_PAGES = 5
+_ENOUGH_HITS = 100
 _MAX_TORRENT_BYTES = 48 * 1024 * 1024
 _REJECTED_LOGIN_PAUSE_SECONDS = 600
 _FAILURES_BEFORE_REST = 2
@@ -33,6 +34,7 @@ class Tracker(ABC):
     login_page: ClassVar[str] = "/login.php"  # where the tracker sends visitors who are not logged in
     login_advice: ClassVar[str] = ""  # shown after a rejected login
     max_parallel: ClassVar[int] = 4
+    searches_names: ClassVar[bool] = True
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
 
     def __init__(self, credentials: Credentials, transport: httpx.AsyncBaseTransport | None = None) -> None:
@@ -62,7 +64,7 @@ class Tracker(ABC):
         return response.url.path == self.login_page
 
     @abstractmethod
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         """One page of results (counted from 1), and whether there is a next page."""
 
     @abstractmethod
@@ -72,12 +74,14 @@ class Tracker(ABC):
         Anything not in this set may be deleted. If the response is not clear, raise an error.
         """
 
-    async def search(self, imdb_id: str) -> list[TrackerHit]:
-        """Every torrent with this IMDb identifier. After repeated failures the tracker gets some rest."""
+    async def search(self, query: Query) -> list[TrackerHit]:
+        """The matching torrents. After repeated failures the tracker gets some rest."""
+        if query.by_name and not self.searches_names:
+            return []
         if time.monotonic() < self._resting_until:
             raise Unavailable(f"A(z) {self.name} többször hibázott, ezért két percig kihagyom.")
         try:
-            hits = await self._search_all(imdb_id)
+            hits = await self._search_all(query)
         except NotAllowed:
             raise  # rejected logins have a pause of their own
         except Exception:
@@ -88,13 +92,13 @@ class Tracker(ABC):
         self._failures = 0
         return hits
 
-    async def _search_all(self, imdb_id: str) -> list[TrackerHit]:
+    async def _search_all(self, query: Query) -> list[TrackerHit]:
         hits: list[TrackerHit] = []
         for page in range(1, _MAX_PAGES + 1):
-            found, has_next = await self._search_page(imdb_id, page)
+            found, has_next = await self._search_page(query, page)
             # The tracker's search may also return related titles.
-            hits += [hit for hit in found if hit.imdb_id == imdb_id]
-            if not has_next:
+            hits += [hit for hit in found if query.by_name or hit.imdb_id == query.text]
+            if not has_next or len(hits) >= _ENOUGH_HITS:
                 break
         return hits
 

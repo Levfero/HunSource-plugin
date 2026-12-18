@@ -14,6 +14,7 @@ from hunsource.adapters.stremio import stremio_router
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine
+from hunsource.areas.metadata import Metadata
 from hunsource.areas.playback import Playback
 from hunsource.areas.retention import Policy, Retention
 from hunsource.core.config import Config
@@ -23,13 +24,15 @@ VERSION = "0.1.0"
 
 
 class Services:
-    """The areas. `transport` is the trackers' HTTP connection; tests can replace it."""
+    """The areas. `transport` is the connection to the internet; tests can replace it."""
 
     def __init__(self, config: Config, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.db = Database(config.database_path)
         self.db.create_tables()
         self.accounts = Accounts(self.db)
-        self.discovery = Discovery(self.db, transport)
+        key = config.tmdb_api_key
+        self.metadata = Metadata(key.get_secret_value() if key else None, transport)
+        self.discovery = Discovery(self.db, self.metadata, transport)
         self.engine = Engine(config.data_dir, config.torrent_listen)
         policy = Policy(timedelta(days=config.keep_days), config.storage_limit)
         self.retention = Retention(self.db, self.discovery, self.engine, policy)
@@ -48,6 +51,7 @@ class Services:
         finally:
             await self.engine.close()
             await self.discovery.close()
+            await self.metadata.close()
             self.db.close()
 
 
