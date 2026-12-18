@@ -1,4 +1,4 @@
-"""Stremio-kiegészítő: ezt használja a Stremio és a Nuvio."""
+"""The Stremio add-on, used by both Stremio and Nuvio."""
 
 import re
 from collections.abc import Sequence
@@ -22,7 +22,7 @@ def stremio_router(
     @router.get("/manifest.json")
     async def manifest(api_key: str) -> dict[str, Any]:
         await accounts.by_api_key(api_key)
-        # A lejátszók telepítéskor eltárolják, ezért felhasználófüggő beállítás nem kerülhet bele.
+        # Players store this on installation, so it must not contain anything that depends on the user.
         return {
             "id": "hu.stremhu-next.addon",
             "name": "StremHU Next",
@@ -73,7 +73,7 @@ def _stream(source: Source, url: str) -> dict[str, Any]:
         "description": "\n".join(line for line in lines if line),
         "url": url,
         "behaviorHints": {
-            # A lejátszó a következő epizódnál ugyanebből a torrentből folytatja.
+            # For the next episode the player continues with this same torrent.
             "bingeGroup": f"{source.tracker_id}-{source.torrent_id}",
             "filename": source.file.name,
             "videoSize": source.file.size,

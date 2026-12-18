@@ -33,7 +33,7 @@ async def test_parallel_requests_share_one_login(tracker: Tracker, ncore):
 
 async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Tracker, ncore, monkeypatch):
     good, ncore.password = ncore.password, "mas"
-    for _ in range(3):  # sok sikertelen próbálkozásra a tracker zárolhatja a fiókot
+    for _ in range(3):  # the tracker may lock the account after many failed attempts
         with pytest.raises(NotAllowed):
             await asyncio.wait_for(tracker.search(IMDB), 2)
     assert ncore.login_attempts == 1
@@ -41,6 +41,20 @@ async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Trac
     ncore.password = good
     monkeypatch.setattr("stremhu.areas.discovery.trackers.base._REJECTED_LOGIN_PAUSE_SECONDS", 0)
     assert len(await tracker.search(IMDB)) == 1
+
+
+async def test_owed_seeds_are_read_from_the_hit_and_run_page(tracker: Tracker, ncore):
+    ncore.owed = ["12", "345"]
+    assert await tracker.owed_seeds() == {"12", "345"}
+    ncore.owed = []
+    assert await tracker.owed_seeds() == set()
+
+
+async def test_unreadable_hit_and_run_page_is_an_error_not_an_empty_list(tracker: Tracker, ncore):
+    for unreadable in (None, [""]):
+        ncore.owed = unreadable
+        with pytest.raises(Unavailable):
+            await tracker.owed_seeds()
 
 
 async def test_no_results_is_not_an_error(tracker: Tracker):

@@ -1,4 +1,4 @@
-"""HTTP Range (RFC 9110, 14.2) egyetlen tartománnyal."""
+"""HTTP Range (RFC 9110, 14.2) with a single range."""
 
 import re
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ class RangeNotSatisfiable(AppError):
 @dataclass(frozen=True, slots=True)
 class ByteRange:
     start: int
-    end: int  # az utolsó bájt, ez is beletartozik
+    end: int  # the last byte, included
 
     @property
     def length(self) -> int:
@@ -25,14 +25,14 @@ class ByteRange:
 
 
 def parse_range(header: str | None, size: int) -> ByteRange:
-    """A kért tartomány a fájlon belülre vágva; fejléc nélkül a teljes fájl."""
+    """The requested range, cut to the size of the file; the whole file without a header."""
     if header is None:
         return ByteRange(0, size - 1)
     found = _RANGE.fullmatch(header.strip())
     if not found or found.groups() == ("", ""):
         raise RangeNotSatisfiable(size)
     first, last = found.groups()
-    if not first:  # „bytes=-500”: az utolsó 500 bájt
+    if not first:  # "bytes=-500": the last 500 bytes
         requested = ByteRange(max(size - int(last), 0), size - 1)
     else:
         requested = ByteRange(int(first), min(int(last), size - 1) if last else size - 1)

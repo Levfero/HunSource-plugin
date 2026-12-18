@@ -1,4 +1,4 @@
-"""Közös alap a trackerekhez: bejelentkezés, korlátok, letöltés."""
+"""What all trackers share: login, limits, downloading."""
 
 import asyncio
 import time
@@ -20,7 +20,7 @@ _HEADERS = {
 
 
 class Tracker(ABC):
-    """Egy tracker. Az alosztály csak azt írja le, ami rá jellemző."""
+    """A tracker. A subclass only describes what is specific to it."""
 
     id: ClassVar[str]
     name: ClassVar[str]
@@ -44,21 +44,28 @@ class Tracker(ABC):
 
     @abstractmethod
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        """Elküldi a belépési adatokat, és visszaadja a tracker válaszát."""
+        """Sends the credentials and returns the tracker's response."""
 
     @abstractmethod
     def _is_logged_out(self, response: httpx.Response) -> bool:
-        """A válasz a bejelentkező oldal-e a kért tartalom helyett."""
+        """Whether the response is the login page instead of the requested content."""
 
     @abstractmethod
     async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
-        """Egy oldalnyi találat, és hogy van-e következő oldal."""
+        """One page of results, and whether there is a next page."""
+
+    @abstractmethod
+    async def owed_seeds(self) -> set[str]:
+        """The torrents that still have to be seeded according to the tracker (hit and run).
+
+        Anything not in this set may be deleted. If the response is not clear, raise an error.
+        """
 
     async def search(self, imdb_id: str) -> list[TrackerHit]:
         hits: list[TrackerHit] = []
         for page in range(1, _MAX_PAGES + 1):
             found, has_next = await self._search_page(imdb_id, page)
-            # A tracker keresője rokon címeket is visszaadhat.
+            # The tracker's search may also return related titles.
             hits += [hit for hit in found if hit.imdb_id == imdb_id]
             if not has_next:
                 break
@@ -71,9 +78,9 @@ class Tracker(ABC):
         return response.content
 
     async def log_in(self) -> None:
-        """Bejelentkezik a tárolt adatokkal. Hibás adatnál `NotAllowed`."""
-        # Közvetlenül a HTTP-klienst használja, nem a `_get`-et: így a bejelentkezés közben kapott
-        # bejelentkező oldal sosem indíthat újabb bejelentkezést.
+        """Logs in with the stored credentials. Raises `NotAllowed` if they are wrong."""
+        # Uses the HTTP client directly instead of `_get`: this way a login page received during login
+        # can never start another login.
         response = await self._log_in(self._http, self._credentials)
         if self._is_logged_out(response):
             self._rejected_at = time.monotonic()
@@ -85,13 +92,13 @@ class Tracker(ABC):
         await self._http.aclose()
 
     async def _get(self, url: str, *, max_bytes: int | None = None, **kwargs: Any) -> httpx.Response:
-        """GET bejelentkezve. Lejárt munkamenetnél egyszer újra belép, és megismétli a kérést."""
+        """GET while logged in. If the session has expired, logs in once and repeats the request."""
         logins = self._logins
         response = await self._send(url, max_bytes, kwargs)
         if not self._is_logged_out(response):
             return response
         async with self._login_lock:
-            if self._logins == logins:  # amíg a zárra vártunk, más még nem lépett be
+            if self._logins == logins:  # nobody else logged in while we waited for the lock
                 self._check_login_pause()
                 await self.log_in()
         response = await self._send(url, max_bytes, kwargs)
@@ -100,7 +107,7 @@ class Tracker(ABC):
         return response
 
     def _check_login_pause(self) -> None:
-        """Elutasított adatokkal nem próbálkozunk minden keresésnél: a tracker zárolhatná a fiókot."""
+        """Does not retry rejected credentials on every search: the tracker could lock the account."""
         if self._rejected_at is None:
             return
         if time.monotonic() - self._rejected_at < _REJECTED_LOGIN_PAUSE_SECONDS:
@@ -124,7 +131,7 @@ class Tracker(ABC):
             )
 
     async def _check_target(self, request: httpx.Request) -> None:
-        """Átirányítás sem vihet más oldalra vagy titkosítatlan kapcsolatra: a kérés sütit visz magával."""
+        """The request carries cookies: no redirect may lead to another site or to plain HTTP."""
         host = request.url.host
         if request.url.scheme != "https" or not (host == self._host or host.endswith(f".{self._host}")):
             raise Unavailable(f"A(z) {self.name} idegen címre irányított át.")

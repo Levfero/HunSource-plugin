@@ -1,4 +1,4 @@
-"""Az nCore helyettesítője: munkamenetet, keresést és letöltést utánoz, hálózat nélkül."""
+"""Stands in for nCore: imitates its session, search and downloads, without a network."""
 
 import httpx2 as httpx
 
@@ -11,6 +11,8 @@ class FakeNcore:
         self.logins = 0
         self.login_attempts = 0
         self.searches = 0
+        self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
+        self.owed_requests = 0
         self._session: str | None = None
 
     def add(
@@ -45,6 +47,12 @@ class FakeNcore:
             return httpx.Response(200, text="<html>Belépés</html>")
         if self._session is None or f"session={self._session}" not in request.headers.get("cookie", ""):
             return httpx.Response(302, headers={"Location": "/login.php"})
+        if request.url.path == "/hitnrun.php":
+            self.owed_requests += 1
+            if self.owed is None:
+                return httpx.Response(200, text="<html>Karbantartás</html>")
+            links = [f'<a href="torrents.php?action=details&amp;id={item}">Film</a>' for item in self.owed]
+            return httpx.Response(200, text=f'<div id="main_tartalom">{"".join(links)}</div>')
         if request.url.path != "/torrents.php":
             return httpx.Response(200, text="<html>Kezdőlap</html>")
         params = request.url.params

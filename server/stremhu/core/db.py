@@ -1,4 +1,4 @@
-"""SQLite-hozzáférés. A munka saját szálon, saját tranzakcióban fut, így nem tartja fel a többi kérést."""
+"""SQLite access. Work runs on its own thread and in its own transaction, without blocking other requests."""
 
 import asyncio
 from collections.abc import Callable
@@ -10,7 +10,7 @@ from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass, Session
 
 
 class Table(MappedAsDataclass, DeclarativeBase, kw_only=True):
-    """Minden tábla őse. A táblák a területek `_store.py` fájljaiban vannak."""
+    """The base of every table. The tables are in the areas' `_store.py` files."""
 
 
 class Database:
@@ -23,7 +23,7 @@ class Database:
         Table.metadata.create_all(self._engine)
 
     async def run[T](self, work: Callable[[Session], T]) -> T:
-        """Lefuttatja a munkát egy tranzakcióban. A `work` kész adatot adjon vissza, ne táblasort."""
+        """Runs the work in a transaction. `work` should return finished data, not table rows."""
 
         def in_transaction() -> T:
             with Session(self._engine) as session, session.begin():

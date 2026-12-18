@@ -1,56 +1,82 @@
-# Felépítés
+# Architecture
 
-Egyetlen folyamat, egyetlen adatmappa, külső szolgáltatás nélkül. A cél, hogy egy változtatáshoz egy helyen
-kelljen a kódhoz nyúlni.
+One process and one data folder, without external services. The goal is that a change should only touch the code in one
+place.
 
 ```mermaid
 flowchart TD
-    main["__main__ · parancssor"] --> startup["startup · összeállítás"]
+    main["__main__ · command line"] --> startup["startup · puts it together"]
     startup --> adapters
-    subgraph adapters["adapters · külvilág"]
+    subgraph adapters["adapters · outside world"]
         stremio["stremio"]
         media["media"]
     end
     adapters --> areas
-    subgraph areas["areas · területek"]
-        playback["playback · lejátszás"] --> discovery["discovery · felfedezés"]
-        discovery --> engine["engine · torrentmotor"]
-        accounts["accounts · felhasználók"]
+    subgraph areas["areas"]
+        playback["playback"] --> retention["retention"]
+        retention --> discovery["discovery"]
+        discovery --> engine["engine"]
+        accounts["accounts"]
     end
-    areas --> core["core · közös alap"]
+    areas --> core["core · shared foundation"]
 ```
 
-Minden nyíl lefelé mutat. A sorrendet és a területek belső moduljainak védelmét az `import-linter` ellenőrzi; a
-szabályok a `server/pyproject.toml` végén vannak.
+Every arrow points downwards. `import-linter` checks the order and protects the inner modules of the areas; its rules
+are at the end of `server/pyproject.toml`.
 
-| Réteg | Feladata | Mit nem tud |
+| Layer | Its job | What it does not know |
 | :--- | :--- | :--- |
-| `adapters` | HTTP és a lejátszók formátumai | hogyan kell keresni vagy letölteni |
-| `areas/playback` | aláírt link, kért tartomány | HTTP, libtorrent |
-| `areas/discovery` | trackerek, névelemzés, rangsor, letöltött `.torrent` fájlok | hogyan jut el a találat a lejátszóig |
-| `areas/engine` | letöltés és olvasás; az egyetlen hely, ahol libtorrent van | honnan jött a torrent |
-| `areas/accounts` | felhasználók és API-kulcsok | minden más |
-| `core` | beállítás, adatbázis, gyorsítótár, hibák, napló | bármelyik terület |
+| `adapters` | HTTP and the formats of the players | how to search or download |
+| `areas/playback` | signed links, requested ranges | HTTP, libtorrent |
+| `areas/discovery` | trackers, reading names, ranking, downloaded `.torrent` files | how a result reaches the player |
+| `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
+| `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
+| `areas/accounts` | users and API keys | everything else |
+| `core` | settings, database, cache, errors, logging | any of the areas |
 
-## Egy kérés útja
+## The path of a request
 
-**Streamlista** – `GET /api/{kulcs}/stremio/stream/{típus}/{azonosító}.json`
+**Stream list** – `GET /api/{key}/stremio/stream/{type}/{id}.json`
 
-1. A `stremio` adapter értelmezi az azonosítót, és `MediaRequest` lesz belőle.
-2. A `Discovery.find` minden trackeren egyszerre keres. A hibázó vagy lassú tracker csak a saját találatait
-   veszíti el; a hibája a lista végén látszik.
-3. Találatonként: `.torrent` letöltése (egyszer, utána az adatbázisból) → `select_file` → `describe`.
+1. The `stremio` adapter reads the identifier and turns it into a `MediaRequest`.
+2. `Discovery.find` searches every tracker at once. A failing or slow tracker only loses its own results; its error is
+   shown at the end of the list.
+3. For each result: download the `.torrent` file (once, then it comes from the database) → `select_file` → `describe`.
 4. `merge_duplicates` → `rank`.
-5. A `Playback.token` minden találathoz aláírt linket ad.
+5. `Playback.token` gives every result a signed link.
 
-**Lejátszás** – `GET /api/{kulcs}/stream/{token}`
+**Playback** – `GET /api/{key}/stream/{token}`
 
-1. A `Playback.open` ellenőrzi a tokent és a tartományt. Hálózati forgalom ekkor még nincs.
-2. Az `Engine.read` felveszi a torrentet, és a lejátszás helye előtt 32 MiB-ot kér határidővel. Az ablak a
-   lejátszással együtt halad; ha a lejátszó elmegy, a fel nem használt darabok kikerülnek a letöltésből.
-3. Több néző azonos darabra egyetlen olvasáson osztozik.
+1. `Playback.open` checks the token and the range. There is no network traffic yet.
+2. `Retention.watched` notes that the torrent is being watched.
+3. `Engine.read` adds the torrent and requests 32 MiB ahead of the playback position, with deadlines. This window moves
+   along with playback; when the player leaves, the unused pieces are no longer wanted.
+4. Viewers who need the same piece share a single read.
 
-## Tesztek
+## The life of a torrent
 
-A `tests/swarm.py` valódi, helyi torrenthálózatot indít, a `tests/fake_ncore.py` a trackert helyettesíti. A teljes
-utat így hálózat nélkül, bájtra pontosan lehet ellenőrizni.
+```mermaid
+stateDiagram-v2
+    [*] --> Watched: first read
+    Watched --> Seeding: not read for 60 seconds
+    Seeding --> Watched: a missing part is read
+    Seeding --> Seeding: restart
+    Seeding --> [*]: retention allows deleting it
+```
+
+The two states differ in their connections: while a torrent is watched, the engine also keeps the seeders; while it only
+seeds, it keeps just the downloaders. Switching re-adds the torrent, keeping the existing pieces and the counters.
+
+| Place in the data folder | Contents |
+| :--- | :--- |
+| `stremhu.db` | users, tracker accounts, downloaded `.torrent` files, what was watched |
+| `torrents/<id>.resume` | the state of one torrent, used to continue after a restart |
+| `downloads/<id>/` | the files of one torrent |
+
+The state is saved at the first read, then every minute, and at shutdown. Cleanup runs 10 minutes after the start, then
+every 6 hours.
+
+## Tests
+
+`tests/swarm.py` starts a real, local torrent network, and `tests/fake_ncore.py` stands in for the tracker. Together they
+make it possible to check the whole path byte by byte, without internet access.

@@ -12,7 +12,7 @@ class Episode:
 @dataclass(frozen=True, slots=True)
 class MediaRequest:
     imdb_id: str
-    episode: Episode | None = None  # filmnél nincs
+    episode: Episode | None = None  # none for a movie
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,31 +23,31 @@ class Credentials:
 
 @dataclass(frozen=True, slots=True)
 class TrackerHit:
-    """Egy torrent a tracker találati listájából, a .torrent letöltése előtt."""
+    """A torrent in the tracker's search results, before its .torrent file is downloaded."""
 
     tracker_id: str
     torrent_id: str
-    download_url: str = field(repr=False)  # kulcsot tartalmazhat
+    download_url: str = field(repr=False)  # may contain a key
     imdb_id: str | None
     seeders: int
-    hungarian: bool  # a tracker kategóriája szerint
+    hungarian: bool  # according to the tracker's category
 
 
 @dataclass(frozen=True, slots=True)
 class Quality:
-    resolution: int | None  # képmagasság, pl. 1080
+    resolution: int | None  # picture height, e.g. 1080
     hdr: bool
-    source: str | None  # pl. BluRay, WEB-DL
+    source: str | None  # e.g. BluRay, WEB-DL
     hungarian: bool
 
 
 @dataclass(frozen=True, slots=True)
 class Source:
-    """Egy lejátszható fájl, és hogy honnan érhető el."""
+    """A playable file and where it is available."""
 
     tracker_id: str
     torrent_id: str
-    trackers: tuple[str, ...]  # minden tracker neve, ahol ugyanez a fájl megvan
+    trackers: tuple[str, ...]  # name of every tracker that has this same file
     torrent: Torrent
     file: TorrentFile
     seeders: int
@@ -57,4 +57,4 @@ class Source:
 @dataclass(frozen=True, slots=True)
 class Findings:
     sources: tuple[Source, ...]
-    problems: tuple[str, ...]  # a felhasználónak szóló üzenetek, pl. nem válaszoló tracker
+    problems: tuple[str, ...]  # messages for the user, e.g. a tracker that did not respond

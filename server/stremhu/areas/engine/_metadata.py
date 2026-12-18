@@ -1,4 +1,4 @@
-"""A .torrent fájl tartalma, a libtorrent típusai nélkül."""
+"""The contents of a .torrent file, without libtorrent types."""
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
@@ -13,7 +13,7 @@ class TorrentFile:
     index: int
     path: str
     size: int
-    offset: int  # a fájl kezdete a torrent egymás után fűzött tartalmában
+    offset: int  # where the file starts in the torrent's concatenated contents
 
     @property
     def name(self) -> str:
@@ -26,7 +26,7 @@ class Torrent:
     name: str
     piece_size: int
     files: tuple[TorrentFile, ...]
-    data: bytes = field(repr=False)  # a teljes .torrent fájl; a letöltés indításához kell
+    data: bytes = field(repr=False)  # the whole .torrent file; needed to start the download
 
 
 def read_torrent(data: bytes) -> Torrent:

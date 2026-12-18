@@ -1,4 +1,4 @@
-"""Fájl- és torrentnevek értelmezése: évad, epizód, minőség, nyelv."""
+"""Reads file and torrent names: season, episode, quality, language."""
 
 import re
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ VIDEO_EXTENSIONS = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".m2ts", ".we
 
 _SAMPLE = re.compile(r"(?:^|[ ._\[(-])(?:sample|trailer)(?:[ ._-]?\d{1,2})?[ \])]*\.\w+$", re.IGNORECASE)
 
-# Sorrendben próbáljuk őket: a pontosabb jelölés nyer. Csoportok: évad, első epizód, utolsó epizód.
+# Tried in order: the more specific notation wins. Groups: season, first episode, last episode.
 _EPISODE_PATTERNS = [
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -18,7 +18,7 @@ _EPISODE_PATTERNS = [
         r"\b(?P<season>\d{1,2})\.?[ ._]*[ée]vad[ ._-]*(?P<first>\d{1,4})\.?[ ._]*r[ée]sz",
         r"\b(?:e|ep|episode)[ ._-]?(?P<first>\d{1,4})\b",
         r"\b(?P<first>\d{1,4})\.?[ ._]*r[ée]sz",
-        # Animék szokásos jelölése: „Cím - 05 [1080p]”, „Cím - 05v2”
+        # The usual anime notation: "Title - 05 [1080p]", "Title - 05v2"
         r" - (?P<first>\d{1,4})(?:v\d)?(?=[ ._\[(]|$)",
         r"^(?P<first>\d{1,3})(?=[ ._-]|$)",
     )
@@ -46,7 +46,7 @@ class Numbering:
     episodes: range = range(0)
 
     def matches(self, wanted: Episode) -> bool:
-        # Évad nélküli számozás (pl. egyévados anime) csak az 1. évadot jelentheti.
+        # Numbering without a season (e.g. a single-season anime) can only mean season 1.
         return wanted.number in self.episodes and (self.season or 1) == wanted.season
 
 
@@ -55,7 +55,7 @@ def is_video(name: str) -> bool:
 
 
 def parse_numbering(name: str) -> Numbering:
-    name = name.replace("_", " ")  # az aláhúzás a mintákban betűnek számítana
+    name = name.replace("_", " ")  # the patterns would treat an underscore as a letter
     season = _season(name)
     for pattern in _EPISODE_PATTERNS:
         if found := pattern.search(name):
@@ -73,7 +73,7 @@ def _season(name: str) -> int | None:
 
 
 def parse_quality(*names: str, hungarian: bool = False) -> Quality:
-    """Minőség a nevekből; az előbb megadott név a mérvadó, a későbbiek a hiányzókat pótolják."""
+    """Quality from the names; earlier names take priority, later ones fill in what is missing."""
     names = tuple(name.replace("_", " ") for name in names)
     resolution = next((int(found[1]) for name in names if (found := _RESOLUTION.search(name))), None)
     if resolution is None and any(_UHD.search(name) for name in names):

@@ -1,7 +1,8 @@
-"""Itt áll össze a program: minden objektum itt jön létre, és paraméterként jut el a használójához."""
+"""Puts the program together: every object is created here and passed to its users as a parameter."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 import httpx2 as httpx
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from stremhu.areas.accounts import Accounts
 from stremhu.areas.discovery import Discovery
 from stremhu.areas.engine import Engine
 from stremhu.areas.playback import Playback
+from stremhu.areas.retention import Policy, Retention
 from stremhu.core.config import Config
 from stremhu.core.db import Database
 
@@ -21,22 +23,28 @@ VERSION = "0.1.0"
 
 
 class Services:
-    """A területek. A `transport` a trackerek HTTP-kapcsolata; tesztben helyettesíthető."""
+    """The areas. `transport` is the trackers' HTTP connection; tests can replace it."""
 
     def __init__(self, config: Config, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.db = Database(config.database_path)
         self.db.create_tables()
         self.accounts = Accounts(self.db)
         self.discovery = Discovery(self.db, transport)
-        self.engine = Engine(config.downloads_dir, config.torrent_listen)
-        self.playback = Playback(self.discovery, self.engine, config.signing_key())
+        self.engine = Engine(config.data_dir, config.torrent_listen)
+        policy = Policy(timedelta(days=config.keep_days), config.storage_limit)
+        self.retention = Retention(self.db, self.discovery, self.engine, policy)
+        self.playback = Playback(self.discovery, self.engine, self.retention, config.signing_key())
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
         await self.engine.start()
         try:
             await self.discovery.start()
-            yield
+            await self.retention.start()
+            try:
+                yield
+            finally:
+                await self.retention.close()
         finally:
             await self.engine.close()
             await self.discovery.close()
@@ -50,7 +58,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             yield
 
     app = FastAPI(title="StremHU Next", version=VERSION, lifespan=lifespan)
-    # A böngészőben futó lejátszóknak kell. Süti nincs, a hitelesítés az URL-ben lévő kulcs.
+    # Needed by players running in a browser. There are no cookies; the key in the URL authenticates.
     app.add_middleware(
         CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "HEAD"], allow_headers=["*"]
     )

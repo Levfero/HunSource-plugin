@@ -1,4 +1,4 @@
-"""A videó kiszolgálása a lejátszóknak."""
+"""Serves the video to the players."""
 
 import mimetypes
 from typing import Annotated
@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from stremhu.areas.accounts import Accounts
 from stremhu.areas.playback import Playback
 
-# A rendszer típustáblája gépenként eltér, ezért a fontosakat itt rögzítjük.
+# The system's type table differs between machines, so the important types are fixed here.
 _TYPES = {".mkv": "video/x-matroska", ".mp4": "video/mp4", ".avi": "video/x-msvideo", ".ts": "video/mp2t"}
 
 

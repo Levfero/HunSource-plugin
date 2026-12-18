@@ -2,10 +2,10 @@ import libtorrent as lt
 
 
 def session_settings(listen: str) -> "lt.settings_pack":
-    """A libtorrent beállításai. Az értékek a korábbi StremHU Source mérésein alapulnak."""
+    """The libtorrent settings. The values are based on measurements made for StremHU Source."""
     return {
         "listen_interfaces": listen,
-        # Zárt trackereknél a peereket csak a tracker adhatja, és a porttovábbítás a felhasználó dolga.
+        # On private trackers only the tracker may provide peers, and port forwarding is up to the user.
         "enable_dht": False,
         "enable_lsd": False,
         "enable_upnp": False,
@@ -18,14 +18,14 @@ def session_settings(listen: str) -> "lt.settings_pack":
         "connections_limit": 300,
         "connection_speed": 100,
         "min_reconnect_time": 5,
-        # Szüneteltetett lejátszásnál és két olvasás között nincs letöltendő darab. A libtorrent ilyenkor
-        # „késznek” látja a torrentet, és enélkül bontaná a seedereket, akikre a folytatáskor szükség van.
+        # While playback is paused, and between two reads, there is no piece to download. libtorrent then
+        # sees the torrent as "finished", and without this it would drop the seeders needed to continue.
         "close_redundant_connections": False,
         "peer_timeout": 60,
         "piece_timeout": 10,
         "request_timeout": 30,
         "mixed_mode_algorithm": int(lt.bandwidth_mixed_algo_t.prefer_tcp),
-        # A torrentek sorsát mi döntjük el, a libtorrent ne állítson le egyet sem magától.
+        # We decide what happens to the torrents; libtorrent must not stop any of them by itself.
         "active_downloads": -1,
         "active_seeds": -1,
         "active_limit": -1,

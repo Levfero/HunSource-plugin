@@ -1,8 +1,8 @@
 [project]
 name = "stremhu"
 version = "0.1.0"
-description = "Saját szerveren futó torrent-streamelő Stremio- és Nuvio-kiegészítőként"
-requires-python = ">=3.13,<3.14"  # a libtorrent kész csomagja 3.13-ig létezik
+description = "Self-hosted torrent streamer, as a Stremio and Nuvio add-on"
+requires-python = ">=3.13,<3.14"  # libtorrent has prebuilt wheels up to 3.13
 license = "GPL-3.0-only"
 dependencies = [
     "fastapi==0.167.0",
@@ -17,7 +17,7 @@ dependencies = [
     "uvicorn==0.58.0",
 ]
 
-# Alkalmazás, nem telepíthető csomag: az uv csak a függőségeit kezeli.
+# An application, not an installable package: uv only manages its dependencies.
 [tool.uv]
 package = false
 
@@ -27,7 +27,7 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W", "ASYNC", "RUF", "SIM", "PTH"]
-# B008: a FastAPI Depends így használatos. RUF001-003: a magyar szöveg nem elírás.
+# B008: this is how FastAPI's Depends is used. RUF001-003: Hungarian texts are not typos.
 ignore = ["B008", "RUF001", "RUF002", "RUF003"]
 
 [tool.basedpyright]
@@ -41,37 +41,37 @@ pythonpath = ["."]
 addopts = "--strict-markers"
 filterwarnings = ["error"]
 
-# --- A szerkezet szabályai; a leírásuk: docs/architecture.md ---
+# --- The rules of the structure, described in docs/architecture.md ---
 [tool.importlinter]
 root_package = "stremhu"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Minden függőség lefelé mutat"
+name = "Every dependency points downwards"
 type = "layers"
 layers = ["__main__", "startup", "adapters", "areas", "core"]
 containers = ["stremhu"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
-name = "A területek sorrendje"
+name = "The order of the areas"
 type = "layers"
-layers = ["playback", "discovery", "engine | accounts"]
+layers = ["playback", "retention", "discovery", "engine | accounts"]
 containers = ["stremhu.areas"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
-name = "Az aláhúzással kezdődő modul a saját csomagjáé"
+name = "Modules starting with an underscore belong to their package"
 type = "private_modules"
 
 [[tool.importlinter.contracts]]
-name = "libtorrent csak a torrentmotorban"
+name = "libtorrent only in the torrent engine"
 type = "protected"
 protected_modules = ["libtorrent"]
 allowed_importers = ["stremhu.areas.engine"]
 
 [[tool.importlinter.contracts]]
-name = "Webes keretrendszer csak az adapterekben"
+name = "The web framework only in the adapters"
 type = "forbidden"
 source_modules = ["stremhu.areas", "stremhu.core"]
 forbidden_modules = ["fastapi", "starlette"]

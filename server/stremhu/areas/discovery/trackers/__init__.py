@@ -1,4 +1,4 @@
-"""Trackerek. Új tracker felvételéhez elég egy új fájl ebben a mappában."""
+"""Trackers. Adding one takes a single new file in this folder."""
 
 import importlib
 import pkgutil

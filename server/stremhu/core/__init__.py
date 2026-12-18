@@ -1,1 +1,1 @@
-"""Közös alap. A területekről nem tud semmit."""
+"""The shared foundation. Knows nothing about the areas."""

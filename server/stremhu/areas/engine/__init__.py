@@ -1,6 +1,6 @@
-"""Torrentmotor: letöltés és olvasás letöltés közben. Csak ez a terület ismeri a libtorrentet."""
+"""Torrent engine: downloading, reading while downloading, seeding. Only this area knows libtorrent."""
 
-from stremhu.areas.engine._engine import Engine
+from stremhu.areas.engine._engine import Engine, StoredTorrent
 from stremhu.areas.engine._metadata import Torrent, TorrentFile, read_torrent
 
-__all__ = ["Engine", "Torrent", "TorrentFile", "read_torrent"]
+__all__ = ["Engine", "StoredTorrent", "Torrent", "TorrentFile", "read_torrent"]

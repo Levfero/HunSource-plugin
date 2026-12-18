@@ -1,4 +1,4 @@
-"""Darabok olvasása a libtorrentből. Az event loopon fut; a várakozók azonos darabra osztoznak."""
+"""Reads pieces from libtorrent. Runs on the event loop; readers waiting for the same piece share it."""
 
 import asyncio
 
@@ -6,8 +6,8 @@ import libtorrent as lt
 
 from stremhu.core.errors import Unavailable
 
-# A frissen elkészült darab fájlja néha pár tizedmásodpercig még nem létezik: ENOENT, Windowson
-# ERROR_FILE_NOT_FOUND vagy ERROR_PATH_NOT_FOUND.
+# The file of a freshly finished piece may not exist for a few tenths of a second: ENOENT, or on
+# Windows ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND.
 _NOT_YET_ON_DISK = (2, 3)
 _READ_ATTEMPTS = 4
 _RETRY_SECONDS = 0.5
@@ -17,29 +17,39 @@ type PieceKey = tuple[str, int]
 
 class PieceReader:
     def __init__(self) -> None:
+        self._handles: dict[str, lt.torrent_handle] = {}
         self._waiting: dict[PieceKey, asyncio.Future[bytes]] = {}
         self._reading: dict[PieceKey, asyncio.Task[bytes]] = {}
         self._closed = False
 
-    async def read(self, handle: "lt.torrent_handle", info_hash: str, piece: int) -> bytes:
-        """A darab tartalma; ha még nincs letöltve, megvárja."""
+    def attach(self, info_hash: str, handle: "lt.torrent_handle") -> None:
+        """Reads from this torrent from now on, and asks it again for the pieces requested earlier."""
+        self._handles[info_hash] = handle
+        for key in self._waiting:
+            if key[0] == info_hash:
+                self._request(key)
+
+    def detach(self, info_hash: str) -> None:
+        self._handles.pop(info_hash, None)
+
+    async def read(self, info_hash: str, piece: int) -> bytes:
+        """The contents of the piece; waits if it has not been downloaded yet."""
         if self._closed:
             raise Unavailable("A szerver leáll.")
         key = (info_hash, piece)
         task = self._reading.get(key)
         if task is None:
-            task = asyncio.create_task(self._read(handle, key), name=f"piece-{piece}")
+            task = asyncio.create_task(self._read(key), name=f"piece-{piece}")
             self._reading[key] = task
             task.add_done_callback(lambda done: self._finished(key, done))
-        # Egy lejátszó távozása nem szakíthatja meg azt, amire más is vár.
+        # A player leaving must not interrupt what others are waiting for.
         return await asyncio.shield(task)
 
-    async def _read(self, handle: "lt.torrent_handle", key: PieceKey) -> bytes:
+    async def _read(self, key: PieceKey) -> bytes:
         for attempt in range(1, _READ_ATTEMPTS + 1):
-            # Előbb regisztrálunk, csak utána kérdezünk: így a közben elkészülő darab sem vész el.
+            # Register first and ask second, so that a piece finishing in between is not missed.
             future = self._waiting[key] = asyncio.get_running_loop().create_future()
-            if handle.have_piece(key[1]):
-                handle.read_piece(key[1])
+            self._request(key)
             try:
                 return await future
             except FileNotFoundError:
@@ -50,14 +60,20 @@ class PieceReader:
                 self._waiting.pop(key, None)
         raise AssertionError("elérhetetlen")
 
+    def _request(self, key: PieceKey) -> None:
+        info_hash, piece = key
+        handle = self._handles.get(info_hash)
+        if handle is not None and handle.have_piece(piece):
+            handle.read_piece(piece)
+
     def _finished(self, key: PieceKey, task: asyncio.Task[bytes]) -> None:
         self._reading.pop(key, None)
         if not task.cancelled():
-            task.exception()  # ha minden várakozó elment, a hibát akkor is fel kell venni
+            task.exception()  # the error must be retrieved even if every reader has left
 
-    def on_downloaded(self, handle: "lt.torrent_handle", info_hash: str, piece: int) -> None:
+    def on_downloaded(self, info_hash: str, piece: int) -> None:
         if (info_hash, piece) in self._waiting:
-            handle.read_piece(piece)
+            self._request((info_hash, piece))
 
     def on_read(self, info_hash: str, piece: int, data: bytes, error: int) -> None:
         future = self._waiting.get((info_hash, piece))

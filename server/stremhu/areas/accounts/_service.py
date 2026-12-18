@@ -13,7 +13,7 @@ from stremhu.core.errors import InvalidRequest, NotAllowed
 class User:
     id: str
     name: str
-    # A lejátszók ezzel a kulccsal azonosítják magukat; a kiegészítő URL-jének része.
+    # Players identify themselves with this key; it is part of the add-on's URL.
     api_key: str = field(repr=False)
 
 

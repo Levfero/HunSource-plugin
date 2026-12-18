@@ -4,6 +4,7 @@ import pytest
 from itsdangerous import URLSafeSerializer
 
 from stremhu.areas.accounts import Accounts
+from stremhu.areas.engine._pieces import PieceReader
 from stremhu.areas.playback import ByteRange
 from stremhu.areas.playback._links import LinkSigner, Target
 from stremhu.areas.playback._ranges import parse_range
@@ -58,7 +59,7 @@ async def test_cache_shares_the_load_and_never_keeps_errors():
     assert [type(error) for error in failed] == [InvalidRequest] * 3
     assert [await cache.get("a", load) for _ in range(3)] == [2, 2, 2]
     await cache.get("b", load)
-    await cache.get("c", load)  # kiszorítja a legrégebben használt „a” kulcsot
+    await cache.get("c", load)  # pushes out "a", the least recently used key
     assert await cache.get("a", load) == 5
 
 
@@ -92,3 +93,32 @@ async def test_accounts(tmp_path):
     with pytest.raises(NotAllowed):
         await accounts.by_api_key("nincs ilyen")
     db.close()
+
+
+class FakeHandle:
+    """A torrent that has the given `pieces`."""
+
+    def __init__(self, *pieces: int) -> None:
+        self.pieces = pieces
+        self.requested: list[int] = []
+
+    def have_piece(self, piece: int) -> bool:
+        return piece in self.pieces
+
+    def read_piece(self, piece: int) -> None:
+        self.requested.append(piece)
+
+
+@pytest.mark.anyio
+async def test_waiting_viewer_is_served_after_the_torrent_is_added_again():
+    reader = PieceReader()
+    before, after = FakeHandle(7), FakeHandle(7)
+    reader.attach("a", before)  # pyright: ignore[reportArgumentType]
+    waiting = asyncio.create_task(reader.read("a", 7))
+    await asyncio.sleep(0.01)
+    assert before.requested == [7]  # no answer will come to this: the torrent was removed meanwhile
+    reader.detach("a")
+    reader.attach("a", after)  # pyright: ignore[reportArgumentType]
+    assert after.requested == [7]
+    reader.on_read("a", 7, b"adat", 0)
+    assert await waiting == b"adat"

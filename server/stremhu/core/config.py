@@ -1,4 +1,4 @@
-"""Beállítások környezeti változókból (STREMHU_*). Ami hiányzik és generálható, azt az adatmappa őrzi."""
+"""Settings from environment variables (STREMHU_*). Generated values are kept in the data folder."""
 
 import secrets
 from pathlib import Path
@@ -12,9 +12,13 @@ class Config(BaseSettings):
 
     data_dir: Path = Path("data")
     port: int = Field(default=7070, ge=1, le=65535)
-    # Ezen a címen érik el a lejátszók a szervert; ez kerül a lejátszási linkekbe.
+    # The address where players reach the server; it goes into the playback links.
     public_url: HttpUrl = HttpUrl("http://127.0.0.1:7070")
     torrent_listen: str = "0.0.0.0:6881,[::]:6881"
+    # How long a torrent is kept and seeded after it was last watched. While the tracker still requires
+    # seeding, it is kept regardless.
+    keep_days: int = Field(default=14, ge=3)
+    max_storage_gb: int | None = Field(default=None, ge=1)
 
     @property
     def base_url(self) -> str:
@@ -25,11 +29,11 @@ class Config(BaseSettings):
         return self.data_dir / "stremhu.db"
 
     @property
-    def downloads_dir(self) -> Path:
-        return self.data_dir / "downloads"
+    def storage_limit(self) -> int | None:
+        return self.max_storage_gb * 1024**3 if self.max_storage_gb else None
 
     def signing_key(self) -> str:
-        """A lejátszási linkek aláírókulcsa; első induláskor jön létre, és később nem változhat."""
+        """The key that signs the playback links; created on the first start, and must not change later."""
         path = self.data_dir / "signing.key"
         if not path.exists():
             self.data_dir.mkdir(parents=True, exist_ok=True)

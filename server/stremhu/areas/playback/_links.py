@@ -1,4 +1,4 @@
-"""A lejátszási linkek aláírt tokenje."""
+"""The signed token of the playback links."""
 
 from dataclasses import dataclass
 
@@ -15,10 +15,10 @@ class Target:
 
 
 class LinkSigner:
-    """A tokenek nem járnak le: a lejátszók „Folytatás” listája régi linkeket használ.
+    """Tokens never expire: the "Continue watching" list of the players uses old links.
 
-    A formátum megegyezik a StremHU Source-éval, ezért azonos aláírókulccsal az ott kiadott
-    linkek is működnek.
+    The format is the same as in StremHU Source, so with the same signing key the links issued
+    there work here too.
     """
 
     def __init__(self, key: str) -> None:
