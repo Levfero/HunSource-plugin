@@ -51,6 +51,18 @@ The tracker keeps the record of what has to be seeded, so its list decides, not 
 read, nothing is deleted. For three days nothing is deleted even if the tracker requires nothing: a new download may show
 up on the list late. The storage limit cannot override any of this; a full disk is the lesser problem.
 
+## A wrong episode is worse than a missing one
+
+Anime episodes are numbered by season or from the beginning of the series, and catalogues do not always agree. A number is
+only used where it cannot mean something else: not in the folder of another season, and a number within a story arc only if
+the torrent is about that arc. For anime, the number comes from a catalogue of anime; adding up the length of the seasons
+is the fallback, because it is sometimes off by one. Torrents found by name must have the title in their name.
+
+## Catalogues may be silent
+
+Identifiers are looked up in Cinemeta, Kitsu, TVmaze, Wikidata and, with a key, TMDb. They complement each other, so if one
+does not answer, the search goes on without it. They only learn what is being looked up, nothing about the user.
+
 ## Signing off from the trackers before shutdown
 
 When libtorrent destroys a session, it waits up to 5 seconds for the trackers while holding the GIL. So the engine pauses

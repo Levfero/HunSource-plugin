@@ -1,0 +1,217 @@
+"""Finding the right file. The torrents are real ones that caused trouble in StremHU Source."""
+
+import pytest
+
+from hunsource.areas.discovery._numbering import (
+    FINAL_SEASON,
+    is_sample,
+    parse_file_numbering,
+    parse_numbering,
+)
+from hunsource.areas.discovery._picking import pick_file
+from hunsource.areas.engine import Torrent, TorrentFile
+from hunsource.areas.metadata import Entry, Episode, Media
+
+
+def torrent(name: str, *paths: str) -> Torrent:
+    files = tuple(TorrentFile(i, path, 1000 + i, 0) for i, path in enumerate(paths))
+    return Torrent("a", name, 1024, files, data=b"")
+
+
+def episode(season: int, number: int, *, absolute: int | None = None, **details) -> Media:
+    episodes = [Episode(season, number)] + ([Episode(None, absolute)] if absolute else [])
+    return Media(("tt1",), ("Cím",), tuple(episodes), **details)
+
+
+@pytest.mark.parametrize(
+    ("name", "seasons", "episodes"),
+    [
+        ("Sorozat.S01E05.1080p.mkv", [1], [5]),
+        ("sorozat_s02e10_hun.mkv", [2], [10]),
+        ("Sorozat.S01E05-E07.mkv", [1], [5, 6, 7]),
+        ("Sorozat.S01E05-07.1080p.mkv", [1], [5, 6, 7]),
+        ("Lost.S06E17E18.The.End.1080p.BluRay.REMUX-Kataklysm.mkv", [6], [17, 18]),
+        ("Sorozat S01E05 - 10 dolog.mkv", [1], [5]),
+        ("Sorozat 1x05.avi", [1], [5]),
+        ("Sorozat 2. évad 3. rész.mkv", [2], [3]),
+        ("Sorozat 2.évad 03.mkv", [2], [3]),
+        ("Season 2 Episode 4.mkv", [2], [4]),
+        ("Muneca.Brava.E058.DTVrip.DivX.Hun-ufo.avi", [], [58]),
+        ("Sorozat 12. rész 1920x1080 x264.mkv", [], [12]),
+        ("[Csapat] Anime - 05 [1080p].mkv", [], [5]),
+        ("[SubsPlease] One Piece - 1089 (1080p) [98E7B28B].mkv", [], [1089]),
+        ("Anime - 1089v2 (720p).mkv", [], [1089]),
+        ("One Piece - Egghead Arc - 1089.mkv", [], [1089]),
+        ("One Piece 890-895.mkv", [], [890, 891, 892, 893, 894, 895]),
+        ("Dragon.Ball.Z.141.HUN.JAP.1080p.16mm.mkv", [], [141]),
+        ("Kimetsu no Yaiba - Yuukaku-hen 01.mkv", [], [1]),
+        ("Demon.Slayer.Mugen.Train.Arc.E01.1080p.mkv", [], [1]),
+        ("[AA] Miraculous Tales of Ladybug and Cat Noir 01 [D08B55E6].mkv", [], [1]),
+        ("[AA] Miraculous Tales of Ladybug and Cat Noir 2 - 01 [F84B8E8A].mkv", [], [1]),
+        ("The_Boondocks_-_04_-_A_Nagypapa_Bunyoja_[DVDRip-Hun-Eng-GaRuRuMoN].avi", [], [4]),
+        ("The_Boondocks_-_2x15_-_A_Rumli-batya_Valosagshow_[DVDRip-Hun-Eng].avi", [2], [15]),
+        ("Code Geass Hangyaku no Lelouch R2 - 02 (BD 1280x720 x264 AAC).mkv", [2], [2]),
+        ("[Yousei-raws] Code Geass - Hangyaku no Lelouch 02 [BDrip 1920x1080 x264 FLAC].mkv", [], [2]),
+        ("Mob Psycho 100 2nd Season - 02.mkv", [2], [2]),
+        ("[Erai-raws] Shingeki no Kyojin The Final Season - 01 [1080p].mkv", [FINAL_SEASON], [1]),
+        ("[ReinForce] Noragami OAD1 (DVDRip).mkv", [0], [1]),
+        ("07 - Valami.mkv", [], [7]),
+        ("12 - The 100.mkv", [], [12]),
+        ("Ocean's 8.mkv", [], [8]),
+        ("video.mkv", [], []),
+    ],
+)
+def test_file_names(name, seasons, episodes):
+    numbering = parse_file_numbering(name)
+    assert (list(numbering.seasons), list(numbering.episodes)) == (seasons, episodes)
+
+
+@pytest.mark.parametrize(
+    ("name", "seasons", "episodes"),
+    [
+        ("The.Big.Bang.Theory.S01-S12.COMPLETE.1080p.BluRay.DD5.1.x264.HUN.ENG-pcroland", range(1, 13), []),
+        ("Malcolm.in.the.Middle.S01-S07.READ.NFO.576p.NF.WEBRip.DD5.1.x264.HUN.ENG", range(1, 8), []),
+        ("Two and a Half Men S01-S12 AMZN.WEB-DL1080p", range(1, 13), []),
+        ("The_Boondocks_-_S01-S03_[DVDRip-Hun-Eng-GaRuRuMoN]", range(1, 4), []),
+        ("Sorozat S01+S02+S04", [1, 2, 4], []),
+        ("Sorozat 1-3. évad", [1, 2, 3], []),
+        ("Sorozat Season 4", [4], []),
+        ("The.Boys.S05.1080p.AMZN.WEB-DL.DDP5.1.Atmos.H.264.HUN.ENG-PTHD", [5], []),
+        ("[nCore][hdser_hun]Tapsi_Hapsi_es_baratai_S02_720p.torrent", [2], []),
+        ("Sorozat.1999-2000.S01.1080p", [1], []),
+        ("House.of.the.Dragon.S03E03.1080p.AMZN.WEB-DL.DDP5.1.Atmos.H.264.HUN.ENG-PTHD", [3], [3]),
+        ("01. Noragami", [1], []),
+        ("02 - Noragami Aragoto", [2], []),
+        ("24", [], []),
+        ("Duck.Dodgers.Complete.Series.TvRip.DivX.XviD.Hun.Eng-KF", [], []),
+        ("Film.2024.1080p.BluRay.x264", [], []),
+    ],
+)
+def test_torrent_and_folder_names(name, seasons, episodes):
+    numbering = parse_numbering(name)
+    assert (list(numbering.seasons), list(numbering.episodes)) == (list(seasons), episodes)
+
+
+BOONDOCKS = torrent(
+    "The_Boondocks_-_S01-S03_[DVDRip-Hun-Eng-GaRuRuMoN]",
+    "The_Boondocks_-_S01_[DVDRip]/The_Boondocks_-_04_-_A_Nagypapa_Bunyoja_[DVDRip-Hun-Eng].avi",
+    "The_Boondocks_-_S01_[DVDRip]/The_Boondocks_-_13_-_Bajtars_[DVDRip-Hun-Eng].avi",
+    "The_Boondocks_-_S02_[DVDRip]/The_Boondocks_-_2x15_-_A_Rumli-batya_[DVDRip-Hun-Eng].avi",
+)
+MIRACULOUS = torrent(
+    "Miraculous S01-S04 (WEB-DL_1280x720)",
+    "S01/[AA] Miraculous Tales of Ladybug and Cat Noir 01 [D08B55E6].mkv",
+    "S02/[AA] Miraculous Tales of Ladybug and Cat Noir 2 - 01 [F84B8E8A].mkv",
+)
+NORAGAMI = torrent(
+    "Noragami S01-S02 BDBOX (BD_1920x1080)",
+    "Noragami S01-S02 BDBOX/00. Extrák/BD Menü/S02/Vol 2.mkv",
+    "Noragami S01-S02 BDBOX/01. Noragami/[ReinForce] Noragami - 01 (BDRip).mkv",
+    "Noragami S01-S02 BDBOX/01. Noragami/[ReinForce] Noragami OAD1 (DVDRip).mkv",
+    "Noragami S01-S02 BDBOX/02. Noragami Aragoto/[ReinForce] Noragami Aragoto - 01 (BDRip).mkv",
+    "Noragami S01-S02 BDBOX/02. Noragami Aragoto/[ReinForce] Noragami Aragoto - 02 (BDRip).mkv",
+    "Noragami S01-S02 BDBOX/02. Noragami Aragoto/[ReinForce] Noragami Aragoto - 13 (BDRip).mkv",
+)
+ARAGOTO = torrent(
+    "[AnimeRG] Noragami Aragoto S02 [1080p]",
+    "Noragami Aragoto/Noragami Aragoto - 01 [1080p].mkv",
+    "Noragami Aragoto/Noragami Aragoto - 02 [1080p].mkv",
+    "Noragami Aragoto/Extras/Noragami Aragoto Menu.mkv",
+    "Noragami Aragoto/Extras/01.mkv",
+    "Noragami Aragoto/Extras/Noragami Aragoto OAD 01.mkv",
+)
+ONE_PIECE = torrent("One Piece Batch", "One Piece - 891.mkv", "One Piece - 892.mkv", "One Piece - 893.mkv")
+ONE_PIECE_21 = torrent("One Piece Season 21", "One.Piece.S21E01.1080p.mkv", "One.Piece.S21E02.1080p.mkv")
+AOT_FINAL = torrent(
+    "[Erai-raws] Shingeki no Kyojin The Final Season",
+    "[Erai-raws] Shingeki no Kyojin The Final Season - 01 [1080p].mkv",
+)
+YUUKAKU = torrent(
+    "Kimetsu no Yaiba Yuukaku-hen",
+    "Kimetsu no Yaiba - Yuukaku-hen - 01.mkv",
+    "Kimetsu no Yaiba - Yuukaku-hen - 02.mkv",
+)
+FAMILY_GUY = torrent("Family Guy", "Family Guy/Season 1/08.avi", "Family Guy/Season 3/01.avi")
+NARUTO = torrent("Naruto Pack", "Naruto - 005.mkv", "Naruto - 105.mkv")
+CODE_GEASS = torrent(
+    "Code Geass Lelouch of the Rebellion (BD_1280x720)",
+    "Code Geass Hangyaku no Lelouch - 02 (BD 1280x720 x264 AAC).mkv",
+    "Code Geass Hangyaku no Lelouch R2 - 02 (BD 1280x720 x264 AAC).mkv",
+)
+
+
+@pytest.mark.parametrize(
+    ("pack", "wanted", "expected"),
+    [
+        (BOONDOCKS, episode(1, 4), "_04_"),
+        (BOONDOCKS, episode(1, 13), "_13_"),
+        (BOONDOCKS, episode(2, 15), "2x15"),
+        (MIRACULOUS, episode(1, 1), "Noir 01"),
+        (MIRACULOUS, episode(2, 1, absolute=27), "2 - 01"),
+        # Extras and menus are not episodes, unless a special is asked for.
+        (NORAGAMI, episode(1, 1), "Noragami - 01"),
+        (NORAGAMI, episode(2, 1, absolute=13), "Aragoto - 01"),
+        (NORAGAMI, episode(2, 2, absolute=14), "Aragoto - 02"),
+        (NORAGAMI, episode(0, 1), "OAD1"),
+        (torrent("Anime", "Anime NCOP 01.mkv", "Anime/Bonus/Anime - 01.mkv"), episode(1, 1), None),
+        (ARAGOTO, episode(2, 1), "Aragoto - 01"),
+        (ARAGOTO, episode(0, 1), "OAD 01"),
+        # Counted from the beginning of the series, or by season: both find the same episode.
+        (ONE_PIECE, episode(21, 1, absolute=892), "892"),
+        (ONE_PIECE_21, Media(("tt1",), (), (Episode(1, 892), Episode(21, 1))), "S21E01"),
+        (torrent("One Piece S01 480p", "x/One Piece - 01.mkv", "x/One Piece - 09.mkv"), episode(2, 1, absolute=9), "09"),
+        (torrent("One Piece S02 720p", "x/One Piece - 62.mkv", "x/One Piece - 63.mkv"), episode(5, 1, absolute=62), "62"),
+        (torrent("Naruto Shippuden", "Naruto Shippuden - 500.mkv"), episode(22, 42, absolute=500), "500"),
+        (torrent("Dragon.Ball.Z.S01-S09", "Dragon.Ball.Z.E141.BDrip.mkv"), episode(5, 2, absolute=141), "E141"),
+        # Numbers start again in each season folder, so 08 is not the eighth episode of the series.
+        (FAMILY_GUY, episode(2, 1, absolute=8), None),
+        (FAMILY_GUY, episode(3, 1, absolute=29), "Season 3"),
+        (NARUTO, episode(1, 5), "005"),
+        (torrent("Naruto", "Naruto/Season 1/105.avi", "Naruto/Season 1/106.avi"), episode(1, 5), "105"),
+        # A different season is never offered.
+        (torrent("AoT", "Attack.on.Titan.S01E02.BDRIP.x264-Krissz.mkv"), episode(3, 2, absolute=39), None),
+        (torrent("x", "Shingeki no Kyojin - 02 (BD 1280x720).mkv"), episode(3, 2, absolute=39), None),
+        (torrent("x", "attack.on.titan.s03e02.dubbed.hdtv.x264-w4f.mkv"), episode(3, 2, absolute=39), "s03e02"),
+        (torrent("x", "[ReinForce] Shingeki no Kyojin - 39 (BDRip).mkv"), episode(3, 2, absolute=39), "39"),
+        (CODE_GEASS, episode(2, 2), "R2"),
+        (CODE_GEASS, episode(1, 2), "Lelouch - 02"),
+        # Which season the final one is depends on the series.
+        (AOT_FINAL, episode(4, 1, last_season=4), "Final Season - 01"),
+        (AOT_FINAL, episode(3, 1, last_season=4), None),
+        (AOT_FINAL, episode(1, 1), None),
+        # Numbers within a Kitsu entry only count if the torrent is about that entry.
+        (YUUKAKU, episode(2, 8, entry=Entry(("Demon Slayer", "Kimetsu no Yaiba: Yuukaku-hen"), 1)), "hen - 01"),
+        (torrent("Kimetsu no Yaiba", "Kimetsu no Yaiba - 01.mkv"), episode(2, 8, entry=Entry(("Entertainment District", "Kimetsu no Yaiba: Yuukaku-hen"), 1)), None),
+        # The name of the folder or the torrent helps when the file's name says nothing.
+        (torrent("Sorozat.S01E04.1080p", "abc.mkv"), episode(1, 4), "abc"),
+        (torrent("Sorozat.S01E04.1080p", "abc.mkv"), episode(1, 5), None),
+        (torrent("Sorozat.S01", "Sorozat.S01E04/abc.mkv", "Sorozat.S01E05/def.mkv"), episode(1, 5), "def"),
+        (torrent("Sorozat.S01", "Sorozat.S01E04.sample.mkv", "S01E04/sample.mkv"), episode(1, 4), "S01E04.sample"),
+        (torrent("Muneca.Brava.Complete", "Muneca.Brava.E058.avi", "Muneca.Brava.E203.avi"), episode(1, 203), "E203"),
+    ],
+)  # fmt: skip
+def test_episodes(pack, wanted, expected):
+    file = pick_file(pack, wanted)
+    assert (expected in file.path) if file and expected else file is expected
+
+
+def test_movie_is_the_largest_video_but_never_a_sample():
+    superman = torrent("Superman.2025", "superman.2025.hun-trinity.mkv", "sample/sample.mkv", "superman.nfo")
+    file = pick_file(superman, Media(("tt1",)))
+    assert file is not None
+    assert file.name == "superman.2025.hun-trinity.mkv"
+
+
+@pytest.mark.parametrize(
+    ("name", "sample"),
+    [
+        ("film-sample.mkv", True),
+        ("Sample.mkv", True),
+        ("Noragami Aragoto Menü.mkv", True),
+        ("The.Menu.2022.1080p.mkv", False),
+        ("The.Bear.S02E07.The.Menu.mkv", False),
+        ("Free.Sample.2012.1080p.mkv", False),
+    ],
+)
+def test_samples(name, sample):
+    assert is_sample(name) is sample

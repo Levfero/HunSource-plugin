@@ -5,11 +5,14 @@ import httpx2 as httpx
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import _steps
-from hunsource.areas.discovery._model import Credentials, Findings, MediaRequest, Source, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit
+from hunsource.areas.discovery._picking import pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow
+from hunsource.areas.discovery._titles import is_about, queries
 from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.engine import read_torrent
+from hunsource.areas.metadata import Media, MediaId, Metadata
 from hunsource.core.cache import Cache
 from hunsource.core.db import Database, Table
 from hunsource.core.errors import AppError, NotFound
@@ -21,15 +24,21 @@ logger = logging.getLogger(__name__)
 _SEARCH_TIMEOUT_SECONDS = 8
 _FETCH_TIMEOUT_SECONDS = 15
 _OWED_TIMEOUT_SECONDS = 60
+_IDENTIFY_TIMEOUT_SECONDS = 10
+_NUMBERS_TIMEOUT_SECONDS = 5
+_NAME_SEARCH_TIMEOUT_SECONDS = 20
 _MAX_HITS_PER_TRACKER = 40
 
 
 class Discovery:
-    def __init__(self, db: Database, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self, db: Database, metadata: Metadata, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         self._db = db
+        self._metadata = metadata
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
-        self._hits: Cache[tuple[str, str], list[TrackerHit]] = Cache(max_entries=1000, ttl_seconds=1800)
+        self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(max_entries=1000, ttl_seconds=1800)
 
     async def start(self) -> None:
         def work(session: Session) -> dict[str, Credentials]:
@@ -68,22 +77,58 @@ class Discovery:
             await previous.close()
         self._trackers[tracker_id] = tracker
 
-    async def find(self, request: MediaRequest) -> Findings:
-        """Asks every tracker at once; a failing tracker only loses its own results."""
-        trackers = list(self._trackers.values())
-        results = await asyncio.gather(*(self._find_on(tracker, request) for tracker in trackers))
-        sources = [source for found, _ in results for source in found]
-        problems = tuple(problem for _, problem in results if problem)
-        if not trackers:
-            problems = ("Nincs beállított tracker.",)
+    async def find(self, media_id: MediaId) -> Findings:
+        """Every playable source, the best first."""
+        if not self._trackers:
+            return Findings((), ("Nincs beállított tracker.",))
+        try:
+            async with asyncio.timeout(_IDENTIFY_TIMEOUT_SECONDS):
+                media = await self._metadata.identify(media_id)
+        except NotFound as error:
+            return Findings((), (str(error),))
+        except TimeoutError:
+            return Findings((), ("A katalógusok most nem válaszolnak, próbáld újra.",))
+        queries = [Query(imdb_id) for imdb_id in media.imdb_ids]
+        (hits, problems), media = await asyncio.gather(self._search(queries), self._with_numbers(media))
+        sources = await self._sources(hits, media)
+        if not sources:
+            sources = await self._find_by_name(media)
         return Findings(tuple(_steps.rank(_steps.merge_duplicates(sources))), problems)
 
-    async def _find_on(self, tracker: Tracker, request: MediaRequest) -> tuple[list[Source], str | None]:
+    async def _with_numbers(self, media: Media) -> Media:
+        """The other numbers of the episode are useful, but not worth a long wait."""
+        try:
+            async with asyncio.timeout(_NUMBERS_TIMEOUT_SECONDS):
+                return await self._metadata.add_numbers(media)
+        except TimeoutError:
+            return media
+
+    async def _find_by_name(self, media: Media) -> list[Source]:
+        """Many torrents have no IMDb identifier, or the wrong one."""
+        try:
+            async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
+                media = await self._metadata.add_title(media)
+                for text in queries(media):
+                    hits, _ = await self._search([Query(text, by_name=True)])
+                    hits = [hit for hit in hits if hit.imdb_id is None or hit.imdb_id in media.imdb_ids]
+                    if sources := await self._sources(hits, media, check_title=True):
+                        return sources
+        except TimeoutError:
+            logger.info("A név szerinti keresés nem ért véget időben.")
+        return []
+
+    async def _search(self, queries: list[Query]) -> tuple[list[TrackerHit], tuple[str, ...]]:
+        """Asks every tracker at once; a failing tracker only loses its own results."""
+        results = await asyncio.gather(
+            *(self._search_on(tracker, query) for tracker in self._trackers.values() for query in queries)
+        )
+        hits = {(hit.tracker_id, hit.torrent_id): hit for found, _ in results for hit in found}
+        return list(hits.values()), tuple(dict.fromkeys(problem for _, problem in results if problem))
+
+    async def _search_on(self, tracker: Tracker, query: Query) -> tuple[list[TrackerHit], str | None]:
         try:
             async with asyncio.timeout(_SEARCH_TIMEOUT_SECONDS):
-                hits = await self._hits.get(
-                    (tracker.id, request.imdb_id), lambda: tracker.search(request.imdb_id)
-                )
+                hits = await self._hits.get((tracker.id, query), lambda: tracker.search(query))
         except TimeoutError:
             return [], f"A(z) {tracker.name} nem válaszolt időben."
         except AppError as error:
@@ -91,20 +136,26 @@ class Discovery:
         except Exception as error:
             logger.warning("A keresés sikertelen: %s %s", tracker.id, describe(error))
             return [], f"A(z) {tracker.name} most nem érhető el."
-        found = await asyncio.gather(
-            *(self._source(tracker, hit, request) for hit in hits[:_MAX_HITS_PER_TRACKER])
-        )
-        return [source for source in found if source], None
+        return hits[:_MAX_HITS_PER_TRACKER], None
 
-    async def _source(self, tracker: Tracker, hit: TrackerHit, request: MediaRequest) -> Source | None:
+    async def _sources(
+        self, hits: list[TrackerHit], media: Media, *, check_title: bool = False
+    ) -> list[Source]:
+        found = await asyncio.gather(*(self._source(hit, media, check_title) for hit in hits))
+        return [source for source in found if source]
+
+    async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
         """The playable file of a result; one broken torrent must not spoil the other results."""
+        tracker = self._trackers[hit.tracker_id]
         try:
             async with asyncio.timeout(_FETCH_TIMEOUT_SECONDS):
                 torrent = read_torrent(await self._torrent_data(tracker, hit))
         except Exception as error:
             logger.warning("A torrent kimarad: %s/%s %s", hit.tracker_id, hit.torrent_id, describe(error))
             return None
-        file = _steps.select_file(torrent, request)
+        if check_title and not is_about(torrent.name, media):
+            return None
+        file = pick_file(torrent, media)
         return _steps.describe(hit, tracker.name, torrent, file) if file else None
 
     async def _torrent_data(self, tracker: Tracker, hit: TrackerHit) -> bytes:

@@ -3,7 +3,7 @@
 import secrets
 from pathlib import Path
 
-from pydantic import Field, HttpUrl
+from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,7 @@ class Config(BaseSettings):
     port: int = Field(default=7070, ge=1, le=65535)
     # The address where players reach the server; it goes into the playback links.
     public_url: HttpUrl = HttpUrl("http://127.0.0.1:7070")
+    tmdb_api_key: SecretStr | None = None  # optional; helps with Hungarian shows
     torrent_listen: str = "0.0.0.0:6881,[::]:6881"
     # How long a torrent is kept and seeded after it was last watched. While the tracker still requires
     # seeding, it is kept regardless.

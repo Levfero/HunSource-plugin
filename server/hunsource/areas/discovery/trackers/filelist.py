@@ -6,7 +6,7 @@ import unicodedata
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import attribute, find_imdb_id, number, url_parameter
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.core.errors import Unavailable
@@ -44,6 +44,7 @@ class FileList(Tracker):
     id = "filelist"
     name = "FileList"
     base_url = "https://filelist.io"
+    searches_names = False
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         page = LexborHTMLParser((await http.get("/login.php", params={"returnto": "/"})).text)
@@ -56,9 +57,9 @@ class FileList(Tracker):
         fields |= {"username": credentials.username, "password": credentials.password, "unlock": "1"}
         return await http.post("/takelogin.php", data=fields)
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
-            "search": imdb_id.removeprefix("tt"),
+            "search": query.text.removeprefix("tt"),
             "searchin": "3",  # IMDb identifier
             "sort": "5",  # peers
             "incldead": "0",
@@ -66,7 +67,7 @@ class FileList(Tracker):
             **{f"cats[{index}]": category for index, category in enumerate(_RESOLUTIONS)},
         }
         content = LexborHTMLParser((await self._get("/browse.php", params=params)).text)
-        hits = self._read_rows(content.css(".torrentrow"), lambda row: self._read_row(row, imdb_id))
+        hits = self._read_rows(content.css(".torrentrow"), lambda row: self._read_row(row, query.text))
         has_next = any(
             httpx.URL(link.attributes.get("href") or "").params.get("page") == str(page)
             for link in content.css('a[href*="page="]')

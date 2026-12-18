@@ -30,6 +30,9 @@ select = ["E", "F", "I", "UP", "B", "W", "ASYNC", "RUF", "SIM", "PTH"]
 # B008: this is how FastAPI's Depends is used. RUF001-003: Hungarian texts are not typos.
 ignore = ["B008", "RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/test_episode_picking.py" = ["E501"]  # a table is easier to read with one case per line
+
 [tool.basedpyright]
 typeCheckingMode = "standard"
 pythonVersion = "3.13"
@@ -56,7 +59,7 @@ exhaustive = true
 [[tool.importlinter.contracts]]
 name = "The order of the areas"
 type = "layers"
-layers = ["playback", "retention", "discovery", "engine | accounts"]
+layers = ["playback", "retention", "discovery", "engine | accounts | metadata"]
 containers = ["hunsource.areas"]
 exhaustive = true
 

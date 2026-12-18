@@ -1,31 +1,9 @@
 import pytest
 
-from hunsource.areas.discovery import Episode, MediaRequest, Quality, Source
-from hunsource.areas.discovery._names import parse_numbering, parse_quality
-from hunsource.areas.discovery._steps import merge_duplicates, rank, select_file
+from hunsource.areas.discovery import Quality, Source
+from hunsource.areas.discovery._names import parse_quality
+from hunsource.areas.discovery._steps import merge_duplicates, rank
 from hunsource.areas.engine import Torrent, TorrentFile
-
-
-@pytest.mark.parametrize(
-    ("name", "season", "episodes"),
-    [
-        ("Sorozat.S01E05.1080p.mkv", 1, [5]),
-        ("sorozat_s02e10_hun.mkv", 2, [10]),
-        ("Sorozat.S01E05-E07.mkv", 1, [5, 6, 7]),
-        ("Sorozat 1x05.avi", 1, [5]),
-        ("Sorozat 2. évad 3. rész.mkv", 2, [3]),
-        ("Sorozat.S03.1080p", 3, []),
-        ("Sorozat Season 4", 4, []),
-        ("[Csapat] Anime - 05 [1080p].mkv", None, [5]),
-        ("Anime - 1089v2 (720p).mkv", None, [1089]),
-        ("07 - Valami.mkv", None, [7]),
-        ("Film.2024.1080p.BluRay.x264.mkv", None, []),
-        ("Sorozat.1999-2000.S01.1080p", 1, []),
-    ],
-)
-def test_numbering(name, season, episodes):
-    numbering = parse_numbering(name)
-    assert (numbering.season, list(numbering.episodes)) == (season, episodes)
 
 
 @pytest.mark.parametrize(
@@ -45,21 +23,6 @@ def test_quality(names, expected):
 def torrent(name: str, *paths: str, info_hash: str = "a") -> Torrent:
     files = tuple(TorrentFile(i, path, 1000 + i, 0) for i, path in enumerate(paths))
     return Torrent(info_hash, name, 1024, files, data=b"")
-
-
-@pytest.mark.parametrize(
-    ("pack", "episode", "expected"),
-    [
-        (torrent("S", "S/S01/01.mkv", "S/S02/01.mkv"), Episode(2, 1), "S/S02/01.mkv"),
-        (torrent("Anime.S02", "Anime/05.mkv", "Anime/06.mkv"), Episode(2, 6), "Anime/06.mkv"),
-        (torrent("Anime", "Anime/05.mkv", "Anime/06.mkv"), Episode(2, 6), None),
-        (torrent("Sorozat.S01E04.1080p", "abc.mkv"), Episode(1, 4), "abc.mkv"),
-        (torrent("Sorozat.S01", "Sorozat.S01E04.sample.mkv"), Episode(1, 4), None),
-    ],
-)
-def test_episode_selection(pack, episode, expected):
-    file = select_file(pack, MediaRequest("tt1234567", episode))
-    assert (file.path if file else None) == expected
 
 
 def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungarian: bool) -> Source:

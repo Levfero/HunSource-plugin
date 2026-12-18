@@ -2,6 +2,9 @@
 
 import httpx2 as httpx
 
+from hunsource.areas.discovery._titles import plain
+from hunsource.areas.engine import read_torrent
+
 
 class FakeNcore:
     def __init__(self) -> None:
@@ -16,7 +19,7 @@ class FakeNcore:
         self._session: str | None = None
 
     def add(
-        self, torrent_id: str, data: bytes, *, imdb_id: str, seeders: int = 5, category: str = "hd"
+        self, torrent_id: str, data: bytes, *, imdb_id: str | None, seeders: int = 5, category: str = "hd"
     ) -> None:
         self.files[torrent_id] = data
         self.torrents[torrent_id] = {
@@ -32,9 +35,9 @@ class FakeNcore:
 
     @property
     def transport(self) -> httpx.MockTransport:
-        return httpx.MockTransport(self._handle)
+        return httpx.MockTransport(self.handle)
 
-    def _handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx.Request) -> httpx.Response:
         if request.url.path == "/login.php":
             self.login_attempts += request.method == "POST"
             if request.method == "POST" and f"pass={self.password}".encode() in request.content:
@@ -59,7 +62,13 @@ class FakeNcore:
         if params.get("action") == "download":
             return httpx.Response(200, content=self.files[params["id"]])
         self.searches += 1
-        found = [item for item in self.torrents.values() if item["imdb_id"] == params["mire"]]
+        found = [item for item in self.torrents.values() if self._fits(item, params["miben"], params["mire"])]
         if not found:
             return httpx.Response(200, text='<div class="lista_mini_error">Nincs találat!</div>')
         return httpx.Response(200, json={"results": found, "total_results": len(found), "perpage": 50})
+
+    def _fits(self, item: dict[str, object], kind: str, text: str) -> bool:
+        if kind == "imdb":
+            return item["imdb_id"] == text
+        name = plain(read_torrent(self.files[str(item["torrent_id"])]).name)
+        return all(word in name for word in text.split())

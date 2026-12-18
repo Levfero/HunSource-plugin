@@ -24,6 +24,9 @@ into this project. This is the single list of what is done, what comes next, and
 - trackers (milestone 1): BitHUmen, FileList, HunTorrent, iNSANE, IPTorrents, Majomparádé and nCore, with two-factor login for
   nCore; the whole torrent is downloaded where the rules require it; a tracker that keeps failing is skipped for a while
 - movies and series episodes (also from season packs), quality and language from the name, merging duplicates, ranking
+- finding anime and everything else (milestone 2): `kitsu:`, `mal:`, `tmdb:` and `tvdb:` identifiers; episodes numbered by
+  season or from the beginning of the series; series with two IMDb entries; search by name when the IMDb identifier finds
+  nothing; openings, menus and other extras are never picked as an episode
 - Stremio add-on: manifest and stream list
 - playback while downloading: Range, HEAD, pausing, seeking, parallel viewers
 - seeding continues after a restart or a crash; cleanup based on the trackers' hit and run lists, the last time watched, and
@@ -33,12 +36,6 @@ into this project. This is the single list of what is done, what comes next, and
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 2. Finding anime and everything else
-
-Identifiers from other catalogues (`kitsu:`, `mal:`, `tmdb:`, `tvdb:`), in a new `metadata` area. Absolute and seasonal
-episode numbers, titles with two IMDb identifiers, and searching by name when the IMDb identifier finds nothing. Openings,
-endings and other extras are never picked as an episode.
 
 ### 3. Subtitles
 
@@ -83,6 +80,9 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 | Redis cache for subtitles | one process with a size-limited memory cache is enough |
 | Roles and freely definable attribute tables | an administrator flag and a fixed list of qualities do the same |
 | Storing tracker cookies | one login per start is cheap, and nothing sensitive has to be kept |
+| Reading TMDb's web page in disguise | it is protected against programs; a free API key gives the same answer |
+| "The Final Season is always season 4" | only true for one series; the catalogue tells the number of seasons |
+| Looking for a series' second IMDb entry by its title | the search by name finds the same torrents |
 | VPN speed test, event loop monitor | tools for development, not for everyday use |
 
 ## Not tried for real yet

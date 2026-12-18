@@ -7,11 +7,15 @@ from typing import Any, Literal
 from fastapi import APIRouter
 
 from hunsource.areas.accounts import Accounts
-from hunsource.areas.discovery import Discovery, Episode, MediaRequest, Source
+from hunsource.areas.discovery import Discovery, Source
+from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Playback
 from hunsource.core.errors import InvalidRequest
 
-_MEDIA_ID = re.compile(r"(tt\d{5,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
+_WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
+_ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
+_TYPES = ["movie", "series", "anime"]
+_ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:"]
 
 
 def stremio_router(
@@ -28,15 +32,15 @@ def stremio_router(
             "name": "HunSource - Nuvio",
             "version": version,
             "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
-            "types": ["movie", "series"],
-            "resources": [{"name": "stream", "types": ["movie", "series"], "idPrefixes": ["tt"]}],
+            "types": _TYPES,
+            "resources": [{"name": "stream", "types": _TYPES, "idPrefixes": _ID_PREFIXES}],
             "catalogs": [],
             "behaviorHints": {"configurable": False},
         }
 
     @router.get("/stream/{media_type}/{media_id}.json")
     async def streams(
-        api_key: str, media_type: Literal["movie", "series"], media_id: str
+        api_key: str, media_type: Literal["movie", "series", "anime"], media_id: str
     ) -> dict[str, list[dict[str, Any]]]:
         user = await accounts.by_api_key(api_key)
         findings = await discovery.find(_parse_media_id(media_id))
@@ -54,12 +58,19 @@ def stremio_router(
     return router
 
 
-def _parse_media_id(media_id: str) -> MediaRequest:
-    found = _MEDIA_ID.fullmatch(media_id)
-    if not found:
-        raise InvalidRequest("Ismeretlen médiaazonosító.")
-    imdb_id, season, episode = found.groups()
-    return MediaRequest(imdb_id, Episode(int(season), int(episode)) if season else None)
+def _parse_media_id(text: str) -> MediaId:
+    text = text.removeprefix("anime:")  # some catalogues put this in front of the real identifier
+    if found := _WITH_SEASON.fullmatch(text):
+        catalog, number, season, episode = found.groups()
+        numbers = (int(season), int(episode)) if season else (None, None)
+        if catalog == "tt":
+            return MediaId("imdb", f"tt{number}", *numbers)
+        return MediaId("tmdb" if catalog == "tmdb:" else "tvdb", number, *numbers)
+    if found := _ANIME.fullmatch(text):
+        catalog, number, episode = found.groups()
+        number_in_entry = int(episode) if episode else None
+        return MediaId("kitsu" if catalog == "kitsu" else "mal", number, episode=number_in_entry)
+    raise InvalidRequest("Ismeretlen médiaazonosító.")
 
 
 def _stream(source: Source, url: str) -> dict[str, Any]:

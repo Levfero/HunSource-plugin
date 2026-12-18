@@ -35,6 +35,15 @@ def listen_address() -> str:
                 return f"127.0.0.1:{address[1]}"
 
 
+def torrent_file(name: str, paths: list[str]) -> bytes:
+    """A .torrent file that nobody seeds, for tests that only look at the names."""
+    files = [{b"length": 1000, b"path": [part.encode() for part in path.split("/")]} for path in paths]
+    pieces = hashlib.sha1(name.encode()).digest() * (1 + 1000 * len(paths) // PIECE)
+    return lt.bencode(
+        {b"info": {b"name": name.encode(), b"piece length": PIECE, b"pieces": pieces, b"files": files}}
+    )
+
+
 class Peer:
     """Another torrent client on the network."""
 

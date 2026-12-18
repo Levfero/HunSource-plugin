@@ -1,0 +1,154 @@
+import asyncio
+from dataclasses import replace
+from functools import partial
+
+import httpx2 as httpx
+
+from hunsource.areas.metadata._aliases import with_alias
+from hunsource.areas.metadata._model import Entry, Episode, Media, MediaId
+from hunsource.areas.metadata.catalogs.cinemeta import Cinemeta, Description
+from hunsource.areas.metadata.catalogs.kitsu import Kitsu
+from hunsource.areas.metadata.catalogs.tmdb import Tmdb
+from hunsource.areas.metadata.catalogs.tvmaze import TvMaze
+from hunsource.areas.metadata.catalogs.wikidata import Wikidata
+from hunsource.core.cache import Cache
+from hunsource.core.errors import NotFound
+
+_DAY = 24 * 3600
+# From here on, an episode of "season 1" is probably counted from the beginning of a longer series.
+_LONG_SEASON = 20
+
+
+class Metadata:
+    """Answers from public catalogues. They only learn what is being looked up, nothing about the user."""
+
+    def __init__(self, tmdb_api_key: str | None, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._http = httpx.AsyncClient(
+            timeout=5, follow_redirects=True, headers={"User-Agent": "HunSource"}, transport=transport
+        )
+        self._cinemeta = Cinemeta(self._http)
+        self._kitsu = Kitsu(self._http)
+        self._tvmaze = TvMaze(self._http)
+        self._wikidata = Wikidata(self._http)
+        self._tmdb = Tmdb(self._http, tmdb_api_key)
+        self._media: Cache[MediaId, Media] = Cache(max_entries=5000, ttl_seconds=_DAY)
+        self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=2000, ttl_seconds=_DAY)
+        self._absolute: Cache[str, dict[Episode, int]] = Cache(max_entries=500, ttl_seconds=_DAY)
+
+    async def close(self) -> None:
+        await self._http.aclose()
+
+    async def identify(self, media_id: MediaId) -> Media:
+        """What the identifier means. For IMDb identifiers this needs no request."""
+        return await self._media.get(media_id, lambda: self._identify(media_id))
+
+    async def add_numbers(self, media: Media) -> Media:
+        """Adds every other number of the episode, e.g. 892 for episode 1 of season 21."""
+        if not media.imdb_ids or not media.episodes:
+            return media
+        usual = media.episodes[0]
+        description = await self._describe(media)
+        others: list[Episode] = []
+        if all(episode.season is not None for episode in media.episodes):
+            # Catalogues do not agree on the length of the seasons, so for anime the sum may be off by one.
+            # A wrong number means a wrong episode: the catalogue of anime comes first.
+            if len(media.imdb_ids) > 1 or (description is not None and description.animation):
+                others = await self._numbers_of_anime(media.imdb_ids, usual)
+            if not others and description:
+                others = _numbers_by_season(usual, description.seasons)
+        return replace(
+            media,
+            episodes=tuple(dict.fromkeys([*media.episodes, *others])),
+            last_season=max(description.seasons, default=None) if description else None,
+        )
+
+    async def add_title(self, media: Media) -> Media:
+        """Adds the title and the year, for a search by name."""
+        if not media.imdb_ids or (description := await self._describe(media)) is None:
+            return media
+        titles = tuple(dict.fromkeys([*media.titles, description.title]))
+        return replace(media, titles=titles, year=description.year)
+
+    async def _identify(self, media_id: MediaId) -> Media:
+        series = media_id.episode is not None
+        episodes = (Episode(media_id.season or 1, media_id.episode),) if media_id.episode is not None else ()
+        match media_id.catalog:
+            case "imdb":
+                return _media(media_id.id, (), episodes)
+            case "kitsu":
+                return await self._find_anime(media_id.id, episodes)
+            case "mal":
+                if kitsu_id := await self._kitsu.find_by_mal(media_id.id):
+                    return await self._find_anime(kitsu_id, episodes)
+                found = await self._wikidata.find("mal", media_id.id, series=series)
+            case "tvdb":
+                found = await self._find_by_tvdb(media_id.id, series=series)
+            case "tmdb":
+                found = await self._tmdb.find(media_id.id, series=series)
+                if not any(found):
+                    found = await self._wikidata.find("tmdb", media_id.id, series=series)
+        return _media(*found, episodes)
+
+    async def _find_anime(self, kitsu_id: str, episodes: tuple[Episode, ...]) -> Media:
+        number = episodes[0].number if episodes else None
+        anime, names = await asyncio.gather(self._kitsu.find(kitsu_id, number), self._kitsu.titles(kitsu_id))
+        titles = tuple(dict.fromkeys([*(anime.titles if anime else ()), *names]))
+        if anime and anime.imdb_id:
+            entry = Entry(titles, number) if number is not None else None
+            return replace(_media(anime.imdb_id, titles, anime.episodes), entry=entry)
+        for title in titles:
+            if imdb_id := await self._tvmaze.find_by_title(title):
+                return _media(imdb_id, titles, episodes)
+        return _media(None, titles, episodes)
+
+    async def _find_by_tvdb(self, tvdb_id: str, *, series: bool) -> tuple[str | None, tuple[str, ...]]:
+        if series:
+            imdb_id, title = await self._tvmaze.find_by_tvdb(tvdb_id)
+            if imdb_id or title:
+                return imdb_id, (title,) if title else ()
+        imdb_id, titles = await self._wikidata.find("tvdb", tvdb_id, series=series)
+        if imdb_id or titles:
+            return imdb_id, titles
+        return await self._tmdb.find_by_tvdb(tvdb_id, series=series)
+
+    async def _describe(self, media: Media) -> Description | None:
+        key = (media.imdb_ids[0], media.is_series)
+
+        async def load() -> Description:
+            if description := await self._cinemeta.describe(key[0], series=key[1]):
+                return description
+            raise NotFound(key[0])  # not stored, so a temporary failure does not last for a day
+
+        try:
+            return await self._descriptions.get(key, load)
+        except NotFound:
+            return None
+
+    async def _numbers_of_anime(self, imdb_ids: tuple[str, ...], episode: Episode) -> list[Episode]:
+        for imdb_id in imdb_ids:
+            numbers = await self._absolute.get(imdb_id, partial(self._kitsu.absolute_numbers, imdb_id))
+            if (number := numbers.get(episode)) and number != episode.number:
+                return [Episode(None, number)]
+        return []
+
+
+def _media(imdb_id: str | None, titles: tuple[str, ...], episodes: tuple[Episode, ...]) -> Media:
+    if not imdb_id and not titles:
+        raise NotFound("Ehhez az azonosítóhoz egyik katalógus sem ad címet.")
+    return Media(with_alias(imdb_id) if imdb_id else (), titles, episodes)
+
+
+def _numbers_by_season(episode: Episode, seasons: dict[int, int]) -> list[Episode]:
+    """Converts between numbers within a season and numbers from the beginning of the series."""
+    if len(seasons) < 2 or episode.season is None:
+        return []
+    if episode.season in seasons:
+        earlier = sum(count for season, count in seasons.items() if season < episode.season)
+        return [Episode(None, earlier + episode.number)] if earlier else []
+    if episode.season == 1 and episode.number > _LONG_SEASON:
+        remaining = episode.number
+        for season, count in seasons.items():
+            if remaining <= count:
+                return [Episode(season, remaining)]
+            remaining -= count
+    return []

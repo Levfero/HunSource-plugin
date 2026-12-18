@@ -3,7 +3,7 @@
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     UnreadableError,
     attribute,
@@ -49,10 +49,10 @@ class HunTorrent(Tracker):
         is_page = response.headers.get("content-type", "").startswith("text/html")
         return is_page and "loginForm" in response.text
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
             "xyz": "yes",
-            "search": imdb_id,
+            "search": query.text,
             "incldead": "1",
             "sort": "7",
             "type": "desc",

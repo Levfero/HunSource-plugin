@@ -1,0 +1,104 @@
+"""Picks the video of a movie or an episode from the files of a torrent."""
+
+from hunsource.areas.discovery._names import is_video
+from hunsource.areas.discovery._numbering import (
+    FINAL_SEASON,
+    Numbering,
+    is_extra,
+    is_sample,
+    parse_file_numbering,
+    parse_numbering,
+)
+from hunsource.areas.discovery._titles import plain
+from hunsource.areas.engine import Torrent, TorrentFile
+from hunsource.areas.metadata import Media
+
+_NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
+
+
+def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
+    videos = [f for f in torrent.files if f.size > 0 and is_video(f.name) and not is_sample(f.name)]
+    if not media.episodes:
+        return max(videos, key=lambda file: file.size, default=None)
+    wants_special = media.episodes[0].season == 0
+    if not wants_special:
+        videos = [file for file in videos if not is_extra(_folders(file), file.name)]
+    many_seasons = len({season for file in videos if (season := _folder_season(file, media))}) > 1
+    matches = {file: _match(torrent, file, media, many_seasons) for file in videos}
+    best = max(matches.values(), default=_NO_MATCH)
+    if best == _NO_MATCH:
+        if len(videos) == 1 and _matches_torrent(torrent, media):
+            return videos[0]
+        return None
+    return max((file for file in videos if matches[file] == best), key=lambda file: file.size)
+
+
+def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool) -> int:
+    own = parse_file_numbering(file.name)
+    episodes = own.episodes or _folder_episodes(file)
+    own_season = _season(own, media)
+    folder_season = _folder_season(file, media)
+    if folder_season is None:
+        folder_season = _season(parse_numbering(torrent.name), media)
+    season = own_season if own_season is not None else folder_season
+    # Numbering without a season (e.g. a single-season anime) can only mean season 1.
+    assumed = 1 if season is None else season
+    wanted = {episode.number for episode in media.episodes if episode.season == assumed}
+    if wanted & set(episodes):
+        return _BY_SEASON
+    if season and wanted & {number - season * 100 for number in episodes}:
+        return _BY_ABSOLUTE_NUMBER  # "105" in the folder of season 1 is its fifth episode
+    # A number from the beginning of the series. Where the season is given, numbers start again in each.
+    wanted_season = media.episodes[0].season
+    starts_again = (
+        own_season is not None
+        or folder_season == 0
+        or (folder_season is not None and many_seasons)
+        or (folder_season == wanted_season and folder_season != 1)
+    )
+    if not starts_again and _absolute_numbers(torrent, media) & set(episodes):
+        return _BY_ABSOLUTE_NUMBER
+    return _NO_MATCH
+
+
+def _matches_torrent(torrent: Torrent, media: Media) -> bool:
+    """For a torrent with a single video whose file name says nothing."""
+    numbering = parse_numbering(torrent.name)
+    season = _season(numbering, media)
+    numbers = {episode.number for episode in media.episodes if episode.season == (season or 1)}
+    if season is None:
+        numbers |= _absolute_numbers(torrent, media)
+    return bool(numbers & set(numbering.episodes))
+
+
+def _absolute_numbers(torrent: Torrent, media: Media) -> set[int]:
+    numbers = {episode.number for episode in media.episodes if episode.season is None}
+    # Numbers within an anime entry start again in each, so the torrent has to name that entry.
+    name = f" {plain(torrent.name)} "
+    if media.entry and any(f" {plain(title)} " in name for title in media.entry.titles):
+        numbers.add(media.entry.number)
+    return numbers
+
+
+def _season(numbering: Numbering, media: Media) -> int | None:
+    if numbering.season == FINAL_SEASON:
+        return media.last_season if media.last_season is not None else FINAL_SEASON
+    return numbering.season
+
+
+def _folder_season(file: TorrentFile, media: Media) -> int | None:
+    """The season given by the nearest folder that gives one."""
+    if is_extra(_folders(file), ""):
+        return 0
+    seasons = (_season(parse_numbering(folder), media) for folder in reversed(_folders(file)))
+    return next((season for season in seasons if season is not None), None)
+
+
+def _folder_episodes(file: TorrentFile) -> tuple[int, ...]:
+    """For a file without a number in a folder of its own, e.g. `Title.S01E02/video.mkv`."""
+    folders = _folders(file)
+    return parse_numbering(folders[-1]).episodes if folders else ()
+
+
+def _folders(file: TorrentFile) -> list[str]:
+    return file.path.split("/")[:-1]

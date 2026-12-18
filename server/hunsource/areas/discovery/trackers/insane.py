@@ -3,7 +3,7 @@
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
@@ -28,9 +28,9 @@ class Insane(Tracker):
         data = {"username": credentials.username, "password": credentials.password}
         return await http.post("/login.php", data=data)
 
-    async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
-            "search": imdb_id,
+            "search": query.text,
             "page": str(page - 1),
             "torart": "tor",
             "incldead": "1",
