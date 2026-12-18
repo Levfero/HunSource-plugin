@@ -3,6 +3,7 @@ from dataclasses import replace
 from functools import partial
 
 import httpx2 as httpx
+from pydantic import BaseModel, Field
 
 from hunsource.areas.metadata._aliases import with_alias
 from hunsource.areas.metadata._model import Entry, Episode, Media, MediaId
@@ -12,17 +13,23 @@ from hunsource.areas.metadata.catalogs.tmdb import Tmdb
 from hunsource.areas.metadata.catalogs.tvmaze import TvMaze
 from hunsource.areas.metadata.catalogs.wikidata import Wikidata
 from hunsource.core.cache import Cache
-from hunsource.core.errors import NotFound
+from hunsource.core.errors import InvalidRequest, NotFound, Unavailable
+from hunsource.core.settings import SettingsStore
 
 _DAY = 24 * 3600
 # From here on, an episode of "season 1" is probably counted from the beginning of a longer series.
 _LONG_SEASON = 20
 
 
+class Catalogs(BaseModel):
+    tmdb_api_key: str | None = Field(default=None, repr=False)  # optional; helps with Hungarian shows
+
+
 class Metadata:
     """Answers from public catalogues. They only learn what is being looked up, nothing about the user."""
 
-    def __init__(self, tmdb_api_key: str | None, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(self, settings: SettingsStore, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._settings = settings
         self._http = httpx.AsyncClient(
             timeout=5, follow_redirects=True, headers={"User-Agent": "HunSource"}, transport=transport
         )
@@ -30,10 +37,28 @@ class Metadata:
         self._kitsu = Kitsu(self._http)
         self._tvmaze = TvMaze(self._http)
         self._wikidata = Wikidata(self._http)
-        self._tmdb = Tmdb(self._http, tmdb_api_key)
+        self._tmdb = Tmdb(self._http)
         self._media: Cache[MediaId, Media] = Cache(max_entries=5000, ttl_seconds=_DAY)
         self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=2000, ttl_seconds=_DAY)
         self._absolute: Cache[str, dict[Episode, int]] = Cache(max_entries=500, ttl_seconds=_DAY)
+
+    async def start(self) -> None:
+        self._tmdb.use_key((await self._settings.load(Catalogs)).tmdb_api_key)
+
+    async def has_tmdb_key(self) -> bool:
+        return (await self._settings.load(Catalogs)).tmdb_api_key is not None
+
+    async def set_tmdb_key(self, api_key: str | None) -> None:
+        """Turns TMDb on, or off with `None`."""
+        if api_key is not None:
+            try:
+                accepted = await self._tmdb.accepts(api_key)
+            except httpx.HTTPError:
+                raise Unavailable("A TMDb most nem érhető el, így a kulcs nem ellenőrizhető.") from None
+            if not accepted:
+                raise InvalidRequest("A TMDb nem fogadta el ezt a kulcsot.")
+        await self._settings.save(Catalogs(tmdb_api_key=api_key))
+        self._tmdb.use_key(api_key)
 
     async def close(self) -> None:
         await self._http.aclose()

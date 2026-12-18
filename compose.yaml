@@ -4,8 +4,6 @@ services:
     restart: unless-stopped
     environment:
       HUNSOURCE_PUBLIC_URL: ${HUNSOURCE_PUBLIC_URL:-http://127.0.0.1:7070}
-      HUNSOURCE_BORROW_SUBTITLES: ${HUNSOURCE_BORROW_SUBTITLES:-false}
-      HUNSOURCE_TMDB_API_KEY: ${HUNSOURCE_TMDB_API_KEY:-}
     ports:
       - "7070:7070"
       - "6881:6881/tcp"

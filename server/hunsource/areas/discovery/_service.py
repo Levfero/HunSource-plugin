@@ -2,10 +2,11 @@ import asyncio
 import logging
 
 import httpx2 as httpx
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import _steps
-from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit
+from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit, TrackerState
 from hunsource.areas.discovery._picking import pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
@@ -17,7 +18,7 @@ from hunsource.areas.engine import read_torrent
 from hunsource.areas.metadata import Media, MediaId, Metadata
 from hunsource.core.cache import Cache
 from hunsource.core.db import Database, Table
-from hunsource.core.errors import AppError, NotFound
+from hunsource.core.errors import AppError, NotFound, Unavailable
 from hunsource.core.log import describe
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,7 @@ class Discovery:
         self._metadata = metadata
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
+        self._problems: dict[str, str] = {}  # by tracker: why the last search failed
         self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
             max_entries=1000, ttl_seconds=1800, stale_seconds=24 * 3600
@@ -73,7 +75,10 @@ class Discovery:
             raise NotFound(f"Ismeretlen tracker: {tracker_id}. Választható: {', '.join(sorted(kinds))}")
         tracker = kind(credentials, self._transport)
         try:
-            await tracker.log_in()
+            try:
+                await tracker.log_in()
+            except httpx.HTTPError:
+                raise Unavailable(f"A(z) {kind.name} most nem érhető el.") from None
             await self._save(
                 TrackerAccountRow(
                     tracker_id=tracker_id,
@@ -89,8 +94,33 @@ class Discovery:
             await previous.close()
         self._trackers[tracker_id] = tracker
 
+        self._problems.pop(tracker_id, None)
+
+    async def remove_tracker(self, tracker_id: str) -> None:
+        """Forgets the account. What was downloaded from there stays, because it has to be seeded."""
+        tracker = self._trackers.pop(tracker_id, None)
+        if tracker is None:
+            raise NotFound(f"Nincs beállított fiók: {tracker_id}")
+        self._problems.pop(tracker_id, None)
+
+        def work(session: Session) -> None:
+            session.execute(delete(TrackerAccountRow).where(TrackerAccountRow.tracker_id == tracker_id))
+
+        await self._db.run(work)
+        await tracker.close()
+
+    def trackers(self) -> list[TrackerState]:
+        """Every tracker the program knows, with or without an account."""
+        states: list[TrackerState] = []
+        for kind in sorted(available_trackers().values(), key=lambda kind: kind.name.lower()):
+            tracker = self._trackers.get(kind.id)
+            username = tracker.username if tracker else None
+            problem = self._problems.get(kind.id)
+            states.append(TrackerState(kind.id, kind.name, kind.has_two_factor, username, problem))
+        return states
+
     async def find(self, media_id: MediaId) -> Findings:
-        """Every playable source, the best first."""
+        """Every playable source."""
         # Players ask for the streams and the subtitles separately, at about the same time.
         return await self._findings.get(
             media_id, lambda: self._find(media_id), keep=lambda findings: not findings.problems
@@ -121,7 +151,8 @@ class Discovery:
         """Ranks the sources, with the actual languages where the tracker tells them."""
         known = await self._known_tracks(sources)
         ranked = _steps.rank(_steps.apply_tracks(source, known.get(_key(source))) for source in sources)
-        unknown = [s for s in ranked if _key(s) not in known and self._trackers[s.tracker_id].has_details]
+        detailed = {tracker.id for tracker in self._trackers.values() if tracker.has_details}
+        unknown = [source for source in ranked if _key(source) not in known and source.tracker_id in detailed]
         asked = unknown[:_DESCRIBED_SOURCES]
         if not asked:
             return ranked
@@ -203,6 +234,16 @@ class Discovery:
     async def _search_on(
         self, tracker: Tracker, query: Query, fresh: bool
     ) -> tuple[list[TrackerHit], str | None]:
+        hits, problem = await self._try_search(tracker, query, fresh)
+        if problem:
+            self._problems[tracker.id] = problem
+        else:
+            self._problems.pop(tracker.id, None)
+        return hits, problem
+
+    async def _try_search(
+        self, tracker: Tracker, query: Query, fresh: bool
+    ) -> tuple[list[TrackerHit], str | None]:
         try:
             async with asyncio.timeout(_SEARCH_TIMEOUT_SECONDS):
                 hits = await self._hits.get((tracker.id, query), lambda: tracker.search(query), fresh=fresh)
@@ -223,7 +264,9 @@ class Discovery:
 
     async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
         """The playable file of a result; one broken torrent must not spoil the other results."""
-        tracker = self._trackers[hit.tracker_id]
+        tracker = self._trackers.get(hit.tracker_id)
+        if tracker is None:  # its account has just been removed
+            return None
         try:
             async with asyncio.timeout(_FETCH_TIMEOUT_SECONDS):
                 torrent = read_torrent(await self._torrent_data(tracker, hit))

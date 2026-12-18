@@ -5,8 +5,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass, Session
+
+from hunsource.core.migrations import MIGRATIONS
 
 
 class Table(MappedAsDataclass, DeclarativeBase, kw_only=True):
@@ -19,8 +21,17 @@ class Database:
         self._engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
         event.listen(self._engine, "connect", _configure_connection)
 
-    def create_tables(self) -> None:
-        Table.metadata.create_all(self._engine)
+    def prepare(self) -> None:
+        """Creates the tables, or brings those of an earlier version up to date."""
+        with self._engine.begin() as connection:
+            connection.exec_driver_sql("BEGIN IMMEDIATE")  # Python would not start one for these statements
+            if inspect(connection).get_table_names():
+                version = connection.exec_driver_sql("PRAGMA user_version").scalar_one()
+                for statements in MIGRATIONS[version:]:
+                    for statement in statements:
+                        connection.exec_driver_sql(statement)
+            Table.metadata.create_all(connection)
+            connection.exec_driver_sql(f"PRAGMA user_version = {len(MIGRATIONS)}")
 
     async def run[T](self, work: Callable[[Session], T]) -> T:
         """Runs the work in a transaction. `work` should return finished data, not table rows."""

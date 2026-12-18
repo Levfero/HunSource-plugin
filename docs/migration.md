@@ -39,16 +39,13 @@ into this project. This is the single list of what is done, what comes next, and
 - playback while downloading: Range, HEAD, pausing, seeking, parallel viewers
 - seeding continues after a restart or a crash; cleanup based on the trackers' hit and run lists, the last time watched, and
   the storage limit
-- users with API keys, from the command line
+- users and web interface (milestone 6): login, administrators, and an add-on address for each user; tracker accounts that
+  can be changed while the server is running; torrents, with a warning before deleting one that still has to be seeded;
+  storage limits, TMDb key and log; for each user the order of the stream list, what to hide, and borrowing subtitles
 
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 6. Users and web interface
-
-Login, users, tracker accounts, torrents, log, and settings for each user (language, resolution, order, exclusions, borrowing subtitles). A new
-React interface on top of a small API. Settings move from environment variables to the interface where that helps.
 
 ### 7. Network
 
@@ -70,6 +67,7 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 | :--- | :--- |
 | Switches for earlier behaviour (`*_POLICY=legacy` and similar) | only the best measured variant moves |
 | Redis cache for subtitles | one process with a size-limited memory cache is enough |
+| Limit on parallel streams, showing only the best torrent | nobody needed them here; the order and the filters cover the rest |
 | Roles and freely definable attribute tables | an administrator flag and a fixed list of qualities do the same |
 | Storing tracker cookies | one login per start is cheap, and nothing sensitive has to be kept |
 | Reading TMDb's web page in disguise | it is protected against programs; a free API key gives the same answer |
@@ -80,13 +78,13 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 ## Tried for real
 
 With nCore and Nuvio on Windows, 2026-12-18: login, search, playing a movie and an episode from a large pack (only that
-episode was downloaded), the subtitle menu, the languages from the details page, and the hit and run list. nCore asks for
+episode was downloaded), switching to the next episode, the subtitle menu, the languages from the details page, and the hit and run list. nCore asks for
 about 48 hours of seeding, and counts the time of partly downloaded torrents too.
 
 ## Not tried for real yet
 
 - the other six trackers; their pages are only known from the old project's code
 - two-factor login
-- how much sooner a video and the next episode start since milestone 5
+- the web interface with real accounts; so far only with a pretended tracker
 - deleting torrents that no longer have to be seeded
 - Stremio, and Nuvio on phones and TVs

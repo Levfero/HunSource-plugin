@@ -9,8 +9,8 @@ NOW = datetime(2026, 1, 31)
 MOVIE = "tt1234567"
 
 
-def watched(name: str, days_ago: float, size: int = 10) -> Candidate:
-    return Candidate(name, name, size, "ncore", name, NOW - timedelta(days=days_ago))
+def watched(name: str, days_ago: float, gib: int = 10) -> Candidate:
+    return Candidate(name, name, gib * 1024**3, "ncore", name, NOW - timedelta(days=days_ago))
 
 
 @pytest.mark.parametrize(
@@ -28,7 +28,7 @@ def watched(name: str, days_ago: float, size: int = 10) -> Candidate:
 )
 def test_rules(torrents, limit, expected):
     stored = sum(torrent.size for torrent in torrents)
-    chosen = choose(torrents, stored, NOW, Policy(timedelta(days=14), limit))
+    chosen = choose(torrents, stored, NOW, Policy(keep_days=14, max_storage_gb=limit))
     assert [torrent.name for torrent in chosen] == expected
 
 

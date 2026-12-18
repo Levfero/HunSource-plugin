@@ -1,6 +1,7 @@
 """Every required check in a single command; CI runs the same one.
 
     python scripts/check.py            # formatting, lint, types, module boundaries, tests
+    python scripts/check.py server     # only the server; the other area is `web`
 
 It never fixes or rewrites anything. It stops at the first failure with a non-zero exit code.
 """
@@ -31,11 +32,25 @@ def server_steps() -> list[tuple[str, list[str]]]:
         ("Ruff", [*python, "-m", "ruff", "check", "."]),
         ("basedpyright", [*python, "-m", "basedpyright"]),
         ("module boundaries", [*python, "-c", "from importlinter.cli import lint_imports_command as run; run()"]),
+        ("description of the API", [*python, "../scripts/update_api.py", "--check"]),
         ("pytest", [*python, "-m", "pytest", "-q"]),
     ]
 
 
-AREAS = {"server": server_steps}
+def web_steps() -> list[tuple[str, list[str]]]:
+    npm = shutil.which("npm")
+    if not npm:
+        sys.exit("Checking the web interface requires Node.js: https://nodejs.org/")
+    if not (ROOT / "web" / "node_modules").is_dir():
+        sys.exit("The packages of the web interface are missing: cd web && npm ci")
+    return [
+        ("Biome", [npm, "run", "--silent", "lint"]),
+        ("types and build", [npm, "run", "--silent", "build"]),
+        ("Vitest", [npm, "run", "--silent", "test"]),
+    ]
+
+
+AREAS = {"server": server_steps, "web": web_steps}
 
 
 def main() -> int:

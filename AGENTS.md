@@ -8,10 +8,16 @@ what is still missing: [docs/migration.md](docs/migration.md).
 
 ```sh
 python scripts/check.py                  # formatting, lint, types, module boundaries, tests; CI runs the same
+python scripts/check.py server           # only one half; the other one is `web`
 cd server
 uv run ruff format .                     # fix formatting
 uv run pytest tests/test_engine.py -k pause
 uv run python -m hunsource serve           # http://127.0.0.1:7070
+uv run python ../scripts/update_api.py     # after changing `adapters/web`: writes web/openapi.json
+cd ../web
+npm ci                                   # once, and after changing the packages
+npm run dev                              # the pages with live reload, in front of the server above
+npm run format
 ```
 
 A change is done when `python scripts/check.py` passes.
@@ -32,7 +38,11 @@ A change is done when `python scripts/check.py` passes.
 | Downloading, seeding, peers, pieces | `areas/engine` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
-| New setting | `core/config.py` |
+| New page | `web/src/pages/<name>.tsx`, and a line in `PAGES` in `web/src/app.tsx` |
+| API of the pages | `adapters/web`; a new address also has to be listed in `test_web.py`, with who may use it |
+| What a user can set about the stream list | `areas/preferences`, and `web/src/pages/preferences.tsx` |
+| New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |
+| Change to an existing table | a new step at the end of `core/migrations.py` |
 
 ## Rules
 

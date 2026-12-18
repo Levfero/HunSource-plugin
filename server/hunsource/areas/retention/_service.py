@@ -1,23 +1,33 @@
 import asyncio
 import logging
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import Discovery
-from hunsource.areas.engine import Engine
+from hunsource.areas.engine import Engine, StoredTorrent
 from hunsource.areas.retention._rules import Candidate, Policy, choose
 from hunsource.areas.retention._store import WatchedTorrentRow
 from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
+from hunsource.core.errors import NeedsConfirmation, NotFound, Unavailable
 from hunsource.core.log import describe
+from hunsource.core.settings import SettingsStore
 
 logger = logging.getLogger(__name__)
 
 _FIRST_CLEANUP_SECONDS = 10 * 60
 _CLEANUP_SECONDS = 6 * 3600
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
+
+
+@dataclass(frozen=True, slots=True)
+class KeptTorrent:
+    torrent: StoredTorrent
+    tracker_id: str | None
+    watched_at: datetime | None
 
 
 class Retention:
@@ -27,11 +37,11 @@ class Retention:
     from that tracker is deleted.
     """
 
-    def __init__(self, db: Database, discovery: Discovery, engine: Engine, policy: Policy) -> None:
+    def __init__(self, db: Database, settings: SettingsStore, discovery: Discovery, engine: Engine) -> None:
         self._db = db
         self._discovery = discovery
         self._engine = engine
-        self._policy = policy
+        self._settings = settings
         self._noted: dict[str, datetime] = {}
 
     async def start(self) -> None:
@@ -62,9 +72,43 @@ class Retention:
         await self._db.run(work)
         self._noted[info_hash] = now
 
+    async def policy(self) -> Policy:
+        return await self._settings.load(Policy)
+
+    async def set_policy(self, policy: Policy) -> None:
+        await self._settings.save(policy)
+
+    async def torrents(self) -> list[KeptTorrent]:
+        """Everything on the disk, the most recently watched first."""
+        sources = await self._sources()
+        found: list[KeptTorrent] = []
+        for torrent in self._engine.torrents():
+            tracker_id, _, watched_at = sources.get(torrent.info_hash, (None, None, None))
+            found.append(KeptTorrent(torrent, tracker_id, watched_at))
+        return sorted(found, key=lambda kept: kept.watched_at or datetime.min, reverse=True)
+
+    async def delete(self, info_hash: str, *, confirmed: bool) -> None:
+        """Deletes a torrent at the user's request. Has to be confirmed if it may still have to be seeded."""
+        if all(torrent.info_hash != info_hash for torrent in self._engine.torrents()):
+            raise NotFound("Nincs ilyen torrent.")
+        tracker_id, torrent_id, _ = (await self._sources()).get(info_hash, (None, None, None))
+        if not confirmed:
+            owed = await self._owed(tracker_id) if tracker_id else None
+            if owed is None:
+                raise NeedsConfirmation("Nem deríthető ki, hogy kell-e még seedelni.")
+            if torrent_id in owed:
+                raise NeedsConfirmation("A tracker szerint ezt még seedelni kell.")
+        if not await self._engine.remove(info_hash):
+            raise Unavailable(
+                "Ezt a torrentet most nézi valaki, vagy épp az imént nézte. Próbáld egy perc múlva."
+            )
+        await self._forget(info_hash)
+        logger.info("Kézzel törölt torrent: %s", info_hash)
+
     async def clean_up(self, now: datetime | None = None) -> list[str]:
         """Deletes the torrents that are no longer needed, and returns their names."""
         now = now or utc_now()
+        policy = await self.policy()
         torrents = self._engine.torrents()
         stored = sum(torrent.size for torrent in torrents)
         sources = await self._sources()
@@ -73,7 +117,7 @@ class Retention:
             for torrent in torrents
             if not torrent.in_use and torrent.info_hash in sources
         ]
-        if not choose(candidates, stored, now, self._policy):
+        if not choose(candidates, stored, now, policy):
             return []  # only ask the trackers if there is a reason to
         owed = {tracker_id: await self._owed(tracker_id) for tracker_id in {c.tracker_id for c in candidates}}
         free = [
@@ -83,7 +127,7 @@ class Retention:
             and candidate.torrent_id not in still_owed
         ]
         removed: list[str] = []
-        for candidate in choose(free, stored, now, self._policy):
+        for candidate in choose(free, stored, now, policy):
             if await self._engine.remove(candidate.info_hash):
                 await self._forget(candidate.info_hash)
                 removed.append(candidate.name)

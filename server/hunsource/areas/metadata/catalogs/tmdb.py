@@ -8,9 +8,16 @@ _API = "https://api.themoviedb.org/3"
 
 
 class Tmdb(Catalog):
-    def __init__(self, http: httpx.AsyncClient, api_key: str | None) -> None:
+    def __init__(self, http: httpx.AsyncClient) -> None:
         super().__init__(http)
+        self._api_key: str | None = None
+
+    def use_key(self, api_key: str | None) -> None:
         self._api_key = api_key
+
+    async def accepts(self, api_key: str) -> bool:
+        response = await self._http.get(f"{_API}/configuration", params={"api_key": api_key})
+        return response.status_code != 401
 
     async def find(self, tmdb_id: str, *, series: bool) -> tuple[str | None, tuple[str, ...]]:
         """The IMDb identifier and the titles, the Hungarian one first."""

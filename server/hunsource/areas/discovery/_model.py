@@ -66,6 +66,17 @@ class Source:
 
 
 @dataclass(frozen=True, slots=True)
+class TrackerState:
+    """A tracker as the administrator sees it."""
+
+    id: str
+    name: str
+    has_two_factor: bool
+    username: str | None  # none if there is no account
+    problem: str | None  # why the last search failed
+
+
+@dataclass(frozen=True, slots=True)
 class Findings:
     sources: tuple[Source, ...]
     problems: tuple[str, ...]  # messages for the user, e.g. a tracker that did not respond

@@ -40,7 +40,12 @@ class StoredTorrent:
     info_hash: str
     name: str
     size: int  # how much of it is on disk
+    full_size: int
     in_use: bool
+    peers: int
+    uploaded: int  # since it was added
+    download_rate: int  # bytes per second
+    upload_rate: int
 
 
 @dataclass(slots=True)
@@ -63,6 +68,7 @@ class Engine:
     """Downloads what is watched and seeds what was downloaded. Usable between `start` and `close`."""
 
     def __init__(self, data_dir: Path, listen: str) -> None:
+        self._data_dir = data_dir
         self._downloads_dir = data_dir / "downloads"
         self._resume = ResumeFiles(data_dir / "torrents")
         self._pieces = PieceReader()
@@ -106,7 +112,19 @@ class Engine:
         for info_hash, loaded in self._loaded.items():
             if loaded.handle is not None:
                 status = loaded.handle.status()
-                found.append(StoredTorrent(info_hash, status.name, status.total_done, loaded.in_use))
+                found.append(
+                    StoredTorrent(
+                        info_hash=info_hash,
+                        name=status.name,
+                        size=status.total_done,
+                        full_size=status.total,
+                        in_use=loaded.in_use,
+                        peers=status.num_peers,
+                        uploaded=status.all_time_upload,
+                        download_rate=status.download_payload_rate,
+                        upload_rate=status.upload_payload_rate,
+                    )
+                )
         return found
 
     def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
@@ -124,6 +142,9 @@ class Engine:
         file = torrent.files[file_index]
         first, last = file.offset + min(start, file.size - 1), file.offset + file.size - 1
         return self._first_missing(loaded, first // torrent.piece_size, last // torrent.piece_size) is None
+
+    def free_space(self) -> int:
+        return shutil.disk_usage(self._data_dir).free
 
     async def remove(self, info_hash: str) -> bool:
         """Deletes the torrent together with its data. Never touches one that is being watched."""

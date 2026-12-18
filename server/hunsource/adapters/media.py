@@ -18,7 +18,7 @@ _TYPES = {
 
 
 def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -> APIRouter:
-    router = APIRouter(prefix="/api/{api_key}")
+    router = APIRouter(prefix="/api/{api_key}", include_in_schema=False)
 
     @router.api_route("/stream/{token}", methods=["GET", "HEAD"])
     async def stream(

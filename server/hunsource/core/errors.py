@@ -13,8 +13,16 @@ class NotAllowed(AppError):
     """Missing or invalid authentication."""
 
 
+class Forbidden(AppError):
+    """The user is known, but may not do this."""
+
+
 class NotFound(AppError):
     """The requested thing does not exist."""
+
+
+class NeedsConfirmation(AppError):
+    """It can be done, but has a consequence that the user has to accept first."""
 
 
 class Unavailable(AppError):

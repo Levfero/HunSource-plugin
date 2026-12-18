@@ -1,0 +1,201 @@
+// The whole interface in front of a pretended server.
+
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { queryClient } from "./api";
+import { App } from "./app";
+
+type Answer = { status?: number; body?: unknown };
+
+const USER = {
+  id: "1",
+  name: "anna",
+  is_admin: false,
+  can_log_in: true,
+  addon_url: "http://szerver/api/kulcs/stremio/manifest.json",
+};
+const PREFERENCES = {
+  languages: ["hun"],
+  resolutions: [2160, 1080],
+  order: ["language", "resolution", "seeders"],
+  hidden_sources: [],
+  hide_hdr: false,
+  min_seeders: 0,
+  max_size_gb: null,
+  borrow_subtitles: false,
+};
+const TORRENT = {
+  info_hash: "abc",
+  name: "Egy.Film.2024",
+  tracker_id: "ncore",
+  watched_at: "2026-01-01T10:00:00Z",
+  in_use: false,
+  size: 1024 ** 3,
+  full_size: 2 * 1024 ** 3,
+  uploaded: 0,
+  peers: 0,
+  download_rate: 0,
+  upload_rate: 0,
+};
+
+let answers: Record<string, (body: unknown) => Answer>;
+let requests: { what: string; body: unknown }[];
+
+beforeEach(() => {
+  requests = [];
+  answers = { "GET /web/session": () => session(USER) };
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const url = new URL(request.url);
+    const what = `${request.method} ${url.pathname}${url.search}`;
+    const text = await request.text();
+    const body = text ? JSON.parse(text) : undefined;
+    if (request.method !== "GET") {
+      expect(request.headers.get("X-HunSource")).toBe("1");
+      requests.push({ what, body });
+    }
+    const answer = answers[what]?.(body) ?? { status: 404, body: { detail: `Nincs ilyen: ${what}` } };
+    const status = answer.status ?? (answer.body === undefined ? 204 : 200);
+    return new Response(status === 204 ? null : JSON.stringify(answer.body), { status });
+  });
+  // jsdom does not know modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+  window.location.hash = "";
+  vi.unstubAllGlobals();
+});
+
+function session(user: typeof USER | null, needs_setup = false): Answer {
+  return { body: { user, needs_setup, version: "1.2.3" } };
+}
+
+function open(path = "/") {
+  window.location.hash = path;
+  render(
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+function click(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+test("a visitor has to log in, and a wrong password is explained", async () => {
+  let user: typeof USER | null = null;
+  answers["GET /web/session"] = () => session(user);
+  answers["POST /web/session"] = (body) => {
+    if ((body as { password: string }).password !== "titok") {
+      return { status: 401, body: { detail: "Hibás felhasználónév vagy jelszó." } };
+    }
+    user = USER;
+    return {};
+  };
+  open();
+  fireEvent.change(await screen.findByLabelText("Felhasználónév"), { target: { value: "anna" } });
+  fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "rossz" } });
+  click("Belépés");
+  expect((await screen.findByRole("alert")).textContent).toContain("Hibás felhasználónév");
+  fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "titok" } });
+  click("Belépés");
+  expect(await screen.findByDisplayValue(USER.addon_url)).toBeTruthy();
+});
+
+test("the first visitor creates the administrator", async () => {
+  answers["GET /web/session"] = () => session(null, true);
+  open();
+  expect(await screen.findByRole("button", { name: "Létrehozás" })).toBeTruthy();
+});
+
+test("the pages of the administrator are hidden from the others", async () => {
+  open("/torrentek");
+  expect(await screen.findByRole("heading", { name: "Lejátszó" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Torrentek" })).toBeNull();
+});
+
+test("the login page comes back when the session is over", async () => {
+  let isOver = false;
+  answers["GET /web/session"] = () => session(isOver ? null : USER);
+  answers["PUT /web/users/1/password"] = () => {
+    isOver = true;
+    return { status: 401, body: { detail: "Jelentkezz be." } };
+  };
+  open("/fiok");
+  fireEvent.change(await screen.findByLabelText("Jelenlegi jelszó"), { target: { value: "régi jelszó" } });
+  fireEvent.change(screen.getByLabelText("Új jelszó"), { target: { value: "új jelszó" } });
+  click("Mentés");
+  expect(await screen.findByRole("heading", { name: "Bejelentkezés" })).toBeTruthy();
+});
+
+test("preferences are saved in the order they were put in", async () => {
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  open("/lista");
+  await screen.findByRole("heading", { name: "Sorrend" });
+  click("Seederek száma előrébb");
+  click("+ Japán");
+  click("Japán előrébb");
+  click("4K (2160p) elvétele");
+  fireEvent.click(screen.getByLabelText("DVD"));
+  click("Mentés");
+  await screen.findByRole("status");
+  expect(requests).toEqual([
+    {
+      what: "PUT /web/users/1/preferences",
+      body: {
+        ...PREFERENCES,
+        order: ["language", "seeders", "resolution"],
+        languages: ["jpn", "hun"],
+        resolutions: [1080],
+        hidden_sources: ["DVD"],
+      },
+    },
+  ]);
+});
+
+test("a torrent that has to be seeded is only deleted after a second question", async () => {
+  let torrents = [TORRENT];
+  const address = "DELETE /web/torrents/abc?confirmed=";
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 5 * 1024 ** 4 } });
+  answers[`${address}false`] = () => ({ status: 409, body: { detail: "Ezt még seedelni kell." } });
+  answers[`${address}true`] = () => {
+    torrents = [];
+    return {};
+  };
+  open("/torrentek");
+  expect((await screen.findByText("1 GiB / 2 GiB")).textContent).toBeTruthy();
+  click("Törlés");
+  expect(requests).toEqual([]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Törlés" }).at(-1) as HTMLElement);
+  await screen.findByText("Ezt még seedelni kell.");
+  click("Törlés mégis");
+  await waitFor(() => expect(screen.queryByText("Egy.Film.2024")).toBeNull());
+  expect(requests.map((request) => request.what)).toEqual([`${address}false`, `${address}true`]);
+});
+
+test("a tracker is only asked once, even if it refuses the login", async () => {
+  const tracker = { id: "ncore", name: "nCore", has_two_factor: true, username: null, problem: null };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/trackers"] = () => ({ body: [tracker] });
+  answers["PUT /web/trackers/ncore"] = () => ({ status: 401, body: { detail: "Az nCore nem fogadta el." } });
+  open("/trackerek");
+  fireEvent.click(await screen.findByRole("button", { name: "Fiók megadása" }));
+  fireEvent.change(screen.getByLabelText("Felhasználónév"), { target: { value: "anna" } });
+  fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "rossz" } });
+  click("Belépés és mentés");
+  expect((await screen.findByRole("alert")).textContent).toBe("Az nCore nem fogadta el.");
+  expect(requests).toEqual([
+    { what: "PUT /web/trackers/ncore", body: { username: "anna", password: "rossz", totp_secret: null } },
+  ]);
+});

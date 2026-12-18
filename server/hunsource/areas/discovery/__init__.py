@@ -1,9 +1,8 @@
 """Discovery: what can be played for a movie or an episode, and from which tracker."""
 
-from hunsource.areas.discovery._model import Credentials, Findings, Quality, Source, Subtitle
+from hunsource.areas.discovery._model import Credentials, Findings, Quality, Source, Subtitle, TrackerState
 from hunsource.areas.discovery._service import Discovery
 from hunsource.areas.discovery._subtitles import SUBTITLE_EXTENSIONS, following_episode
-from hunsource.areas.discovery.trackers import available_trackers
 
 __all__ = [
     "SUBTITLE_EXTENSIONS",
@@ -13,6 +12,6 @@ __all__ = [
     "Quality",
     "Source",
     "Subtitle",
-    "available_trackers",
+    "TrackerState",
     "following_episode",
 ]

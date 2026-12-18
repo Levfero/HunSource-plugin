@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from pydantic import HttpUrl
 
 from hunsource.areas.discovery import Credentials
+from hunsource.areas.preferences import Preferences
 from hunsource.core.config import Config
 from hunsource.startup import Services, create_app
 from tests.fake_catalogs import FakeCatalogs
@@ -51,6 +52,11 @@ class Server:
         response = self.client.get(address, headers=headers)
         assert response.status_code == 200, response.text
         return response.json()["streams"]
+
+    def prefer(self, **preferences: Any) -> None:
+        """Saves the preferences of the current user."""
+        user = self.call(self.services.accounts.by_api_key, self.api_key)
+        self.call(self.services.preferences.save, user.id, Preferences(**preferences))
 
     def path(self, stream: dict) -> str:
         assert stream["url"].startswith(f"{BASE_URL}/api/{self.api_key}/stream/")

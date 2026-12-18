@@ -102,9 +102,32 @@ The "Continue watching" list of Stremio and Nuvio uses the stored link even week
 together with the user's API key. The format matches that of StremHU Source, so with the same signing key the old links can
 be read as well.
 
-## No database migrations until the first release
+## Database changes are numbered steps
 
-The tables are created at startup. A migration tool is needed before the first release whose data has to be kept.
+There is already data worth keeping, so a change to an existing table is an SQL step in `core/migrations.py`, and SQLite
+itself remembers how many of them have run. They run in one transaction: a failed update leaves everything as it was. A
+separate migration tool would be more than a single SQLite file needs.
+
+## Settings belong to the browser, not to the environment
+
+Only what has to be known before the start is an environment variable. Everything else is stored in the database and takes
+effect at once. A setting that could be given in both places would raise the question of which one is valid.
+
+## A web interface with few packages
+
+React, because the old interface was made with it too. Apart from that only a query library and a typed API client: no
+component library, no styling framework, no router. The browser already has dialogs, form validation and dark mode, and
+every package less is one less to keep up to date.
+
+## Changes need a header of our own
+
+For a browser every port of an address is the same site, so `SameSite` does not protect the server from another program on
+the same machine. Other pages can only add their own header to a request after asking, and the server says no.
+
+## The first visitor becomes the administrator
+
+A code from the log would be safer, but harder for those who are not at home in a terminal. The page can only be used until
+there is an administrator. A user from before the interface keeps their add-on if the administrator gets the same name.
 
 ## Tracker passwords are stored in readable form
 

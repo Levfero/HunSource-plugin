@@ -1,0 +1,44 @@
+"""Puts the results in the user's order. Pure functions that can be tested on their own."""
+
+from collections.abc import Iterable, Sequence
+from dataclasses import replace
+
+from hunsource.areas.discovery import Findings, Source
+from hunsource.areas.preferences._model import Criterion, Preferences
+
+
+def arrange(findings: Findings, preferences: Preferences) -> Findings:
+    """Leaves out what the user does not want to see, and puts the best first."""
+    shown = [source for source in findings.sources if _is_wanted(source, preferences)]
+    shown.sort(key=lambda source: _rank(source, preferences))
+    problems = findings.problems
+    if findings.sources and not shown:
+        # An empty list would look as if nothing had been found.
+        problems += (f"A beállításaid mind a(z) {len(findings.sources)} találatot elrejtik.",)
+    return replace(findings, sources=tuple(shown), problems=problems)
+
+
+def _is_wanted(source: Source, preferences: Preferences) -> bool:
+    quality = source.quality
+    return (
+        (quality.resolution is None or quality.resolution in preferences.resolutions)
+        and quality.source not in preferences.hidden_sources
+        and not (quality.hdr and preferences.hide_hdr)
+        and source.seeders >= preferences.min_seeders
+        and (preferences.max_size_gb is None or source.file.size <= preferences.max_size_gb * 1024**3)
+    )
+
+
+def _rank(source: Source, preferences: Preferences) -> tuple[int, ...]:
+    """The smaller the better. Without seeders nothing can be played, so those always go last."""
+    places: dict[Criterion, int] = {
+        "language": _place(preferences.languages, source.quality.audio),
+        "resolution": _place(preferences.resolutions, [source.quality.resolution]),
+        "seeders": -source.seeders,
+    }
+    return (source.seeders == 0, *(places[criterion] for criterion in preferences.order))
+
+
+def _place(favourites: Sequence[object], values: Iterable[object]) -> int:
+    """The position of the best value among the favourites; after all of them if none is there."""
+    return min((favourites.index(value) for value in values if value in favourites), default=len(favourites))
