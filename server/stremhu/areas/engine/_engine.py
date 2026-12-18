@@ -45,10 +45,11 @@ class StoredTorrent:
 
 @dataclass(slots=True)
 class _Loaded:
-    """Only `_readd` switches between the two states: `playing` while watched, otherwise it only seeds."""
+    """Only `_readd` switches between the two states: `playing` while downloading, otherwise it only seeds."""
 
     handle: "lt.torrent_handle | None"  # none while being re-added
     playing: bool
+    whole: bool  # everything has to be downloaded, not only what is watched
     last_read: float
     # The pieces requested ahead by each running read; a piece in none of them is not downloaded.
     windows: dict[object, range] = field(default_factory=dict)
@@ -75,13 +76,21 @@ class Engine:
         await self._session.start()
         for info_hash, data in await asyncio.to_thread(lambda: list(self._resume.load_all())):
             try:
-                handle = self._add(info_hash, lt.read_resume_data(data), wanted=None)
+                loaded = self._restore(info_hash, lt.read_resume_data(data))
             except Exception as error:
                 logger.error("Nem folytatható torrent: %s %s", info_hash, describe(error))
                 continue
-            self._loaded[info_hash] = _Loaded(handle, playing=False, last_read=float("-inf"))
+            self._loaded[info_hash] = loaded
         logger.info("Folytatott torrentek: %d", len(self._loaded))
         self._maintenance = asyncio.create_task(self._maintain(), name="torrent-maintenance")
+
+    def _restore(self, info_hash: str, params: "lt.add_torrent_params") -> _Loaded:
+        # The saved priorities tell what was asked for: libtorrent leaves them out if everything is wanted.
+        whole = all(params.piece_priorities)
+        complete = all(params.have_pieces) and len(params.have_pieces) > 0
+        playing = whole and not complete
+        handle = self._add(info_hash, params, wanted=None, whole=whole, playing=playing)
+        return _Loaded(handle, playing, whole, last_read=float("-inf"))
 
     async def close(self) -> None:
         self._maintenance.cancel()
@@ -117,16 +126,19 @@ class Engine:
             await asyncio.to_thread(shutil.rmtree, self._downloads_dir / info_hash, ignore_errors=True)
             return True
 
-    async def read(self, torrent: Torrent, file_index: int, start: int, end: int) -> AsyncGenerator[bytes]:
+    async def read(
+        self, torrent: Torrent, file_index: int, start: int, end: int, *, whole: bool = False
+    ) -> AsyncGenerator[bytes]:
         """The file's bytes from `start` to `end`, both included, even while downloading.
 
-        Downloads only what is read, and adds a new torrent only when it is read.
+        Adds a new torrent only when it is read. Downloads only what is read, unless `whole` asks for the
+        entire torrent.
         """
         file = torrent.files[file_index]
         first_byte, last_byte = file.offset + start, file.offset + end
         first_piece, last_piece = first_byte // torrent.piece_size, last_byte // torrent.piece_size
         ahead = max(_READ_AHEAD_BYTES // torrent.piece_size, _MIN_READ_AHEAD_PIECES)
-        loaded = await self._uninterrupted(self._open(torrent, first_piece, last_piece))
+        loaded = await self._uninterrupted(self._open(torrent, first_piece, last_piece, whole=whole))
         reader = object()
         try:
             for piece in range(first_piece, last_piece + 1):
@@ -139,15 +151,16 @@ class Engine:
         finally:
             self._move_window(loaded, reader, None)
 
-    async def _open(self, torrent: Torrent, first_piece: int, last_piece: int) -> _Loaded:
+    async def _open(self, torrent: Torrent, first_piece: int, last_piece: int, *, whole: bool) -> _Loaded:
         info_hash = torrent.info_hash
         async with self._lock(info_hash):
             loaded = self._loaded.get(info_hash)
             if loaded is None:
                 params = lt.add_torrent_params()
                 params.ti = lt.torrent_info(torrent.data)
-                handle = self._add(info_hash, params, wanted=first_piece)
-                loaded = self._loaded[info_hash] = _Loaded(handle, playing=True, last_read=time.monotonic())
+                handle = self._add(info_hash, params, wanted=first_piece, whole=whole, playing=True)
+                loaded = _Loaded(handle, playing=True, whole=whole, last_read=time.monotonic())
+                self._loaded[info_hash] = loaded
                 # Save at once: after a crash we still have to seed what we started to download.
                 await self._store(info_hash, loaded)
             loaded.last_read = time.monotonic()
@@ -183,9 +196,9 @@ class Engine:
             return
         for piece in old:
             if not any(piece in other for other in loaded.windows.values()) and not handle.have_piece(piece):
-                # Clearing the deadline alone would leave the piece wanted, so reset its priority as well.
                 handle.reset_piece_deadline(piece)
-                handle.piece_priority(piece, _SKIP)
+                if not loaded.whole:  # clearing the deadline alone would leave the piece wanted
+                    handle.piece_priority(piece, _SKIP)
         if window is not None:
             self._want(handle, window, old)
 
@@ -201,19 +214,25 @@ class Engine:
         return next((piece for piece in range(first_piece, last_piece + 1) if not pieces[piece]), None)
 
     def _add(
-        self, info_hash: str, params: "lt.add_torrent_params", wanted: int | None
+        self,
+        info_hash: str,
+        params: "lt.add_torrent_params",
+        *,
+        wanted: int | None,
+        whole: bool,
+        playing: bool,
     ) -> "lt.torrent_handle":
-        """Adds the torrent. `wanted` is the first missing piece; without it the torrent only seeds.
+        """Adds the torrent. `wanted` is the first missing piece that is going to be read.
 
         For watching, a piece must already be wanted when the torrent is added. Otherwise libtorrent
         introduces itself as upload-only, seeders disconnect, and it does not try them again later.
         """
         assert params.ti is not None
-        priorities = [_SKIP] * params.ti.num_pieces()
+        priorities = [_WANT if whole else _SKIP] * params.ti.num_pieces()
         if wanted is not None:
             priorities[wanted] = _WANT
         params.piece_priorities = priorities
-        params.max_connections = _SEEDING_CONNECTIONS if wanted is None else _PLAYING_CONNECTIONS
+        params.max_connections = _PLAYING_CONNECTIONS if playing else _SEEDING_CONNECTIONS
         # Separate folders: two torrents with the same name must not write or delete each other's files.
         params.save_path = str((self._downloads_dir / info_hash).absolute())
         params.storage_mode = lt.storage_mode_t.storage_mode_sparse
@@ -232,8 +251,10 @@ class Engine:
         handle, loaded.handle = loaded.handle, None
         self._pieces.detach(info_hash)
         await self._session.remove(info_hash, handle)
-        loaded.handle = self._add(info_hash, lt.read_resume_data(data), wanted)
         loaded.playing = wanted is not None
+        loaded.handle = self._add(
+            info_hash, lt.read_resume_data(data), wanted=wanted, whole=loaded.whole, playing=loaded.playing
+        )
         await self._session.wait_checked(info_hash)
         self._pieces.attach(info_hash, loaded.handle)  # some requested pieces may be here already
         for window in loaded.windows.values():
@@ -253,8 +274,11 @@ class Engine:
         """Lets the seeders go once nobody is watching: seeder-to-seeder connections only take up slots."""
         async with self._lock(info_hash):
             loaded = self._loaded.get(info_hash)
-            if loaded and loaded.playing and not loaded.in_use:
-                await self._readd(info_hash, loaded, wanted=None)
+            if loaded is None or loaded.handle is None or not loaded.playing or loaded.in_use:
+                return
+            if loaded.whole and not loaded.handle.status().is_seeding:
+                return  # still downloading the rest
+            await self._readd(info_hash, loaded, wanted=None)
 
     async def _save(self, info_hash: str, *, only_if_modified: bool = False) -> None:
         async with self._lock(info_hash):

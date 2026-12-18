@@ -19,6 +19,7 @@ class MediaRequest:
 class Credentials:
     username: str
     password: str = field(repr=False)
+    totp_secret: str | None = field(default=None, repr=False)  # for two-factor login
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +31,9 @@ class TrackerHit:
     download_url: str = field(repr=False)  # may contain a key
     imdb_id: str | None
     seeders: int
-    hungarian: bool  # according to the tracker's category
+    # What the tracker's category says; the resolution is only used if the name has none.
+    hungarian: bool
+    resolution: int | None
 
 
 @dataclass(frozen=True, slots=True)

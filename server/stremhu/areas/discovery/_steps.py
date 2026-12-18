@@ -40,7 +40,7 @@ def describe(hit: TrackerHit, tracker_name: str, torrent: Torrent, file: Torrent
         torrent=torrent,
         file=file,
         seeders=hit.seeders,
-        quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian),
+        quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian, resolution=hit.resolution),
     )
 
 

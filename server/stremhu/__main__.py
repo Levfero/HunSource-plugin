@@ -23,6 +23,7 @@ def main() -> int:
     tracker = commands.add_parser("add-tracker", help="trackerfiók; a jelszót bekéri")
     tracker.add_argument("tracker")
     tracker.add_argument("username")
+    tracker.add_argument("--2fa", dest="two_factor", action="store_true", help="kétlépcsős azonosítás")
     arguments = parser.parse_args()
 
     configure_logging()
@@ -36,7 +37,9 @@ def main() -> int:
             created = asyncio.run(services.accounts.create(arguments.name))
             print(f"{config.base_url}/api/{created.api_key}/stremio/manifest.json")
         else:
-            credentials = Credentials(arguments.username, getpass.getpass("Jelszó: "))
+            password = getpass.getpass("Jelszó: ")
+            secret = getpass.getpass("A 2FA titkos kulcsa: ") if arguments.two_factor else None
+            credentials = Credentials(arguments.username, password, secret)
             asyncio.run(services.discovery.add_tracker(arguments.tracker, credentials))
             print("A trackerfiók elmentve. A szervert újra kell indítani.")
     except AppError as error:

@@ -8,7 +8,7 @@ extend. The original program, and the knowledge of how the trackers work, is the
 [Sappi (s4pp1)](https://github.com/s4pp1).
 
 > [!WARNING]
-> Early stage, not ready for everyday use. What is missing: [docs/parity.md](docs/parity.md).
+> Early stage, not ready for everyday use. What is missing: [docs/migration.md](docs/migration.md).
 
 ## Getting started
 
@@ -18,6 +18,9 @@ docker compose exec stremhu python -m stremhu add-tracker ncore USERNAME   # ask
 docker compose restart stremhu
 docker compose exec stremhu python -m stremhu add-user NAME                # prints the add-on's address
 ```
+
+Trackers: `bithumen`, `filelist`, `huntorrent`, `insane`, `iptorrents`, `majomparade`, `ncore`. If nCore asks for a code at
+login, add `--2fa`, and enter the secret key you were given when you turned it on.
 
 Add the printed address to the player as an add-on. It contains the user's key, so treat it like a password.
 

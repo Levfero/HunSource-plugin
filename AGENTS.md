@@ -2,7 +2,7 @@
 
 A self-hosted Stremio/Nuvio add-on that plays videos from the user's trackers while they are downloading. How it is
 built: [docs/architecture.md](docs/architecture.md), why it is built that way: [docs/decisions.md](docs/decisions.md),
-what is still missing: [docs/parity.md](docs/parity.md).
+what is still missing: [docs/migration.md](docs/migration.md).
 
 ## Commands
 

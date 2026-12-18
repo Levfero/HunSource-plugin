@@ -1,0 +1,60 @@
+"""Reading the HTML pages of trackers."""
+
+import re
+
+import httpx2 as httpx
+from selectolax.lexbor import LexborHTMLParser, LexborNode
+
+from stremhu.core.errors import Unavailable
+
+type Page = LexborHTMLParser | LexborNode
+
+_IMDB_ID = re.compile(r"/title/(tt\d+)")
+
+
+class UnreadableError(Unavailable):
+    """A part that should be there is missing: the page has probably changed."""
+
+    def __init__(self, what: str) -> None:
+        super().__init__(f"A tracker oldala megváltozott, ez hiányzik róla: {what}")
+
+
+def find_attribute(page: Page, selector: str, name: str = "href") -> str | None:
+    node = page.css_first(selector)
+    return node.attributes.get(name) if node else None
+
+
+def attribute(page: Page, selector: str, name: str = "href") -> str:
+    """The attribute of the first match, which has to exist."""
+    if value := find_attribute(page, selector, name):
+        return value
+    raise UnreadableError(selector)
+
+
+def url_parameter(url: str, name: str) -> str:
+    """A query parameter of a link, which has to exist."""
+    if value := httpx.URL(url).params.get(name):
+        return value
+    raise UnreadableError(name)
+
+
+def url_parameters(page: Page, selector: str, name: str) -> set[str]:
+    """The same query parameter from every matching link."""
+    return {url_parameter(node.attributes.get("href") or "", name) for node in page.css(selector)}
+
+
+def path_part(url: str, before: str) -> str:
+    """The part of a link's path that follows `before`, e.g. the identifier in `/torrent/123/title`."""
+    if found := re.search(re.escape(before) + r"([^/?#]+)", url):
+        return found[1]
+    raise UnreadableError(before)
+
+
+def find_imdb_id(page: Page) -> str | None:
+    found = _IMDB_ID.search(find_attribute(page, 'a[href*="imdb.com/title/"]') or "")
+    return found[1] if found else None
+
+
+def number(node: LexborNode | None) -> int:
+    """The digits in the text as a number; 0 if there are none."""
+    return int("".join(re.findall(r"\d", node.text())) or 0) if node else 0

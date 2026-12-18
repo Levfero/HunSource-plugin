@@ -6,6 +6,8 @@ import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser
 
 from stremhu.areas.discovery._model import Credentials, TrackerHit
+from stremhu.areas.discovery._totp import one_time_code
+from stremhu.areas.discovery.trackers._pages import url_parameters
 from stremhu.areas.discovery.trackers.base import Tracker
 from stremhu.core.errors import Unavailable
 
@@ -21,10 +23,10 @@ class Ncore(Tracker):
     base_url = "https://ncore.pro"
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        return await http.post("/login.php", data={"nev": credentials.username, "pass": credentials.password})
-
-    def _is_logged_out(self, response: httpx.Response) -> bool:
-        return response.url.path.endswith("/login.php")
+        data = {"nev": credentials.username, "pass": credentials.password}
+        if credentials.totp_secret:
+            data["2factor"] = one_time_code(credentials.totp_secret)
+        return await http.post("/login.php", data=data)
 
     async def _search_page(self, imdb_id: str, page: int) -> tuple[list[TrackerHit], bool]:
         response = await self._get(
@@ -43,30 +45,21 @@ class Ncore(Tracker):
         if "json" not in response.headers["content-type"] and not response.text.lstrip().startswith("{"):
             return self._no_results(response.text), False
         data: dict[str, Any] = response.json()
-        hits = [
-            TrackerHit(
-                tracker_id=self.id,
-                torrent_id=str(item["torrent_id"]),
-                download_url=item["download_url"],
-                imdb_id=item.get("imdb_id") or None,
-                seeders=int(item.get("seeders") or 0),
-                hungarian="hun" in item.get("category", ""),
-            )
-            for item in data.get("results") or []
-        ]
+        hits = [self._hit(item) for item in data.get("results") or []]
         has_next = page * int(data.get("perpage") or 1) < int(data.get("total_results") or 0)
         return hits, has_next
 
-    async def owed_seeds(self) -> set[str]:
-        response = await self._get("/hitnrun.php", params={"showall": "false"})
-        content = LexborHTMLParser(response.text).css_first("#main_tartalom")
-        if not response.is_success or content is None:
-            raise Unavailable("Az nCore hit and run listája nem olvasható.")
-        links = [link.attributes.get("href") or "" for link in content.css('a[href*="action=details"]')]
-        ids = {httpx.URL(link).params.get("id", "") for link in links}
-        if "" in ids:
-            raise Unavailable("Az nCore hit and run listája megváltozott.")
-        return ids
+    def _hit(self, item: dict[str, Any]) -> TrackerHit:
+        category = item.get("category", "")
+        return TrackerHit(
+            tracker_id=self.id,
+            torrent_id=str(item["torrent_id"]),
+            download_url=item["download_url"],
+            imdb_id=item.get("imdb_id") or None,
+            seeders=int(item.get("seeders") or 0),
+            hungarian="hun" in category,
+            resolution=720 if "hd" in category else 480,
+        )
 
     def _no_results(self, page: str) -> list[TrackerHit]:
         """When there are no results, nCore sends an HTML page instead of JSON."""
@@ -74,3 +67,10 @@ class Ncore(Tracker):
         if message and message.text(strip=True) == "Nincs találat!":
             return []
         raise Unavailable("Az nCore váratlan választ adott.")
+
+    async def owed_seeds(self) -> set[str]:
+        page = await self._get_list("/hitnrun.php", params={"showall": "false"})
+        content = page.css_first("#main_tartalom")
+        if content is None:
+            raise Unavailable("Az nCore hit and run listája nem olvasható.")
+        return url_parameters(content, 'a[href*="action=details"]', "id")

@@ -146,6 +146,10 @@ class Swarm:
     def seed_connections(self) -> int:
         return self._seed.handle.status().num_peers
 
+    def limit_upload(self, bytes_per_second: int) -> None:
+        """Slows the seeder down; 0 means no limit."""
+        self._seed.handle.set_upload_limit(bytes_per_second)
+
     def stop_seeding(self) -> None:
         self._leave(self._seed)
 

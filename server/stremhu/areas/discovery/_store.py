@@ -9,6 +9,7 @@ class TrackerAccountRow(Table):
     tracker_id: Mapped[str] = mapped_column(primary_key=True)
     username: Mapped[str]
     password: Mapped[str]
+    totp_secret: Mapped[str | None]
 
 
 class TorrentFileRow(Table):

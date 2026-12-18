@@ -34,7 +34,7 @@ class Discovery:
     async def start(self) -> None:
         def work(session: Session) -> dict[str, Credentials]:
             rows = session.query(TrackerAccountRow).all()
-            return {row.tracker_id: Credentials(row.username, row.password) for row in rows}
+            return {row.tracker_id: Credentials(row.username, row.password, row.totp_secret) for row in rows}
 
         kinds = available_trackers()
         for tracker_id, credentials in (await self._db.run(work)).items():
@@ -46,15 +46,19 @@ class Discovery:
 
     async def add_tracker(self, tracker_id: str, credentials: Credentials) -> None:
         """Logs in to the tracker and, on success, saves the account. Replaces any previous account."""
-        kind = available_trackers().get(tracker_id)
+        kinds = available_trackers()
+        kind = kinds.get(tracker_id)
         if kind is None:
-            raise NotFound(f"Ismeretlen tracker: {tracker_id}")
+            raise NotFound(f"Ismeretlen tracker: {tracker_id}. Választható: {', '.join(sorted(kinds))}")
         tracker = kind(credentials, self._transport)
         try:
             await tracker.log_in()
             await self._save(
                 TrackerAccountRow(
-                    tracker_id=tracker_id, username=credentials.username, password=credentials.password
+                    tracker_id=tracker_id,
+                    username=credentials.username,
+                    password=credentials.password,
+                    totp_secret=credentials.totp_secret,
                 )
             )
         except BaseException:
@@ -126,6 +130,11 @@ class Discovery:
             return row.data if row else None
 
         return await self._db.run(work)
+
+    def needs_whole_torrent(self, tracker_id: str) -> bool:
+        """Whether the tracker's rules require downloading the whole torrent, not just what is watched."""
+        tracker = self._trackers.get(tracker_id)
+        return tracker is not None and tracker.needs_whole_torrent
 
     async def owed_seeds(self, tracker_id: str) -> set[str]:
         """The torrents that still have to be seeded according to the tracker."""

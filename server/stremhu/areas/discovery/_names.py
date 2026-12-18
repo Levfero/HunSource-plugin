@@ -72,14 +72,14 @@ def _season(name: str) -> int | None:
     return int(next(value for value in found.groups() if value)) if found else None
 
 
-def parse_quality(*names: str, hungarian: bool = False) -> Quality:
-    """Quality from the names; earlier names take priority, later ones fill in what is missing."""
+def parse_quality(*names: str, hungarian: bool = False, resolution: int | None = None) -> Quality:
+    """Quality from the names; earlier names come first, and the given values fill in what is missing."""
     names = tuple(name.replace("_", " ") for name in names)
-    resolution = next((int(found[1]) for name in names if (found := _RESOLUTION.search(name))), None)
-    if resolution is None and any(_UHD.search(name) for name in names):
-        resolution = 2160
+    named = next((int(found[1]) for name in names if (found := _RESOLUTION.search(name))), None)
+    if named is None and any(_UHD.search(name) for name in names):
+        named = 2160
     return Quality(
-        resolution=resolution,
+        resolution=named or resolution,
         hdr=any(_HDR.search(name) for name in names),
         source=next(
             (label for name in names for label, pattern in _SOURCES.items() if pattern.search(name)), None

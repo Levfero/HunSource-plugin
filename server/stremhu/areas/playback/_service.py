@@ -20,6 +20,7 @@ class Media:
     _torrent: Torrent
     _file: TorrentFile
     _target: Target
+    _whole_torrent: bool
     _engine: Engine
     _retention: Retention
 
@@ -28,7 +29,9 @@ class Media:
         await self._retention.watched(
             self._torrent.info_hash, self._target.tracker_id, self._target.torrent_id
         )
-        chunks = self._engine.read(self._torrent, self._file.index, self.range.start, self.range.end)
+        chunks = self._engine.read(
+            self._torrent, self._file.index, self.range.start, self.range.end, whole=self._whole_torrent
+        )
         async with aclosing(chunks):
             async for chunk in chunks:
                 yield chunk
@@ -57,6 +60,7 @@ class Playback:
             _torrent=torrent,
             _file=file,
             _target=target,
+            _whole_torrent=self._discovery.needs_whole_torrent(target.tracker_id),
             _engine=self._engine,
             _retention=self._retention,
         )

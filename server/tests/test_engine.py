@@ -130,8 +130,26 @@ async def test_half_watched_video_continues_after_a_restart(tmp_path, swarm):
     before = swarm.uploaded
     async with running(tmp_path / "data") as engine:
         await asyncio.sleep(0.5)  # meanwhile it has introduced itself to the seeder as upload-only
+        assert swarm.uploaded == before  # nothing is downloaded until someone watches it
         assert await read(engine, swarm, 0, SIZE - 1) == swarm.contents["film.mkv"]
     assert swarm.uploaded - before <= SIZE - 20 * PIECE  # existing data was not downloaded again
+
+
+async def test_whole_torrent_is_downloaded_without_a_viewer_even_after_a_restart(
+    tmp_path, swarm, monkeypatch
+):
+    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0.1)
+    monkeypatch.setattr("stremhu.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
+    async with running(tmp_path / "data") as engine:
+        swarm.limit_upload(20 * PIECE)  # so that the first part is ready long before the rest
+        viewer = engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1, whole=True)
+        await anext(viewer)
+        await viewer.aclose()  # leaves while most of the requested pieces are still missing
+        assert engine.torrents()[0].size < SIZE
+    swarm.limit_upload(0)
+    async with running(tmp_path / "data") as engine:
+        await until(lambda: engine.torrents()[0].size == SIZE)
+        await until(lambda: swarm.seed_connections == 0)  # once complete, it lets the seeders go
 
 
 async def test_started_torrent_survives_a_crash(tmp_path, swarm):
