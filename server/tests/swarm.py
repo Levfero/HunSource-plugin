@@ -61,15 +61,18 @@ class Peer:
 
 
 class Swarm:
-    """One torrent with one seeder. `files` maps names to sizes; the same `salt` gives the same contents."""
+    """One torrent with one seeder. `files` maps names to sizes; the same `salt` gives the same contents.
 
-    def __init__(self, root: Path, name: str, files: dict[str, int], salt: str = "") -> None:
+    With `first_bytes` the seeder only has the beginning of each file, until `complete` is called.
+    """
+
+    def __init__(
+        self, root: Path, name: str, files: dict[str, int], salt: str = "", first_bytes: int | None = None
+    ) -> None:
         self.contents = {path: random.Random(salt + path).randbytes(size) for path, size in files.items()}
-        for path, content in self.contents.items():
-            target = root / name / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
         self._root = root
+        self._name = name
+        self._write_files(first_bytes)
         self._online: set[int] = set()  # ports of the clients signed in to the tracker
         self._own_ports: set[int] = set()  # the ones among them that belong to the test network
         self._changed = threading.Condition()
@@ -77,7 +80,13 @@ class Swarm:
         self._tracker = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         threading.Thread(target=self._tracker.serve_forever, daemon=True).start()
         self.torrent = self._create(name, f"http://127.0.0.1:{self._tracker.server_port}/announce")
-        self._seed = self._join(Peer(self.torrent, root, seed=True))
+        self._seed = self._join(Peer(self.torrent, root, seed=first_bytes is None))
+
+    def _write_files(self, first_bytes: int | None) -> None:
+        for path, content in self.contents.items():
+            target = self._root / self._name / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content if first_bytes is None else content[:first_bytes].ljust(len(content)))
 
     def _join(self, peer: Peer) -> Peer:
         self._own_ports.add(peer.port)
@@ -155,9 +164,12 @@ class Swarm:
     def seed_connections(self) -> int:
         return self._seed.handle.status().num_peers
 
-    def limit_upload(self, bytes_per_second: int) -> None:
-        """Slows the seeder down; 0 means no limit."""
-        self._seed.handle.set_upload_limit(bytes_per_second)
+    def complete(self) -> None:
+        """From now on the seeder has everything."""
+        self._leave(self._seed)
+        del self._seed
+        self._write_files(None)
+        self._seed = self._join(Peer(self.torrent, self._root, seed=True))
 
     def stop_seeding(self) -> None:
         self._leave(self._seed)
