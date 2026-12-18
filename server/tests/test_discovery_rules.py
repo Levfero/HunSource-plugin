@@ -14,6 +14,12 @@ from hunsource.areas.engine import TorrentFile
         (["01.mkv", "Film_1080p_WEBRip_magyar"], Quality(1080, False, "WEBRip", ("hun",))),
         (["Film.4K.Remux.mkv"], Quality(2160, False, "Remux")),
         (["Anime.HUN.JAP.1080p.mkv"], Quality(1080, False, None, ("hun", "jpn"))),
+        # Many anime releases give the size of the picture, which may be cropped.
+        (["My Neighbor Totoro (BDRemux 1920x1080 AVC)"], Quality(1080, False, "Remux")),
+        (["Anime [1280x692].mkv"], Quality(720, False, None)),
+        (["Film_3840x1600_HDR"], Quality(2160, True, None)),
+        (["Anime 640x480"], Quality(480, False, None)),
+        (["Film.1080p.1280x720.mkv"], Quality(1080, False, None)),
         (["Huncutka.mkv"], Quality(None, False, None)),
     ],
 )

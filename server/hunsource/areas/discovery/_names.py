@@ -7,6 +7,9 @@ from hunsource.areas.discovery._model import Quality
 VIDEO_EXTENSIONS = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".m2ts", ".webm", ".wmv", ".mpg", ".mpeg")
 
 _RESOLUTION = re.compile(r"\b(2160|1080|720|576|480)[pi]\b", re.IGNORECASE)
+_SIZE = re.compile(r"\b(\d{3,4}) ?x ?\d{3,4}\b", re.IGNORECASE)
+# By the width of the picture, because the height is often cropped.
+_BY_WIDTH = [(3800, 2160), (1900, 1080), (1200, 720), (0, 480)]
 _UHD = re.compile(r"\b(?:4k|uhd)\b", re.IGNORECASE)
 _HDR = re.compile(r"\b(?:hdr(?:10)?(?:\+|plus)?|dv|dovi|dolby[ ._]?vision)\b", re.IGNORECASE)
 # Two-letter codes are left out: they may be words of the title.
@@ -16,7 +19,7 @@ _AUDIO = {
     "jpn": re.compile(r"\b(?:jpn|jap|japanese|japán)\b", re.IGNORECASE),
 }
 _SOURCES = {
-    "Remux": re.compile(r"\bremux\b", re.IGNORECASE),
+    "Remux": re.compile(r"\b(?:bd)?remux\b", re.IGNORECASE),
     "BluRay": re.compile(r"\b(?:blu-?ray|bdrip|brrip|bd)\b", re.IGNORECASE),
     "WEB-DL": re.compile(r"\bweb(?:-?dl)?\b", re.IGNORECASE),
     "WEBRip": re.compile(r"\bweb-?rip\b", re.IGNORECASE),
@@ -35,6 +38,8 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
     named = next((int(found[1]) for name in names if (found := _RESOLUTION.search(name))), None)
     if named is None and any(_UHD.search(name) for name in names):
         named = 2160
+    if named is None and (size := next((s for name in names if (s := _SIZE.search(name))), None)):
+        named = next(height for width, height in _BY_WIDTH if int(size[1]) >= width)
     return Quality(
         resolution=named or resolution,
         hdr=any(_HDR.search(name) for name in names),
