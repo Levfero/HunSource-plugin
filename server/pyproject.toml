@@ -5,7 +5,7 @@ description = "Self-hosted torrent streamer, as a Stremio and Nuvio add-on"
 requires-python = ">=3.13,<3.14"  # libtorrent has prebuilt wheels up to 3.13
 license = "GPL-3.0-only"
 dependencies = [
-    "fastapi==0.167.0",
+    "fastapi==0.168.1",
     "httpx2==2.18.1",
     "itsdangerous==2.2.0",
     "libtorrent==2.1.3",
