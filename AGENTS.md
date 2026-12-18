@@ -11,7 +11,7 @@ python scripts/check.py                  # formatting, lint, types, module bound
 cd server
 uv run ruff format .                     # fix formatting
 uv run pytest tests/test_engine.py -k pause
-uv run python -m stremhu serve           # http://127.0.0.1:7070
+uv run python -m hunsource serve           # http://127.0.0.1:7070
 ```
 
 A change is done when `python scripts/check.py` passes.
@@ -20,12 +20,12 @@ A change is done when `python scripts/check.py` passes.
 
 | Task | Place |
 | :--- | :--- |
-| New tracker | one new file: `server/stremhu/areas/discovery/trackers/<name>.py`, modelled on `ncore.py` |
+| New tracker | one new file: `server/hunsource/areas/discovery/trackers/<name>.py`, modelled on `ncore.py` |
 | Searching, filtering, ranking | a new step in `discovery/_steps.py`, called from `find` in `_service.py` |
 | Reading file and torrent names | `discovery/_names.py`, with a row for each rule in the table of `test_discovery_rules.py` |
 | Downloading, seeding, peers, pieces | `areas/engine` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
-| New player or API | a new adapter in `server/stremhu/adapters`, connected in `startup.py` |
+| New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New setting | `core/config.py` |
 
 ## Rules

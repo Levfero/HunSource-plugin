@@ -1,7 +1,7 @@
-# StremHU Next
+# HunSource - Nuvio
 
-A self-hosted add-on for Stremio and Nuvio: it plays videos available through your own tracker accounts while they
-are still downloading. The program itself speaks Hungarian.
+A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
+downloading. The program itself speaks Hungarian. It is not affiliated with Nuvio or Stremio.
 
 It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
 extend. The original program, and the knowledge of how the trackers work, is the work of
@@ -14,9 +14,9 @@ extend. The original program, and the knowledge of how the trackers work, is the
 
 ```sh
 docker compose up -d --build
-docker compose exec stremhu python -m stremhu add-tracker ncore USERNAME   # asks for the password
-docker compose restart stremhu
-docker compose exec stremhu python -m stremhu add-user NAME                # prints the add-on's address
+docker compose exec hunsource python -m hunsource add-tracker ncore USERNAME   # asks for the password
+docker compose restart hunsource
+docker compose exec hunsource python -m hunsource add-user NAME                # prints the add-on's address
 ```
 
 Trackers: `bithumen`, `filelist`, `huntorrent`, `insane`, `iptorrents`, `majomparade`, `ncore`. If nCore asks for a code at
@@ -26,12 +26,12 @@ Add the printed address to the player as an add-on. It contains the user's key, 
 
 | Setting | Default | |
 | :--- | :--- | :--- |
-| `STREMHU_PUBLIC_URL` | `http://127.0.0.1:7070` | the address where players reach the server |
-| `STREMHU_PORT` | `7070` | |
-| `STREMHU_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
-| `STREMHU_KEEP_DAYS` | `14` | unwatched torrents may be deleted after this many days; at least 3 |
-| `STREMHU_MAX_STORAGE_GB` | no limit | above this, torrents not watched for longer may be deleted earlier |
-| `STREMHU_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
+| `HUNSOURCE_PUBLIC_URL` | `http://127.0.0.1:7070` | the address where players reach the server |
+| `HUNSOURCE_PORT` | `7070` | |
+| `HUNSOURCE_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
+| `HUNSOURCE_KEEP_DAYS` | `14` | unwatched torrents may be deleted after this many days; at least 3 |
+| `HUNSOURCE_MAX_STORAGE_GB` | no limit | above this, torrents not watched for longer may be deleted earlier |
+| `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 
 Whatever you have watched keeps seeding after a restart. The program only deletes a torrent that has not been watched
 for at least three days and that, according to the tracker, no longer has to be seeded. If a tracker does not provide

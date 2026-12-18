@@ -34,12 +34,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t stremhu-next .
+      - run: docker build -t hunsource-nuvio .
       - name: The server starts and responds
         run: |
-          docker run -d --name stremhu -p 7070:7070 stremhu-next
+          docker run -d --name hunsource -p 7070:7070 hunsource-nuvio
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:7070/api/health
-          docker stop stremhu
-          test "$(docker inspect -f '{{.State.ExitCode}}' stremhu)" = 0
+          docker stop hunsource
+          test "$(docker inspect -f '{{.State.ExitCode}}' hunsource)" = 0
       - if: failure()
-        run: docker logs stremhu
+        run: docker logs hunsource

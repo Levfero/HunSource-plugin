@@ -1,9 +1,9 @@
 import pytest
 
-from stremhu.areas.discovery import Episode, MediaRequest, Quality, Source
-from stremhu.areas.discovery._names import parse_numbering, parse_quality
-from stremhu.areas.discovery._steps import merge_duplicates, rank, select_file
-from stremhu.areas.engine import Torrent, TorrentFile
+from hunsource.areas.discovery import Episode, MediaRequest, Quality, Source
+from hunsource.areas.discovery._names import parse_numbering, parse_quality
+from hunsource.areas.discovery._steps import merge_duplicates, rank, select_file
+from hunsource.areas.engine import Torrent, TorrentFile
 
 
 @pytest.mark.parametrize(

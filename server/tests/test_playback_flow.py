@@ -49,7 +49,7 @@ def test_only_the_requested_part_is_downloaded(run_server, movie):
 
 
 def test_whole_torrent_is_downloaded_if_the_tracker_requires_it(run_server, movie, monkeypatch):
-    monkeypatch.setattr("stremhu.areas.discovery.trackers.ncore.Ncore.needs_whole_torrent", True)
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.ncore.Ncore.needs_whole_torrent", True)
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
         server.client.get(server.path(stream), headers={"Range": "bytes=0-9"})

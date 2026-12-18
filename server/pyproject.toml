@@ -1,5 +1,5 @@
 [project]
-name = "stremhu"
+name = "hunsource"
 version = "0.1.0"
 description = "Self-hosted torrent streamer, as a Stremio and Nuvio add-on"
 requires-python = ">=3.13,<3.14"  # libtorrent has prebuilt wheels up to 3.13
@@ -33,7 +33,7 @@ ignore = ["B008", "RUF001", "RUF002", "RUF003"]
 [tool.basedpyright]
 typeCheckingMode = "standard"
 pythonVersion = "3.13"
-include = ["stremhu", "tests"]
+include = ["hunsource", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -43,21 +43,21 @@ filterwarnings = ["error"]
 
 # --- The rules of the structure, described in docs/architecture.md ---
 [tool.importlinter]
-root_package = "stremhu"
+root_package = "hunsource"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Every dependency points downwards"
 type = "layers"
 layers = ["__main__", "startup", "adapters", "areas", "core"]
-containers = ["stremhu"]
+containers = ["hunsource"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
 name = "The order of the areas"
 type = "layers"
 layers = ["playback", "retention", "discovery", "engine | accounts"]
-containers = ["stremhu.areas"]
+containers = ["hunsource.areas"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
@@ -68,12 +68,12 @@ type = "private_modules"
 name = "libtorrent only in the torrent engine"
 type = "protected"
 protected_modules = ["libtorrent"]
-allowed_importers = ["stremhu.areas.engine"]
+allowed_importers = ["hunsource.areas.engine"]
 
 [[tool.importlinter.contracts]]
 name = "The web framework only in the adapters"
 type = "forbidden"
-source_modules = ["stremhu.areas", "stremhu.core"]
+source_modules = ["hunsource.areas", "hunsource.core"]
 forbidden_modules = ["fastapi", "starlette"]
 
 [dependency-groups]

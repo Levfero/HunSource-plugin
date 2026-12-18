@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from stremhu.areas.retention._rules import Candidate, Policy, choose
+from hunsource.areas.retention._rules import Candidate, Policy, choose
 from tests.swarm import PIECE, Swarm
 
 NOW = datetime(2026, 1, 31)
@@ -34,7 +34,7 @@ def test_rules(torrents, limit, expected):
 
 @pytest.fixture
 def movie(tmp_path, ncore, monkeypatch):
-    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
     with Swarm(tmp_path / "seed", "Film.2024.1080p", {"film.mkv": 5 * PIECE}) as swarm:
         ncore.add("100", swarm.torrent, imdb_id=MOVIE)
         yield swarm

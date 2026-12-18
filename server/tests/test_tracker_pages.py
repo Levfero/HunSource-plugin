@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 import httpx2 as httpx
 import pytest
 
-from stremhu.areas.discovery import Credentials
-from stremhu.areas.discovery._model import TrackerHit
-from stremhu.areas.discovery.trackers import available_trackers
-from stremhu.areas.discovery.trackers.base import Tracker
-from stremhu.core.errors import NotAllowed, Unavailable
+from hunsource.areas.discovery import Credentials
+from hunsource.areas.discovery._model import TrackerHit
+from hunsource.areas.discovery.trackers import available_trackers
+from hunsource.areas.discovery.trackers.base import Tracker
+from hunsource.core.errors import NotAllowed, Unavailable
 
 pytestmark = pytest.mark.anyio
 IMDB = "tt0133093"

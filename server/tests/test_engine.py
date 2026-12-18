@@ -9,9 +9,9 @@ from pathlib import Path
 import libtorrent as lt
 import pytest
 
-from stremhu.areas.engine import Engine, read_torrent
-from stremhu.areas.engine._session import TorrentSession
-from stremhu.core.errors import Unavailable
+from hunsource.areas.engine import Engine, read_torrent
+from hunsource.areas.engine._session import TorrentSession
+from hunsource.core.errors import Unavailable
 from tests.swarm import PIECE, Swarm, listen_address
 
 pytestmark = pytest.mark.anyio
@@ -27,7 +27,7 @@ def swarm(tmp_path):
 @pytest.fixture
 async def engine(tmp_path, monkeypatch, swarm):  # the engine has to stop before the tracker
     # With a small read-ahead the test also reaches the point where no piece is wanted.
-    monkeypatch.setattr("stremhu.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
+    monkeypatch.setattr("hunsource.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
     engine = Engine(tmp_path / "data", listen_address())
     await engine.start()
     yield engine
@@ -138,8 +138,8 @@ async def test_half_watched_video_continues_after_a_restart(tmp_path, swarm):
 async def test_whole_torrent_is_downloaded_without_a_viewer_even_after_a_restart(
     tmp_path, swarm, monkeypatch
 ):
-    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0.1)
-    monkeypatch.setattr("stremhu.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0.1)
+    monkeypatch.setattr("hunsource.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
     async with running(tmp_path / "data") as engine:
         swarm.limit_upload(20 * PIECE)  # so that the first part is ready long before the rest
         viewer = engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1, whole=True)
@@ -169,8 +169,8 @@ async def test_damaged_state_file_does_not_stop_the_others(tmp_path, swarm):
 
 
 async def test_unwatched_torrent_lets_the_seeders_go_and_can_be_watched_again(tmp_path, swarm, monkeypatch):
-    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0.3)
-    monkeypatch.setattr("stremhu.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0.3)
+    monkeypatch.setattr("hunsource.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
     async with running(tmp_path / "data") as engine:
         await read(engine, swarm, 0, 10)
         assert swarm.seed_connections == 1
@@ -179,8 +179,8 @@ async def test_unwatched_torrent_lets_the_seeders_go_and_can_be_watched_again(tm
 
 
 async def test_playback_recovers_when_every_connection_was_lost(tmp_path, swarm, monkeypatch):
-    monkeypatch.setattr("stremhu.areas.engine._engine._RECONNECT_SECONDS", 0.5)
-    monkeypatch.setattr("stremhu.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
+    monkeypatch.setattr("hunsource.areas.engine._engine._RECONNECT_SECONDS", 0.5)
+    monkeypatch.setattr("hunsource.areas.engine._engine._READ_AHEAD_BYTES", 4 * PIECE)
     async with running(tmp_path / "data") as engine:
         received = b""
         chunks = engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1)
@@ -216,7 +216,7 @@ async def test_removing_deletes_everything_but_never_under_a_viewer(tmp_path, sw
         info_hash = read_torrent(swarm.torrent).info_hash
         async with aclosing(engine.read(read_torrent(swarm.torrent), 0, 0, SIZE - 1)) as viewer:
             await anext(viewer)
-            monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+            monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
             assert not await engine.remove(info_hash)
         assert await engine.remove(info_hash)
         assert engine.torrents() == []
@@ -227,7 +227,7 @@ async def test_removing_deletes_everything_but_never_under_a_viewer(tmp_path, sw
 
 
 async def test_torrents_with_the_same_name_keep_their_own_files(tmp_path, swarm, monkeypatch):
-    monkeypatch.setattr("stremhu.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
     with Swarm(tmp_path / "seed2", "Film", {"film.mkv": SIZE}, salt="másik kiadás") as other:
         async with running(tmp_path / "data") as engine:
             for source in (swarm, other):

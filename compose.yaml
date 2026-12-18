@@ -1,9 +1,9 @@
 services:
-  stremhu:
+  hunsource:
     build: .
     restart: unless-stopped
     environment:
-      STREMHU_PUBLIC_URL: ${STREMHU_PUBLIC_URL:-http://127.0.0.1:7070}
+      HUNSOURCE_PUBLIC_URL: ${HUNSOURCE_PUBLIC_URL:-http://127.0.0.1:7070}
     ports:
       - "7070:7070"
       - "6881:6881/tcp"

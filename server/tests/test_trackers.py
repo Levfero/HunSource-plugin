@@ -3,10 +3,10 @@ import asyncio
 import httpx2 as httpx
 import pytest
 
-from stremhu.areas.discovery import Credentials
-from stremhu.areas.discovery.trackers.base import Tracker
-from stremhu.areas.discovery.trackers.ncore import Ncore
-from stremhu.core.errors import NotAllowed, Unavailable
+from hunsource.areas.discovery import Credentials
+from hunsource.areas.discovery.trackers.base import Tracker
+from hunsource.areas.discovery.trackers.ncore import Ncore
+from hunsource.core.errors import NotAllowed, Unavailable
 
 pytestmark = pytest.mark.anyio
 IMDB = "tt1234567"
@@ -39,7 +39,7 @@ async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Trac
     assert ncore.login_attempts == 1
 
     ncore.password = good
-    monkeypatch.setattr("stremhu.areas.discovery.trackers.base._REJECTED_LOGIN_PAUSE_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.base._REJECTED_LOGIN_PAUSE_SECONDS", 0)
     assert len(await tracker.search(IMDB)) == 1
 
 
@@ -77,7 +77,7 @@ async def test_redirect_never_takes_the_session_elsewhere(target):
 
 
 async def test_oversized_torrent_file_is_dropped(monkeypatch):
-    monkeypatch.setattr("stremhu.areas.discovery.trackers.base._MAX_TORRENT_BYTES", 10)
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.base._MAX_TORRENT_BYTES", 10)
     transport = httpx.MockTransport(lambda _: httpx.Response(200, content=b"x" * 11))
     tracker = Ncore(Credentials("a", "b"), transport)
     with pytest.raises(Unavailable):

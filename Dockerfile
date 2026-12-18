@@ -7,15 +7,15 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
 COPY server/pyproject.toml server/uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 
-COPY server/stremhu ./stremhu
+COPY server/hunsource ./hunsource
 COPY LICENSE ./
 
 # A named volume inherits the owner of the empty folder.
-RUN useradd --uid 1000 stremhu && install -d -o stremhu /data
-USER stremhu
+RUN useradd --uid 1000 hunsource && install -d -o hunsource /data
+USER hunsource
 VOLUME /data
 
-ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 STREMHU_DATA_DIR=/data
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 HUNSOURCE_DATA_DIR=/data
 EXPOSE 7070 6881/tcp 6881/udp
-HEALTHCHECK --interval=30s --start-period=10s --timeout=5s CMD ["python", "-c", "import os, urllib.request as r; r.urlopen(f'http://127.0.0.1:{os.environ.get(\"STREMHU_PORT\", 7070)}/api/health')"]
-CMD ["python", "-m", "stremhu", "serve"]
+HEALTHCHECK --interval=30s --start-period=10s --timeout=5s CMD ["python", "-c", "import os, urllib.request as r; r.urlopen(f'http://127.0.0.1:{os.environ.get(\"HUNSOURCE_PORT\", 7070)}/api/health')"]
+CMD ["python", "-m", "hunsource", "serve"]

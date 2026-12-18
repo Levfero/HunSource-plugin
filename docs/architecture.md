@@ -69,7 +69,7 @@ seeds, it keeps just the downloaders. Switching re-adds the torrent, keeping the
 
 | Place in the data folder | Contents |
 | :--- | :--- |
-| `stremhu.db` | users, tracker accounts, downloaded `.torrent` files, what was watched |
+| `hunsource.db` | users, tracker accounts, downloaded `.torrent` files, what was watched |
 | `torrents/<id>.resume` | the state of one torrent, used to continue after a restart |
 | `downloads/<id>/` | the files of one torrent |
 
