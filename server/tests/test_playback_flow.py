@@ -1,5 +1,7 @@
 """The whole path: tracker search, playback link, then reading the video from a real torrent."""
 
+import time
+
 import pytest
 
 from tests.swarm import PIECE, Swarm
@@ -44,6 +46,18 @@ def test_only_the_requested_part_is_downloaded(run_server, movie):
         tail = server.client.get(server.path(stream), headers={"Range": "bytes=-100"})
         assert tail.content == movie.contents["Film.2024.1080p.BluRay.HUN.mkv"][-100:]
         assert movie.uploaded <= 2 * PIECE
+
+
+def test_whole_torrent_is_downloaded_if_the_tracker_requires_it(run_server, movie, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.ncore.Ncore.needs_whole_torrent", True)
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        server.client.get(server.path(stream), headers={"Range": "bytes=0-9"})
+        everything = sum(len(content) for content in movie.contents.values())
+        deadline = time.monotonic() + 5
+        while server.services.engine.torrents()[0].size < everything:
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
 
 
 def test_link_and_downloaded_data_survive_a_restart(run_server, movie):

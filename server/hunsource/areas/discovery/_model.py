@@ -1,0 +1,63 @@
+from dataclasses import dataclass, field
+
+from hunsource.areas.engine import Torrent, TorrentFile
+
+
+@dataclass(frozen=True, slots=True)
+class Episode:
+    season: int
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class MediaRequest:
+    imdb_id: str
+    episode: Episode | None = None  # none for a movie
+
+
+@dataclass(frozen=True, slots=True)
+class Credentials:
+    username: str
+    password: str = field(repr=False)
+    totp_secret: str | None = field(default=None, repr=False)  # for two-factor login
+
+
+@dataclass(frozen=True, slots=True)
+class TrackerHit:
+    """A torrent in the tracker's search results, before its .torrent file is downloaded."""
+
+    tracker_id: str
+    torrent_id: str
+    download_url: str = field(repr=False)  # may contain a key
+    imdb_id: str | None
+    seeders: int
+    # What the tracker's category says; the resolution is only used if the name has none.
+    hungarian: bool
+    resolution: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Quality:
+    resolution: int | None  # picture height, e.g. 1080
+    hdr: bool
+    source: str | None  # e.g. BluRay, WEB-DL
+    hungarian: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    """A playable file and where it is available."""
+
+    tracker_id: str
+    torrent_id: str
+    trackers: tuple[str, ...]  # name of every tracker that has this same file
+    torrent: Torrent
+    file: TorrentFile
+    seeders: int
+    quality: Quality
+
+
+@dataclass(frozen=True, slots=True)
+class Findings:
+    sources: tuple[Source, ...]
+    problems: tuple[str, ...]  # messages for the user, e.g. a tracker that did not respond

@@ -6,13 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import HttpUrl
 
-from stremhu.areas.discovery import Credentials
-from stremhu.core.config import Config
-from stremhu.startup import Services, create_app
+from hunsource.areas.discovery import Credentials
+from hunsource.core.config import Config
+from hunsource.startup import Services, create_app
 from tests.fake_ncore import FakeNcore
 from tests.swarm import listen_address
 
-BASE_URL = "https://stremhu.invalid"
+BASE_URL = "https://hunsource.invalid"
 
 
 @pytest.fixture

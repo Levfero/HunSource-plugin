@@ -2,5 +2,5 @@
 !LICENSE
 !server/pyproject.toml
 !server/uv.lock
-!server/stremhu
+!server/hunsource
 **/__pycache__

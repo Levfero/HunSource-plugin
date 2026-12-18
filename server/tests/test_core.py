@@ -3,15 +3,15 @@ import asyncio
 import pytest
 from itsdangerous import URLSafeSerializer
 
-from stremhu.areas.accounts import Accounts
-from stremhu.areas.engine._pieces import PieceReader
-from stremhu.areas.playback import ByteRange
-from stremhu.areas.playback._links import LinkSigner, Target
-from stremhu.areas.playback._ranges import parse_range
-from stremhu.core.cache import Cache
-from stremhu.core.config import Config
-from stremhu.core.db import Database
-from stremhu.core.errors import InvalidRequest, NotAllowed
+from hunsource.areas.accounts import Accounts
+from hunsource.areas.engine._pieces import PieceReader
+from hunsource.areas.playback import ByteRange
+from hunsource.areas.playback._links import LinkSigner, Target
+from hunsource.areas.playback._ranges import parse_range
+from hunsource.core.cache import Cache
+from hunsource.core.config import Config
+from hunsource.core.db import Database
+from hunsource.core.errors import InvalidRequest, NotAllowed
 
 
 @pytest.mark.parametrize(
@@ -28,7 +28,7 @@ def test_range(header, expected):
     assert parse_range(header, 100) == ByteRange(*expected)
 
 
-def test_link_from_stremhu_source_still_works_with_the_same_key():
+def test_link_from_hunsource_source_still_works_with_the_same_key():
     old = {"indexer_id": "ncore", "torrent_id": "5", "file_index": 2, "playback_id": "x", "imdb_id": None}
     token = URLSafeSerializer("kulcs", salt="stream-token").dumps(old)
     assert LinkSigner("kulcs").read(token) == Target("ncore", "5", 2)
