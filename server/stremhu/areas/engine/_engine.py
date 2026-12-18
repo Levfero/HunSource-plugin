@@ -18,14 +18,14 @@ from stremhu.core.log import describe
 
 logger = logging.getLogger(__name__)
 
-# Ennyi adatot kérünk előre a lejátszás mögé, határidővel.
+# How much data to request ahead of playback, with deadlines.
 _READ_AHEAD_BYTES = 32 * 1024 * 1024
 _MIN_READ_AHEAD_PIECES = 4
 _DEADLINE_STEP_MS = 300
 _CHUNK_BYTES = 1024 * 1024
-_SKIP, _WANT = 0, 1  # a libtorrent darabprioritásai
+_SKIP, _WANT = 0, 1  # libtorrent piece priorities
 
-# Ennyi ideig tartjuk a seederekkel a kapcsolatot az utolsó olvasás után: tekerés, szünet, következő rész.
+# How long to stay connected to seeders after the last read: seeking, pausing, next episode.
 _KEEP_PEERS_SECONDS = 60
 _MAINTENANCE_SECONDS = 60
 _RECONNECT_SECONDS = 10
@@ -35,22 +35,22 @@ _PLAYING_CONNECTIONS, _SEEDING_CONNECTIONS = 150, 20
 
 @dataclass(frozen=True, slots=True)
 class StoredTorrent:
-    """A motorban lévő torrent, kívülről nézve."""
+    """A torrent in the engine, as seen from outside."""
 
     info_hash: str
     name: str
-    size: int  # ennyi van belőle a lemezen
+    size: int  # how much of it is on disk
     in_use: bool
 
 
 @dataclass(slots=True)
 class _Loaded:
-    """A torrent két állapota közt csak a `_readd` vált: `playing`, amíg nézik, különben csak seedel."""
+    """Only `_readd` switches between the two states: `playing` while watched, otherwise it only seeds."""
 
-    handle: "lt.torrent_handle | None"  # újrafelvétel közben nincs
+    handle: "lt.torrent_handle | None"  # none while being re-added
     playing: bool
     last_read: float
-    # Futó olvasásonként az előre kért darabok; ami egyikben sincs benne, az nem töltődik.
+    # The pieces requested ahead by each running read; a piece in none of them is not downloaded.
     windows: dict[object, range] = field(default_factory=dict)
 
     @property
@@ -59,7 +59,7 @@ class _Loaded:
 
 
 class Engine:
-    """Letölti, amit néznek, és seedeli, amit letöltött. A `start` és a `close` között használható."""
+    """Downloads what is watched and seeds what was downloaded. Usable between `start` and `close`."""
 
     def __init__(self, data_dir: Path, listen: str) -> None:
         self._downloads_dir = data_dir / "downloads"
@@ -67,7 +67,7 @@ class Engine:
         self._pieces = PieceReader()
         self._session = TorrentSession(listen, self._pieces)
         self._loaded: dict[str, _Loaded] = {}
-        # Egy torrent felvétele, mentése és törlése nem érhet össze.
+        # Adding, saving and removing the same torrent must not overlap.
         self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._tasks: set[asyncio.Task[object]] = set()
 
@@ -101,7 +101,7 @@ class Engine:
         return found
 
     async def remove(self, info_hash: str) -> bool:
-        """Törli a torrentet a letöltött adatokkal együtt. Amit éppen néznek, azt nem bántja."""
+        """Deletes the torrent together with its data. Never touches one that is being watched."""
         return await self._uninterrupted(self._remove(info_hash))
 
     async def _remove(self, info_hash: str) -> bool:
@@ -111,16 +111,16 @@ class Engine:
                 return False
             del self._loaded[info_hash]
             self._pieces.detach(info_hash)
-            # Az állapotfájl megy előbb: félbeszakadt törlés után se jöjjön vissza a torrent.
+            # The state file goes first: the torrent must not come back after an interrupted removal.
             await asyncio.to_thread(self._resume.delete, info_hash)
             await self._session.remove(info_hash, loaded.handle, delete_files=True)
             await asyncio.to_thread(shutil.rmtree, self._downloads_dir / info_hash, ignore_errors=True)
             return True
 
     async def read(self, torrent: Torrent, file_index: int, start: int, end: int) -> AsyncGenerator[bytes]:
-        """A fájl bájtjai `start`-tól `end`-ig, mindkettőt beleértve, letöltés közben is.
+        """The file's bytes from `start` to `end`, both included, even while downloading.
 
-        Letölteni csak azt tölti le, amit olvasnak, és új torrentet is csak olvasáskor vesz fel.
+        Downloads only what is read, and adds a new torrent only when it is read.
         """
         file = torrent.files[file_index]
         first_byte, last_byte = file.offset + start, file.offset + end
@@ -148,7 +148,7 @@ class Engine:
                 params.ti = lt.torrent_info(torrent.data)
                 handle = self._add(info_hash, params, wanted=first_piece)
                 loaded = self._loaded[info_hash] = _Loaded(handle, playing=True, last_read=time.monotonic())
-                # Rögtön mentjük: összeomlás után is seedelnünk kell, amit elkezdtünk letölteni.
+                # Save at once: after a crash we still have to seed what we started to download.
                 await self._store(info_hash, loaded)
             loaded.last_read = time.monotonic()
             if not loaded.playing:
@@ -168,7 +168,7 @@ class Engine:
             raise Unavailable("Nem érkezik adat a torrenthálózatból.") from None
 
     async def _reconnect(self, info_hash: str, loaded: _Loaded, piece: int) -> None:
-        """Ha senkihez sem kapcsolódunk, újra felveszi: a libtorrent magától nem mindig próbálkozik."""
+        """Re-adds the torrent if it has no connections: libtorrent does not always retry on its own."""
         async with self._lock(info_hash):
             if loaded.handle is not None and not loaded.handle.status().num_peers:
                 await self._readd(info_hash, loaded, wanted=piece)
@@ -179,11 +179,11 @@ class Engine:
         if window is not None:
             loaded.windows[reader] = window
         handle = loaded.handle
-        if handle is None:  # az újrafelvétel végén minden ablak érvénybe lép
+        if handle is None:  # every window takes effect once re-adding is done
             return
         for piece in old:
             if not any(piece in other for other in loaded.windows.values()) and not handle.have_piece(piece):
-                # A határidő törlése a darabot letöltendőnek hagyná, ezért a prioritását is visszavesszük.
+                # Clearing the deadline alone would leave the piece wanted, so reset its priority as well.
                 handle.reset_piece_deadline(piece)
                 handle.piece_priority(piece, _SKIP)
         if window is not None:
@@ -203,10 +203,10 @@ class Engine:
     def _add(
         self, info_hash: str, params: "lt.add_torrent_params", wanted: int | None
     ) -> "lt.torrent_handle":
-        """Felveszi a torrentet. `wanted`: az első hiányzó darab; nélküle csak seedel.
+        """Adds the torrent. `wanted` is the first missing piece; without it the torrent only seeds.
 
-        Nézéshez már a felvételkor kell egy kért darab. Enélkül a libtorrent „csak feltöltőként”
-        jelentkezik be, a seederek bontják a kapcsolatot, és később sem próbálkozik újra náluk.
+        For watching, a piece must already be wanted when the torrent is added. Otherwise libtorrent
+        introduces itself as upload-only, seeders disconnect, and it does not try them again later.
         """
         assert params.ti is not None
         priorities = [_SKIP] * params.ti.num_pieces()
@@ -214,17 +214,17 @@ class Engine:
             priorities[wanted] = _WANT
         params.piece_priorities = priorities
         params.max_connections = _SEEDING_CONNECTIONS if wanted is None else _PLAYING_CONNECTIONS
-        # Saját mappa: két azonos nevű torrent ne írhassa vagy törölhesse egymás fájljait.
+        # Separate folders: two torrents with the same name must not write or delete each other's files.
         params.save_path = str((self._downloads_dir / info_hash).absolute())
         params.storage_mode = lt.storage_mode_t.storage_mode_sparse
-        # Enélkül a libtorrent szüneteltetve venné fel, és maga döntené el, mikor indítja.
+        # Otherwise libtorrent would add it paused and decide by itself when to start it.
         params.flags &= ~(lt.torrent_flags.auto_managed | lt.torrent_flags.paused)
         handle = self._session.add(info_hash, params)
         self._pieces.attach(info_hash, handle)
         return handle
 
     async def _readd(self, info_hash: str, loaded: _Loaded, wanted: int | None) -> None:
-        """Átvált nézés és seedelés között, a meglévő darabok és a számlálók megtartásával."""
+        """Switches between watching and seeding, keeping the existing pieces and the counters."""
         assert loaded.handle is not None
         data = await self._session.resume_data(loaded.handle)
         if data is None:
@@ -235,7 +235,7 @@ class Engine:
         loaded.handle = self._add(info_hash, lt.read_resume_data(data), wanted)
         loaded.playing = wanted is not None
         await self._session.wait_checked(info_hash)
-        self._pieces.attach(info_hash, loaded.handle)  # a közben kért darabok egy része már megvan
+        self._pieces.attach(info_hash, loaded.handle)  # some requested pieces may be here already
         for window in loaded.windows.values():
             self._want(loaded.handle, window)
 
@@ -250,7 +250,7 @@ class Engine:
                     logger.error("Sikertelen karbantartás: %s %s", info_hash, describe(error))
 
     async def _rest(self, info_hash: str) -> None:
-        """Ha már nem nézik, elengedi a seedereket: két seeder között a kapcsolat csak a helyet foglalja."""
+        """Lets the seeders go once nobody is watching: seeder-to-seeder connections only take up slots."""
         async with self._lock(info_hash):
             loaded = self._loaded.get(info_hash)
             if loaded and loaded.playing and not loaded.in_use:
@@ -272,7 +272,7 @@ class Engine:
         return self._locks.setdefault(info_hash, asyncio.Lock())
 
     async def _uninterrupted[T](self, work: Coroutine[object, object, T]) -> T:
-        """Befejezi a munkát akkor is, ha a kérő lejátszó közben elmegy: félbehagyva elveszne a torrent."""
+        """Finishes the work even if the player leaves meanwhile: the torrent would be lost halfway."""
         task = asyncio.create_task(work)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)

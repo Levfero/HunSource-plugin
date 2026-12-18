@@ -1,65 +1,66 @@
-# Útmutató fejlesztőknek és AI-ügynököknek
+# Guide for developers and AI agents
 
-Saját szerveren futó Stremio/Nuvio-kiegészítő, amely a felhasználó trackereiről letöltés közben játszik le
-videót. A szerkezet leírása: [docs/architecture.md](docs/architecture.md), a döntések oka:
-[docs/decisions.md](docs/decisions.md), ami még hiányzik: [docs/parity.md](docs/parity.md).
+A self-hosted Stremio/Nuvio add-on that plays videos from the user's trackers while they are downloading. How it is
+built: [docs/architecture.md](docs/architecture.md), why it is built that way: [docs/decisions.md](docs/decisions.md),
+what is still missing: [docs/parity.md](docs/parity.md).
 
-## Parancsok
+## Commands
 
 ```sh
-python scripts/check.py                  # formázás, lint, típusok, modulhatárok, tesztek; ezt futtatja a CI is
+python scripts/check.py                  # formatting, lint, types, module boundaries, tests; CI runs the same
 cd server
-uv run ruff format .                     # formázás javítása
+uv run ruff format .                     # fix formatting
 uv run pytest tests/test_engine.py -k pause
 uv run python -m stremhu serve           # http://127.0.0.1:7070
 ```
 
-Kész az a változtatás, amelyre a `python scripts/check.py` hiba nélkül lefut.
+A change is done when `python scripts/check.py` passes.
 
-## Hol a helye?
+## Where does it go?
 
-| Feladat | Hely |
+| Task | Place |
 | :--- | :--- |
-| Új tracker | egy új fájl: `server/stremhu/areas/discovery/trackers/<név>.py`, minta: `ncore.py` |
-| Keresés, szűrés, rangsor | új lépés a `discovery/_steps.py` fájlban, bekötve a `_service.py: find` függvénybe |
-| Fájl- és torrentnevek értelmezése | `discovery/_names.py`, minden szabályhoz egy sor a `test_discovery_rules.py` táblájában |
-| Letöltés, seedelés, peerek, darabok | `areas/engine` |
-| Mi törölhető, és mikor | `areas/retention/_rules.py` |
-| Új lejátszó vagy API | új adapter a `server/stremhu/adapters` mappában, bekötve a `startup.py` fájlban |
-| Új beállítás | `core/config.py` |
+| New tracker | one new file: `server/stremhu/areas/discovery/trackers/<name>.py`, modelled on `ncore.py` |
+| Searching, filtering, ranking | a new step in `discovery/_steps.py`, called from `find` in `_service.py` |
+| Reading file and torrent names | `discovery/_names.py`, with a row for each rule in the table of `test_discovery_rules.py` |
+| Downloading, seeding, peers, pieces | `areas/engine` |
+| What may be deleted, and when | `areas/retention/_rules.py` |
+| New player or API | a new adapter in `server/stremhu/adapters`, connected in `startup.py` |
+| New setting | `core/config.py` |
 
-## Szabályok
+## Rules
 
-- A területek (`areas/*`) egymást csak az `__init__.py` fájlban exportált nevekkel használják. Az aláhúzással
-  kezdődő modul a saját csomagjáé. Ezt az `import-linter` ellenőrzi; a szabályt ne lazítsd, a kódot tedd a helyére.
-- Nincs modulszintű állapot. Minden objektum a `startup.py` fájlban jön létre, és paraméterként jut el a
-  használójához.
-- A területek nem ismerik a HTTP-t: `core/errors.py` szerinti hibát dobnak, a státuszkódot az
-  `adapters/errors.py` adja.
-- Hálózati várakozásnak mindig van időkorlátja, gyorsítótárnak mérethatára.
-- Jelszó, süti, kulcs, token és letöltési cím nem kerülhet naplóba, hibaüzenetbe vagy `repr`-be.
-- Hibajavításhoz előbb bukó teszt kell. A lejátszást valódi torrenttel teszteld (`tests/swarm.py`), ne a
-  libtorrent helyettesítésével.
-- Élő trackert teszt nem hívhat.
-- Magyar kommentek: az okot írják le, ne azt, amit a kód is elmond. Új fogalomhoz egyszerű, bevett szót használj.
+- Areas (`areas/*`) use each other only through the names exported in `__init__.py`. A module starting with an
+  underscore belongs to its own package. `import-linter` checks this; move the code to its place instead of relaxing
+  the rule.
+- No module-level state. Every object is created in `startup.py` and passed to its users as a parameter.
+- Areas know nothing about HTTP: they raise the errors in `core/errors.py`, and `adapters/errors.py` picks the status
+  code.
+- Every wait on the network has a time limit, and every cache has a size limit.
+- Passwords, cookies, keys, tokens and download addresses must never appear in logs, error messages or a `repr`.
+- A bug fix starts with a failing test. Test playback with a real torrent (`tests/swarm.py`), not with a stand-in for
+  libtorrent.
+- Tests must not call a live tracker.
+- Documentation, comments and docstrings are in English. Everything the program shows or logs is in Hungarian.
+- Comments explain why, not what the code already says. Use plain, common words for new concepts.
 
-## Csapdák
+## Traps
 
-- **A libtorrent a munkamenet bontásakor fogja a GIL-t.** Előtte szüneteltetni kell, és megvárni a trackerek
-  válaszát (`Engine._say_goodbye`), különben az egész program megáll.
-- **Kért darab nélküli torrent „csak feltöltőként” jelentkezik be**: a seederek bontják vele a kapcsolatot, és a
-  libtorrent később sem próbálkozik újra náluk. Nézéshez ezért mindig az első *hiányzó* darabbal együtt kell
-  felvenni (`Engine._add`), akkor is, ha addig seedelt (`Engine._readd`).
-- **Törölni csak biztos tudás alapján szabad.** Ha egy tracker `owed_seeds` válasza nem egyértelmű, hibát kell
-  dobnia, nem üres listát: az üres lista azt jelenti, hogy minden törölhető.
-- **A `pop_alerts` felszabadítja a korábbi eseményeket.** Eseményre hivatkozást eltenni tilos, csak a belőle
-  kimásolt adatot.
-- **A trackerre bejelentkezés közvetlenül a HTTP-klienst használja**, nem a `_get` metódust: így a bejelentkező
-  oldal sosem indít újabb bejelentkezést.
-- **Tesztben a 0-s port nem használható**: Windowson a TCP-re kapott szám UDP-n foglalt lehet. Erre való a
-  `tests/swarm.py: listen_address`.
-- A lejátszási link formátuma (`playback/_links.py`) és az URL-ek alakja kifelé ígéret: a lejátszók elmentik őket.
+- **libtorrent holds the GIL while it destroys a session.** Pause it first and wait for the trackers to respond
+  (`TorrentSession._say_goodbye`), otherwise the whole program freezes.
+- **A torrent with no wanted piece introduces itself as upload-only**: seeders disconnect, and libtorrent does not try
+  them again later. For watching, always add it together with the first *missing* piece (`Engine._add`), even if it was
+  seeding until then (`Engine._readd`).
+- **Delete only when you are certain.** If the result of a tracker's `owed_seeds` is not clear, it must raise an error,
+  not return an empty set: an empty set means that everything may be deleted.
+- **`pop_alerts` frees the earlier events.** Never keep a reference to an event, only data copied from it.
+- **Logging in to a tracker uses the HTTP client directly**, not `_get`: this way a login page never starts another
+  login.
+- **Port 0 cannot be used in tests**: on Windows the port given for TCP may be taken on UDP. Use `listen_address` from
+  `tests/swarm.py`.
+- The format of the playback links (`playback/_links.py`) and the shape of the URLs are a promise to the outside:
+  players store them.
 
 ## Git
 
-Magyar, konvencionális commitüzenet (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), egy commitban egy téma.
+Conventional commit messages in Hungarian (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), one topic per commit.

@@ -59,7 +59,7 @@ async def test_cache_shares_the_load_and_never_keeps_errors():
     assert [type(error) for error in failed] == [InvalidRequest] * 3
     assert [await cache.get("a", load) for _ in range(3)] == [2, 2, 2]
     await cache.get("b", load)
-    await cache.get("c", load)  # kiszorítja a legrégebben használt „a” kulcsot
+    await cache.get("c", load)  # pushes out "a", the least recently used key
     assert await cache.get("a", load) == 5
 
 
@@ -96,7 +96,7 @@ async def test_accounts(tmp_path):
 
 
 class FakeHandle:
-    """Egy torrent, amelynek a `pieces` darabjai vannak meg."""
+    """A torrent that has the given `pieces`."""
 
     def __init__(self, *pieces: int) -> None:
         self.pieces = pieces
@@ -116,7 +116,7 @@ async def test_waiting_viewer_is_served_after_the_torrent_is_added_again():
     reader.attach("a", before)  # pyright: ignore[reportArgumentType]
     waiting = asyncio.create_task(reader.read("a", 7))
     await asyncio.sleep(0.01)
-    assert before.requested == [7]  # erre már nem jön válasz: a torrentet közben kivették
+    assert before.requested == [7]  # no answer will come to this: the torrent was removed meanwhile
     reader.detach("a")
     reader.attach("a", after)  # pyright: ignore[reportArgumentType]
     assert after.requested == [7]

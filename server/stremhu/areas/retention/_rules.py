@@ -1,17 +1,17 @@
-"""Mi törölhető? Tiszta függvény, külön tesztelhető."""
+"""What may be deleted? A pure function that can be tested on its own."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-# Ennyi ideig semmi nem törölhető: a friss letöltés a tracker listáján késve is megjelenhet.
+# Nothing may be deleted before this: a new download can show up late on the tracker's list.
 ALWAYS_KEEP = timedelta(days=3)
 
 
 @dataclass(frozen=True, slots=True)
 class Policy:
-    keep: timedelta  # ennyi ideig marad meg az utolsó nézés után
-    storage_limit: int | None  # bájt; efölött a régebben nézett előbb is mehet
+    keep: timedelta  # how long to keep a torrent after it was last watched
+    storage_limit: int | None  # in bytes; above it, torrents not watched for longer may go earlier
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,7 @@ class Candidate:
 
 
 def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: Policy) -> list[Candidate]:
-    """A törlendők a legrégebben nézettől kezdve. `stored`: az összes torrent mérete a lemezen."""
+    """What to delete, least recently watched first. `stored` is the size of all torrents on disk."""
     chosen: list[Candidate] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.watched_at):
         age = now - candidate.watched_at

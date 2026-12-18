@@ -33,7 +33,7 @@ async def test_parallel_requests_share_one_login(tracker: Tracker, ncore):
 
 async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Tracker, ncore, monkeypatch):
     good, ncore.password = ncore.password, "mas"
-    for _ in range(3):  # sok sikertelen próbálkozásra a tracker zárolhatja a fiókot
+    for _ in range(3):  # the tracker may lock the account after many failed attempts
         with pytest.raises(NotAllowed):
             await asyncio.wait_for(tracker.search(IMDB), 2)
     assert ncore.login_attempts == 1

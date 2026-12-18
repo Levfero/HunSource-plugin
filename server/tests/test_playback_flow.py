@@ -1,4 +1,4 @@
-"""A teljes út: keresés a trackeren, lejátszási link, majd a videó olvasása valódi torrentből."""
+"""The whole path: tracker search, playback link, then reading the video from a real torrent."""
 
 import pytest
 

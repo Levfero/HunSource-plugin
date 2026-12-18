@@ -16,14 +16,14 @@ logger = logging.getLogger(__name__)
 
 _FIRST_CLEANUP_SECONDS = 10 * 60
 _CLEANUP_SECONDS = 6 * 3600
-_NOTE_SECONDS = 10 * 60  # a lejátszó percenként több kérést is küld, ennyit elég egyszer feljegyezni
+_NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
 
 
 class Retention:
-    """Feljegyzi, mit néztek, és törli, amire már senkinek nincs szüksége.
+    """Notes what was watched, and deletes what nobody needs any more.
 
-    Kétség esetén megtart: ha a tracker nem mondja meg, mire áll még fenn seedelési kötelezettség,
-    onnan semmi nem törlődik.
+    Keeps everything when in doubt: if a tracker does not say what still has to be seeded, nothing
+    from that tracker is deleted.
     """
 
     def __init__(self, db: Database, discovery: Discovery, engine: Engine, policy: Policy) -> None:
@@ -41,7 +41,7 @@ class Retention:
         await asyncio.gather(self._task, return_exceptions=True)
 
     async def watched(self, info_hash: str, tracker_id: str, torrent_id: str) -> None:
-        """Feljegyzi a nézést. A letöltés előtt kell hívni, hogy gazdátlan torrent ne maradhasson."""
+        """Notes that a torrent is watched. Call it before downloading, so that no torrent lacks a source."""
         now = _now()
         noted = self._noted.get(info_hash)
         if noted is not None and (now - noted).total_seconds() < _NOTE_SECONDS:
@@ -49,7 +49,7 @@ class Retention:
 
         def work(session: Session) -> None:
             if row := session.get(WatchedTorrentRow, info_hash):
-                # A tracker marad az eredeti: a motor azzal a .torrent fájllal seedel.
+                # The tracker stays the original one: the engine seeds with the .torrent file from there.
                 row.watched_at = now
             else:
                 session.add(
@@ -62,7 +62,7 @@ class Retention:
         self._noted[info_hash] = now
 
     async def clean_up(self, now: datetime | None = None) -> list[str]:
-        """Törli a feleslegessé vált torrenteket, és visszaadja a nevüket."""
+        """Deletes the torrents that are no longer needed, and returns their names."""
         now = now or _now()
         torrents = self._engine.torrents()
         stored = sum(torrent.size for torrent in torrents)
@@ -73,7 +73,7 @@ class Retention:
             if not torrent.in_use and torrent.info_hash in sources
         ]
         if not choose(candidates, stored, now, self._policy):
-            return []  # a trackereket csak akkor kérdezzük, ha van miért
+            return []  # only ask the trackers if there is a reason to
         owed = {tracker_id: await self._owed(tracker_id) for tracker_id in {c.tracker_id for c in candidates}}
         free = [
             candidate

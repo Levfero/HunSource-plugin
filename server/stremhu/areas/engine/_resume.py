@@ -1,4 +1,4 @@
-"""A torrentek mentett állapota: ebből folytatódik a seedelés és a letöltés újraindítás után."""
+"""The saved state of the torrents: seeding and downloading continue from it after a restart."""
 
 import logging
 from collections.abc import Iterator
@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 class ResumeFiles:
-    """Torrentenként egy fájl, benne a teljes .torrent tartalommal, a trackerekkel és a meglévő darabokkal."""
+    """One file per torrent, holding the complete .torrent contents, the trackers and the existing pieces."""
 
     def __init__(self, folder: Path) -> None:
         self._folder = folder
@@ -19,7 +19,7 @@ class ResumeFiles:
             yield path.stem, path.read_bytes()
 
     def save(self, info_hash: str, data: bytes) -> None:
-        # Előbb külön fájlba: áramszünet után se maradhasson félig írt állapot.
+        # Write a separate file first: a power failure must not leave a half-written state behind.
         unfinished = self._path(info_hash).with_suffix(".tmp")
         unfinished.write_bytes(data)
         unfinished.replace(self._path(info_hash))

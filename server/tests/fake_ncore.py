@@ -1,4 +1,4 @@
-"""Az nCore helyettesítője: munkamenetet, keresést és letöltést utánoz, hálózat nélkül."""
+"""Stands in for nCore: imitates its session, search and downloads, without a network."""
 
 import httpx2 as httpx
 
@@ -11,7 +11,7 @@ class FakeNcore:
         self.logins = 0
         self.login_attempts = 0
         self.searches = 0
-        self.owed: list[str] | None = []  # a hit and run lista; None: felismerhetetlen oldal
+        self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
         self._session: str | None = None
 

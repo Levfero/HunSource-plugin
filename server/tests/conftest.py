@@ -26,7 +26,7 @@ def ncore() -> FakeNcore:
 
 
 class Server:
-    """A futó program, ahogy egy lejátszó látja."""
+    """The running program as a player sees it."""
 
     def __init__(self, client: TestClient, api_key: str, services: Services) -> None:
         self.client = client
@@ -34,7 +34,7 @@ class Server:
         self.services = services
 
     def call[T](self, work: Callable[..., Awaitable[T]], *args: object) -> T:
-        """Meghív egy aszinkron függvényt a szerver event loopján."""
+        """Calls an async function on the server's event loop."""
         assert self.client.portal is not None
         return self.client.portal.call(work, *args)
 
@@ -50,7 +50,7 @@ class Server:
 
 @pytest.fixture
 def run_server(tmp_path: Path, ncore: FakeNcore) -> Callable[[], AbstractContextManager[Server]]:
-    """Elindítja a programot; ugyanabban a tesztben többször is hívható, azonos adatmappával."""
+    """Starts the program; a test may call it several times with the same data folder."""
     config = Config(data_dir=tmp_path / "data", public_url=HttpUrl(BASE_URL), torrent_listen=listen_address())
     keys: list[str] = []
 

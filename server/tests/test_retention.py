@@ -18,11 +18,11 @@ def watched(name: str, days_ago: float, size: int = 10) -> Candidate:
     [
         ([watched("friss", 1), watched("régi", 15)], None, ["régi"]),
         ([watched("a", 13), watched("b", 4)], None, []),
-        # Szűk tárhelynél a legrégebben nézett megy előbb, és csak annyi, amennyi muszáj.
+        # When space is short, the least recently watched go first, and only as many as needed.
         ([watched("a", 5), watched("b", 8), watched("c", 6)], 15, ["b", "c"]),
         ([watched("a", 5), watched("b", 8), watched("c", 6)], 25, ["b"]),
         ([watched("a", 5), watched("b", 8)], 20, []),
-        # A három napnál frissebb akkor is marad, ha nem fér el.
+        # Anything newer than three days stays, even if it does not fit.
         ([watched("a", 2.9), watched("b", 1)], 1, []),
     ],
 )
@@ -52,7 +52,7 @@ def test_watched_movie_is_deleted_only_when_nothing_holds_it(run_server, ncore, 
         clean_up = server.services.retention.clean_up
 
         assert server.call(clean_up, later(13)) == []
-        assert ncore.owed_requests == 0  # amíg nincs mit törölni, a trackert sem kérdezzük
+        assert ncore.owed_requests == 0  # the tracker is not asked while there is nothing to delete
 
         ncore.owed = ["99", "100"]
         assert server.call(clean_up, later(15)) == []
@@ -65,7 +65,7 @@ def test_watched_movie_is_deleted_only_when_nothing_holds_it(run_server, ncore, 
         assert server.call(clean_up, later(15)) == ["Film.2024.1080p"]
         assert files() == []
 
-        # A lejátszóban maradt link ezután is működik: újra letöltődik.
+        # The link kept by the player still works: the movie is downloaded again.
         assert server.client.get(path).content == movie.contents["film.mkv"]
 
 
@@ -77,7 +77,7 @@ def test_watching_again_extends_the_stay_but_keeps_the_original_tracker(run_serv
         retention = server.services.retention
         (torrent,) = server.services.engine.torrents()
         before = server.call(retention._sources)[torrent.info_hash]
-        # Ugyanaz a torrent egy másik trackerről: a motor akkor is az elsőnél seedel.
+        # The same torrent from another tracker: the engine still seeds on the first one.
         server.call(retention.watched, torrent.info_hash, "masik", "5")
         after = server.call(retention._sources)[torrent.info_hash]
         assert after[:2] == before[:2] == ("ncore", "100")

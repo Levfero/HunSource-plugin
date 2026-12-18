@@ -6,11 +6,11 @@ from stremhu.core.db import Table
 
 
 class WatchedTorrentRow(Table):
-    """Honnan származik, és mikor nézték utoljára. A tracker annak felel meg, amelyiknél a torrent seedel."""
+    """Where a torrent came from and when it was last watched. The tracker is the one it is seeded on."""
 
     __tablename__ = "watched_torrents"
 
     info_hash: Mapped[str] = mapped_column(primary_key=True)
     tracker_id: Mapped[str]
     torrent_id: Mapped[str]
-    watched_at: Mapped[datetime]  # UTC, időzóna nélkül, mert az SQLite nem tárolja
+    watched_at: Mapped[datetime]  # UTC without a time zone, because SQLite does not store it

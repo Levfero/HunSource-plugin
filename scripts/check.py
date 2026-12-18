@@ -1,8 +1,8 @@
-"""Minden kötelező ellenőrzés egyetlen paranccsal; ugyanezt futtatja a CI is.
+"""Every required check in a single command; CI runs the same one.
 
-    python scripts/check.py            # formázás, lint, típusok, modulhatárok, tesztek
+    python scripts/check.py            # formatting, lint, types, module boundaries, tests
 
-Semmit nem javít és nem ír át. Az első hibánál megáll, és nem nulla kóddal lép ki.
+It never fixes or rewrites anything. It stops at the first failure with a non-zero exit code.
 """
 
 import argparse
@@ -21,16 +21,16 @@ SERVER_TOOLS = ("ruff", "basedpyright", "importlinter", "pytest")
 
 def server_steps() -> list[tuple[str, list[str]]]:
     if all(importlib.util.find_spec(tool) for tool in SERVER_TOOLS):
-        python = [sys.executable]  # már a projekt környezetében futunk (CI, konténer)
+        python = [sys.executable]  # already running in the project environment (CI, container)
     elif uv := shutil.which("uv"):
         python = [uv, "run", "--frozen", "python"]
     else:
-        sys.exit("A szerver ellenőrzéséhez uv kell: https://docs.astral.sh/uv/")
+        sys.exit("Checking the server requires uv: https://docs.astral.sh/uv/")
     return [
-        ("formázás", [*python, "-m", "ruff", "format", "--check", "."]),
+        ("formatting", [*python, "-m", "ruff", "format", "--check", "."]),
         ("Ruff", [*python, "-m", "ruff", "check", "."]),
         ("basedpyright", [*python, "-m", "basedpyright"]),
-        ("modulhatárok", [*python, "-c", "from importlinter.cli import lint_imports_command as run; run()"]),
+        ("module boundaries", [*python, "-c", "from importlinter.cli import lint_imports_command as run; run()"]),
         ("pytest", [*python, "-m", "pytest", "-q"]),
     ]
 
@@ -39,14 +39,14 @@ AREAS = {"server": server_steps}
 
 
 def main() -> int:
-    for stream in (sys.stdout, sys.stderr):  # Windowson a csővezetékbe írt ékezet is olvasható legyen
+    for stream in (sys.stdout, sys.stderr):  # keeps accents readable in a pipe on Windows
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="A projekt ellenőrzéseinek futtatása.")
-    parser.add_argument("areas", nargs="*", metavar="terület", help=f"{', '.join(AREAS)}; alapból mind")
+    parser = argparse.ArgumentParser(description="Runs the checks of the project.")
+    parser.add_argument("areas", nargs="*", metavar="area", help=f"{', '.join(AREAS)}; all by default")
     areas = parser.parse_args().areas or list(AREAS)
     if unknown := set(areas) - set(AREAS):
-        parser.error(f"ismeretlen terület: {', '.join(sorted(unknown))}")
+        parser.error(f"unknown area: {', '.join(sorted(unknown))}")
 
     env = {**os.environ, "PYTHONUTF8": "1"}
     for area in areas:
@@ -55,10 +55,10 @@ def main() -> int:
             started = time.monotonic()
             code = subprocess.run(command, cwd=ROOT / area, env=env, check=False).returncode
             if code:
-                print(f"\nHIBA: {area}: {name} (kilépési kód: {code})", flush=True)
+                print(f"\nFAILED: {area}: {name} (exit code: {code})", flush=True)
                 return 1
-            print(f"rendben, {time.monotonic() - started:.0f} s", flush=True)
-    print(f"\nMinden ellenőrzés sikeres: {', '.join(areas)}", flush=True)
+            print(f"ok, {time.monotonic() - started:.0f} s", flush=True)
+    print(f"\nAll checks passed: {', '.join(areas)}", flush=True)
     return 0
 
 

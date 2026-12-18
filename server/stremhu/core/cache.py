@@ -1,4 +1,4 @@
-"""Az egyetlen gyorsítótár-típus: méret- és időkorlátos, és az azonos kulcsú betöltéseket összevonja."""
+"""The only cache type: limited in size and time, and merges loads of the same key."""
 
 import asyncio
 import time
@@ -14,9 +14,9 @@ class Cache[K: Hashable, V]:
         self._loading: dict[K, asyncio.Task[V]] = {}
 
     async def get(self, key: K, load: Callable[[], Awaitable[V]]) -> V:
-        """A tárolt érték, vagy a `load` eredménye. Hibát nem tárol; a várakozók ugyanazt a hibát kapják.
+        """The stored value, or the result of `load`. Errors are not stored, only passed on.
 
-        Egy várakozó megszakadása a közös betöltést nem állítja le.
+        Cancelling one waiting caller does not stop the shared load.
         """
         entry = self._entries.get(key)
         if entry and time.monotonic() < entry[0]:
@@ -42,6 +42,6 @@ class Cache[K: Hashable, V]:
 
 
 def _retrieve_exception(task: asyncio.Task[object]) -> None:
-    """Ha minden várakozó megszakadt, a hibát akkor is fel kell venni, különben az asyncio figyelmeztet."""
+    """If every caller was cancelled, the error must still be retrieved, or asyncio prints a warning."""
     if not task.cancelled():
         task.exception()

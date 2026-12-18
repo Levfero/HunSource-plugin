@@ -1,4 +1,4 @@
-"""A libtorrent-munkamenet: kérések és a rájuk érkező események összepárosítása."""
+"""The libtorrent session: matches requests with the events that answer them."""
 
 import asyncio
 import logging
@@ -16,13 +16,13 @@ logger = logging.getLogger(__name__)
 
 _GOODBYE_SECONDS = 3
 _ANSWER_SECONDS = 5
-_DELETE_SECONDS = 60  # sok nagy fájl törlése lassú lemezen
+_DELETE_SECONDS = 60  # deleting many large files on a slow disk
 
-type _Question = tuple[str, str]  # mire várunk, melyik torrentnél
+type _Question = tuple[str, str]  # what we are waiting for, and for which torrent
 
 
 class TorrentSession:
-    """A `start` és a `close` között használható, egyetlen event loopon."""
+    """Usable between `start` and `close`, on a single event loop."""
 
     def __init__(self, listen: str, pieces: PieceReader) -> None:
         self._listen = listen
@@ -30,14 +30,14 @@ class TorrentSession:
         self._answers: dict[_Question, asyncio.Future[bytes | None]] = {}
         self._checked: dict[str, asyncio.Event] = {}
         self._stopping = False
-        self._running: set[str] = set()  # nem szüneteltetett torrentek
-        self._signing_off: set[str] = set()  # a tracker még nem nyugtázta a kijelentkezésüket
-        self._quiet = asyncio.Event()  # egyik halmazban sincs semmi
+        self._running: set[str] = set()  # torrents that are not paused
+        self._signing_off: set[str] = set()  # the tracker has not confirmed yet that they signed off
+        self._quiet = asyncio.Event()  # both sets are empty
 
     async def start(self) -> None:
         self._session = lt.session(session_settings(self._listen))
-        # A libtorrent egy bájttal jelzi, hogy van feldolgozandó esemény. Python-függvényt nem
-        # adhatunk át neki, mert azt a saját szálán, a GIL-re várva hívná.
+        # libtorrent writes one byte when there are events to process. It cannot be given a Python
+        # function, because it would call that on its own thread, waiting for the GIL.
         self._wakeup, self._signal = socket.socketpair()
         self._wakeup.setblocking(False)
         self._signal.setblocking(False)
@@ -45,11 +45,11 @@ class TorrentSession:
         self._alerts = asyncio.create_task(self._pump_alerts(), name="torrent-alerts")
 
     def stop_waiting(self) -> None:
-        """A `close` előtt: nagy torrent ellenőrzése percekig tarthat, a leállás nem várhat rá."""
+        """Call before `close`: checking a large torrent can take minutes, and shutdown must not wait."""
         self._stopping = True
         for info_hash, checked in self._checked.items():
             if not checked.is_set():
-                self._running.discard(info_hash)  # még be sem jelentkezett sehová
+                self._running.discard(info_hash)  # it has not announced itself anywhere yet
                 checked.set()
 
     async def close(self) -> None:
@@ -61,10 +61,10 @@ class TorrentSession:
         self._signal.close()
 
     async def _say_goodbye(self) -> None:
-        """Kijelentkezik a trackerekről, és megvárja a válaszukat.
+        """Signs off from the trackers and waits for their responses.
 
-        A munkamenet bontása is megtenné, de az a várakozás alatt a GIL-t is fogja, vagyis az egész
-        program megállna.
+        Destroying the session would do this too, but it holds the GIL while waiting, which would
+        freeze the whole program.
         """
         self._quiet.clear()
         self._session.pause()
@@ -79,14 +79,14 @@ class TorrentSession:
         return handle
 
     async def wait_checked(self, info_hash: str) -> None:
-        """Megvárja, hogy kiderüljön, mely darabok vannak meg a lemezen."""
+        """Waits until it is known which pieces are on disk."""
         if not self._stopping:
             await self._checked[info_hash].wait()
 
     async def resume_data(
         self, handle: "lt.torrent_handle", *, only_if_modified: bool = False
     ) -> bytes | None:
-        """A torrent menthető állapota; `None`, ha nem változott vagy nem készült el."""
+        """The torrent's state to save; `None` if it has not changed or could not be produced."""
         kinds = lt.save_resume_flags_t
         flags = kinds.flush_disk_cache | kinds.save_info_dict
         if only_if_modified:
@@ -123,8 +123,8 @@ class TorrentSession:
     async def _pump_alerts(self) -> None:
         loop = asyncio.get_running_loop()
         while True:
-            # A `pop_alerts` a korábban kapott eseményeket felszabadítja: ami kell belőlük, azt
-            # még a következő hívás előtt Python-adattá kell alakítani.
+            # `pop_alerts` frees the events returned earlier: whatever is needed from them must be turned
+            # into Python data before the next call.
             for alert in self._session.pop_alerts():
                 try:
                     self._handle(alert)
@@ -136,7 +136,7 @@ class TorrentSession:
 
     def _handle(self, alert: "lt.alert") -> None:
         match alert:
-            # Eltávolított torrentnél a `handle` már üres, az azonosító csak az eseményben van meg.
+            # For a removed torrent `handle` is already empty; only the event still has the identifier.
             case lt.torrent_removed_alert():
                 info_hash = str(alert.info_hash)
                 self._running.discard(info_hash)

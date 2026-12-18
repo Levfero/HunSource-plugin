@@ -1,1 +1,1 @@
-"""StremHU: saját szerveren futó torrent-streamelő."""
+"""StremHU: a self-hosted torrent streamer."""

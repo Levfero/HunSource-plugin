@@ -1,4 +1,4 @@
-"""A területek hibáinak fordítása HTTP-válaszra. Az egyetlen hely, ahol ez eldől."""
+"""Turns the areas' errors into HTTP responses. The only place where this is decided."""
 
 import logging
 

@@ -1,4 +1,4 @@
-"""nCore. Az oldal ismerete a StremHU Source-ból származik (szerzője: Sappi, GPL-3.0)."""
+"""nCore. Knowledge of the site comes from StremHU Source (author: Sappi, GPL-3.0)."""
 
 from typing import Any
 
@@ -69,7 +69,7 @@ class Ncore(Tracker):
         return ids
 
     def _no_results(self, page: str) -> list[TrackerHit]:
-        """Találat nélkül az nCore JSON helyett egy HTML-oldalt küld."""
+        """When there are no results, nCore sends an HTML page instead of JSON."""
         message = LexborHTMLParser(page).css_first(".lista_mini_error")
         if message and message.text(strip=True) == "Nincs találat!":
             return []

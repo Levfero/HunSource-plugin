@@ -10,7 +10,7 @@ RUN uv sync --frozen --no-dev --no-cache
 COPY server/stremhu ./stremhu
 COPY LICENSE ./
 
-# A névvel ellátott kötet az üres mappa tulajdonosát örökli.
+# A named volume inherits the owner of the empty folder.
 RUN useradd --uid 1000 stremhu && install -d -o stremhu /data
 USER stremhu
 VOLUME /data

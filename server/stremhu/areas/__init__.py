@@ -1,1 +1,1 @@
-"""A program területei. Mindegyiket csak a csomag felületén át szabad használni."""
+"""The areas of the program. Use each one only through what its package exports."""

@@ -1,21 +1,21 @@
-"""A területek hibái. A HTTP-válaszra fordításuk az adapterek dolga."""
+"""The areas' errors. Turning them into HTTP responses is the adapters' job."""
 
 
 class AppError(Exception):
-    """Várt hiba; a szövege megmutatható a felhasználónak, ezért titkot nem tartalmazhat."""
+    """An expected error. Its text may be shown to the user, so it must not contain secrets."""
 
 
 class InvalidRequest(AppError):
-    """A kérés értelmezhető, de nem teljesíthető így."""
+    """The request is understood but cannot be fulfilled like this."""
 
 
 class NotAllowed(AppError):
-    """Hiányzó vagy érvénytelen azonosítás."""
+    """Missing or invalid authentication."""
 
 
 class NotFound(AppError):
-    """A kért dolog nem létezik."""
+    """The requested thing does not exist."""
 
 
 class Unavailable(AppError):
-    """Átmeneti hiba, később érdemes újrapróbálni."""
+    """A temporary failure; worth trying again later."""

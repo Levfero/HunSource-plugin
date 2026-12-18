@@ -1,4 +1,4 @@
-"""A keresés lépései. Mindegyik tiszta függvény: listát kap, újat ad vissza, és külön tesztelhető."""
+"""The steps of a search. Each is a pure function that can be tested on its own."""
 
 from collections.abc import Iterable
 from dataclasses import replace
@@ -9,19 +9,19 @@ from stremhu.areas.engine import Torrent, TorrentFile
 
 
 def select_file(torrent: Torrent, request: MediaRequest) -> TorrentFile | None:
-    """A kért filmhez vagy epizódhoz tartozó videó a torrenten belül."""
+    """The video inside the torrent that belongs to the requested movie or episode."""
     videos = [file for file in torrent.files if file.size > 0 and is_video(file.name)]
     if request.episode is None:
         return max(videos, key=lambda file: file.size, default=None)
     wanted = request.episode
     matching = [file for file in videos if _file_numbering(torrent, file).matches(wanted)]
     if not matching and len(videos) == 1 and parse_numbering(torrent.name).matches(wanted):
-        matching = videos  # egyepizódos torrent semmitmondó fájlnévvel
+        matching = videos  # a single-episode torrent whose file name says nothing
     return max(matching, key=lambda file: file.size, default=None)
 
 
 def _file_numbering(torrent: Torrent, file: TorrentFile) -> Numbering:
-    """A fájl számozása; a hiányzó évadot a legközelebbi mappa, végül a torrent neve adja meg."""
+    """The file's numbering; a missing season comes from the nearest folder, then from the torrent's name."""
     numbering = parse_numbering(file.name)
     if numbering.season is not None:
         return numbering
@@ -45,7 +45,7 @@ def describe(hit: TrackerHit, tracker_name: str, torrent: Torrent, file: Torrent
 
 
 def merge_duplicates(sources: Iterable[Source]) -> list[Source]:
-    """Ugyanaz a torrent több trackeren is fent lehet: egy találat lesz belőle, összeadott seederekkel."""
+    """The same torrent may be on several trackers: it becomes one result with the seeders added up."""
     merged: dict[tuple[str, int], Source] = {}
     for source in sources:
         key = (source.torrent.info_hash, source.file.index)
@@ -59,7 +59,7 @@ def merge_duplicates(sources: Iterable[Source]) -> list[Source]:
 
 
 def rank(sources: Iterable[Source]) -> list[Source]:
-    """Seeder nélküli a végére; azon belül magyar elöl, majd felbontás és seederszám szerint."""
+    """Results without seeders go last; otherwise Hungarian first, then by resolution and seeders."""
     return sorted(
         sources,
         key=lambda source: (

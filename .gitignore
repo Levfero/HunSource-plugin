@@ -9,5 +9,5 @@ data/
 .env
 .env.*
 !.env.example
-# A gép saját szabályai ügynököknek; a közös útmutató az AGENTS.md
+# Rules for agents on this machine only; the shared guide is AGENTS.md
 AGENTS.local.md

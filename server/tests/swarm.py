@@ -1,4 +1,4 @@
-"""Helyi torrenthálózat a tesztekhez: tracker és seeder a 127.0.0.1-en, véletlen tartalommal."""
+"""A local torrent network for the tests: tracker and seeder on 127.0.0.1, with random contents."""
 
 import hashlib
 import random
@@ -19,13 +19,13 @@ _SETTINGS: "lt.settings_pack" = {
     "enable_lsd": False,
     "enable_upnp": False,
     "enable_natpmp": False,
-    "allow_multiple_connections_per_ip": True,  # itt minden résztvevő a 127.0.0.1
-    "seeding_outgoing_connections": False,  # a kapcsolatot a vizsgált motornak kell felépítenie
+    "allow_multiple_connections_per_ip": True,  # here every participant is on 127.0.0.1
+    "seeding_outgoing_connections": False,  # the engine under test has to make the connection
 }
 
 
 def listen_address() -> str:
-    """Szabad helyi cím. A 0-s port nem jó: Windowson a TCP-re kapott port UDP-n foglalt lehet."""
+    """A free local address. Port 0 will not do: on Windows the port given for TCP may be taken on UDP."""
     while True:
         with socket.socket() as tcp, socket.socket(type=socket.SOCK_DGRAM) as udp:
             tcp.bind(("127.0.0.1", 0))
@@ -36,7 +36,7 @@ def listen_address() -> str:
 
 
 class Peer:
-    """Egy másik torrentkliens a hálózaton."""
+    """Another torrent client on the network."""
 
     def __init__(self, torrent: bytes, folder: Path, *, seed: bool) -> None:
         address = listen_address()
@@ -52,7 +52,7 @@ class Peer:
 
 
 class Swarm:
-    """Egy torrent egyetlen seederrel. A `files` név → méret; azonos `salt` azonos tartalmat ad."""
+    """One torrent with one seeder. `files` maps names to sizes; the same `salt` gives the same contents."""
 
     def __init__(self, root: Path, name: str, files: dict[str, int], salt: str = "") -> None:
         self.contents = {path: random.Random(salt + path).randbytes(size) for path, size in files.items()}
@@ -61,10 +61,10 @@ class Swarm:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
         self._root = root
-        self._online: set[int] = set()  # a trackerre bejelentkezett kliensek portjai
-        self._own_ports: set[int] = set()  # ezek közül a tesztháló sajátjai
+        self._online: set[int] = set()  # ports of the clients signed in to the tracker
+        self._own_ports: set[int] = set()  # the ones among them that belong to the test network
         self._changed = threading.Condition()
-        self.client_events: list[str] = []  # amit a vizsgált motor a trackernek jelentett
+        self.client_events: list[str] = []  # what the engine under test reported to the tracker
         self._tracker = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         threading.Thread(target=self._tracker.serve_forever, daemon=True).start()
         self.torrent = self._create(name, f"http://127.0.0.1:{self._tracker.server_port}/announce")
@@ -77,8 +77,8 @@ class Swarm:
         return peer
 
     def _leave(self, peer: Peer) -> None:
-        # Bontás előtt meg kell várni a kijelentkezést: a libtorrent különben a GIL-t fogva várna a
-        # trackerre, és a teszt állna meg.
+        # Wait for the sign-off before destroying the session: otherwise libtorrent would wait for the
+        # tracker while holding the GIL, and the test would freeze.
         peer.session.pause()
         with self._changed:
             self._changed.wait_for(lambda: peer.port not in self._online, 5)
@@ -111,10 +111,10 @@ class Swarm:
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                with suppress(ConnectionError):  # a búcsúzó kliens nem mindig várja meg a választ
+                with suppress(ConnectionError):  # a departing client does not always wait for the response
                     self.wfile.write(body)
                 if event == "stopped":
-                    # Csak a válasz után: aki a kijelentkezésre vár, utána rögtön bontja a munkamenetet.
+                    # Only after the response: whoever waits for the sign-off destroys the session next.
                     swarm._note(port, event)
 
             def log_message(self, format: str, *args: object) -> None:
@@ -139,7 +139,7 @@ class Swarm:
 
     @property
     def uploaded(self) -> int:
-        """Ennyit töltöttek le a seedertől."""
+        """How much was downloaded from the seeder."""
         return self._seed.handle.status().total_payload_upload
 
     @property
@@ -155,7 +155,7 @@ class Swarm:
 
     @contextmanager
     def leecher(self, folder: Path) -> Iterator["lt.torrent_handle"]:
-        """Egy másik kliens, amely mindent le akar tölteni attól, akit a tracker ajánl."""
+        """Another client that wants everything from whoever the tracker offers."""
         peer = self._join(Peer(self.torrent, folder, seed=False))
         try:
             yield peer.handle

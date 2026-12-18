@@ -1,4 +1,4 @@
-name: Ellenőrzés
+name: Check
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   server:
-    name: Szerver
+    name: Server
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,13 +29,13 @@ jobs:
         working-directory: server
 
   image:
-    name: Lemezkép
+    name: Image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t stremhu-next .
-      - name: A szerver elindul és válaszol
+      - name: The server starts and responds
         run: |
           docker run -d --name stremhu -p 7070:7070 stremhu-next
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:7070/api/health

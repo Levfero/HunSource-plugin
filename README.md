@@ -1,50 +1,51 @@
 # StremHU Next
 
-Saját szerveren futó kiegészítő a Stremióhoz és a Nuvióhoz: a saját trackerfiókjaidon elérhető videókat játssza
-le, letöltés közben.
+A self-hosted add-on for Stremio and Nuvio: it plays videos available through your own tracker accounts while they
+are still downloading. The program itself speaks Hungarian.
 
-A [StremHU Source](https://github.com/s4pp1/stremhu-source) újraírása, könnyebben bővíthető szerkezettel. Az eredeti
-program és a trackerek működésének ismerete [Sappi (s4pp1)](https://github.com/s4pp1) munkája.
+It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
+extend. The original program, and the knowledge of how the trackers work, is the work of
+[Sappi (s4pp1)](https://github.com/s4pp1).
 
 > [!WARNING]
-> Korai állapot, napi használatra még nem alkalmas. Ami hiányzik: [docs/parity.md](docs/parity.md).
+> Early stage, not ready for everyday use. What is missing: [docs/parity.md](docs/parity.md).
 
-## Indítás
+## Getting started
 
 ```sh
 docker compose up -d --build
-docker compose exec stremhu python -m stremhu add-tracker ncore FELHASZNÁLÓNÉV   # a jelszót bekéri
+docker compose exec stremhu python -m stremhu add-tracker ncore USERNAME   # asks for the password
 docker compose restart stremhu
-docker compose exec stremhu python -m stremhu add-user NÉV                       # kiírja a kiegészítő címét
+docker compose exec stremhu python -m stremhu add-user NAME                # prints the add-on's address
 ```
 
-A kiírt címet kell a lejátszóban kiegészítőként felvenni. A cím tartalmazza a felhasználó kulcsát, ezért bánj vele
-úgy, mint egy jelszóval.
+Add the printed address to the player as an add-on. It contains the user's key, so treat it like a password.
 
-| Beállítás | Alapérték | |
+| Setting | Default | |
 | :--- | :--- | :--- |
-| `STREMHU_PUBLIC_URL` | `http://127.0.0.1:7070` | ezen a címen érik el a lejátszók a szervert |
+| `STREMHU_PUBLIC_URL` | `http://127.0.0.1:7070` | the address where players reach the server |
 | `STREMHU_PORT` | `7070` | |
-| `STREMHU_DATA_DIR` | `data` (Dockerben `/data`) | adatbázis, aláírókulcs, letöltések |
-| `STREMHU_KEEP_DAYS` | `14` | ennyi nap után törölhető, amit nem néznek; legalább 3 |
-| `STREMHU_MAX_STORAGE_GB` | nincs korlát | efölött a régebben nézett torrent előbb is törölhető |
-| `STREMHU_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | ezen a porton várja a peereket |
+| `STREMHU_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
+| `STREMHU_KEEP_DAYS` | `14` | unwatched torrents may be deleted after this many days; at least 3 |
+| `STREMHU_MAX_STORAGE_GB` | no limit | above this, torrents not watched for longer may be deleted earlier |
+| `STREMHU_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 
-Amit megnéztél, az újraindítás után is seedel. Törölni csak azt törli, amit legalább három napja nem néztek, és
-amit a tracker szerint már nem kell seedelni. Ha a tracker ezt nem mondja meg, onnan semmit nem töröl.
+Whatever you have watched keeps seeding after a restart. The program only deletes a torrent that has not been watched
+for at least three days and that, according to the tracker, no longer has to be seeded. If a tracker does not provide
+this information, nothing from that tracker is deleted.
 
-Az adatmappa a trackerek jelszavát is tartalmazza: ne oszd meg, és a mentését is védd.
+The data folder also contains your tracker passwords: do not share it, and protect its backups as well.
 
-## Fejlesztés
+## Development
 
-[uv](https://docs.astral.sh/uv/) és Python kell hozzá; a többit az első futás letölti.
+You need [uv](https://docs.astral.sh/uv/) and Python; the first run downloads everything else.
 
 ```sh
 python scripts/check.py
 ```
 
-Tovább: [útmutató](AGENTS.md), [felépítés](docs/architecture.md), [döntések](docs/decisions.md).
+Read on: [guide](AGENTS.md), [architecture](docs/architecture.md), [decisions](docs/decisions.md).
 
-## Licenc
+## License
 
-[GPL-3.0](LICENSE), ahogy az eredeti StremHU Source.
+[GPL-3.0](LICENSE), like the original StremHU Source.

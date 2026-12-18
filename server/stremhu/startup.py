@@ -1,4 +1,4 @@
-"""Itt áll össze a program: minden objektum itt jön létre, és paraméterként jut el a használójához."""
+"""Puts the program together: every object is created here and passed to its users as a parameter."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -23,7 +23,7 @@ VERSION = "0.1.0"
 
 
 class Services:
-    """A területek. A `transport` a trackerek HTTP-kapcsolata; tesztben helyettesíthető."""
+    """The areas. `transport` is the trackers' HTTP connection; tests can replace it."""
 
     def __init__(self, config: Config, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.db = Database(config.database_path)
@@ -58,7 +58,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             yield
 
     app = FastAPI(title="StremHU Next", version=VERSION, lifespan=lifespan)
-    # A böngészőben futó lejátszóknak kell. Süti nincs, a hitelesítés az URL-ben lévő kulcs.
+    # Needed by players running in a browser. There are no cookies; the key in the URL authenticates.
     app.add_middleware(
         CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "HEAD"], allow_headers=["*"]
     )

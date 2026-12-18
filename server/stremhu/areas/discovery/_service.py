@@ -17,7 +17,7 @@ from stremhu.core.log import describe
 
 logger = logging.getLogger(__name__)
 
-# Egy lassú tracker nem tarthatja fel a többi találatát.
+# One slow tracker must not hold up the results of the others.
 _SEARCH_TIMEOUT_SECONDS = 8
 _FETCH_TIMEOUT_SECONDS = 15
 _OWED_TIMEOUT_SECONDS = 60
@@ -45,7 +45,7 @@ class Discovery:
             await tracker.close()
 
     async def add_tracker(self, tracker_id: str, credentials: Credentials) -> None:
-        """Belép a trackerre, és siker esetén elmenti a fiókot. A korábbi fiókot lecseréli."""
+        """Logs in to the tracker and, on success, saves the account. Replaces any previous account."""
         kind = available_trackers().get(tracker_id)
         if kind is None:
             raise NotFound(f"Ismeretlen tracker: {tracker_id}")
@@ -65,7 +65,7 @@ class Discovery:
         self._trackers[tracker_id] = tracker
 
     async def find(self, request: MediaRequest) -> Findings:
-        """Minden tracker találata egyszerre; a hibázó tracker csak a saját találatait veszíti el."""
+        """Asks every tracker at once; a failing tracker only loses its own results."""
         trackers = list(self._trackers.values())
         results = await asyncio.gather(*(self._find_on(tracker, request) for tracker in trackers))
         sources = [source for found, _ in results for source in found]
@@ -93,7 +93,7 @@ class Discovery:
         return [source for source in found if source], None
 
     async def _source(self, tracker: Tracker, hit: TrackerHit, request: MediaRequest) -> Source | None:
-        """A találat lejátszható fájlja; egy hibás torrent nem ronthatja el a többi találatot."""
+        """The playable file of a result; one broken torrent must not spoil the other results."""
         try:
             async with asyncio.timeout(_FETCH_TIMEOUT_SECONDS):
                 torrent = read_torrent(await self._torrent_data(tracker, hit))
@@ -108,12 +108,12 @@ class Discovery:
         if stored is not None:
             return stored
         data = await tracker.download(hit.download_url)
-        read_torrent(data)  # hibás fájlt ne tároljunk
+        read_torrent(data)  # do not store a broken file
         await self._save(TorrentFileRow(tracker_id=hit.tracker_id, torrent_id=hit.torrent_id, data=data))
         return data
 
     async def _save(self, row: Table) -> None:
-        """Beszúrja a sort, vagy lecseréli az azonos kulcsút."""
+        """Inserts the row, or replaces the one with the same key."""
 
         def work(session: Session) -> None:
             session.merge(row)
@@ -128,7 +128,7 @@ class Discovery:
         return await self._db.run(work)
 
     async def owed_seeds(self, tracker_id: str) -> set[str]:
-        """Azok a torrentek, amelyeket a tracker szerint még seedelni kell."""
+        """The torrents that still have to be seeded according to the tracker."""
         tracker = self._trackers.get(tracker_id)
         if tracker is None:
             raise NotFound(f"Nincs beállított fiók: {tracker_id}")
@@ -136,7 +136,7 @@ class Discovery:
             return await tracker.owed_seeds()
 
     async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
-        """A lejátszáshoz szükséges .torrent, amelyet egy korábbi keresés már letöltött."""
+        """The .torrent file needed for playback, already downloaded by an earlier search."""
         data = await self._stored(tracker_id, torrent_id)
         if data is None:
             raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")

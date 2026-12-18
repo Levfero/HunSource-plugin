@@ -12,7 +12,7 @@ from stremhu.core.errors import NotFound
 
 @dataclass(frozen=True, slots=True)
 class Media:
-    """Egy kiszolgálható fájl és a belőle kért tartomány."""
+    """A file that can be served, and the range requested from it."""
 
     name: str
     size: int
@@ -24,7 +24,7 @@ class Media:
     _retention: Retention
 
     async def read(self) -> AsyncGenerator[bytes]:
-        """A fájl kért része. A letöltés csak ezzel indul el, a link megnyitásával még nem."""
+        """The requested part of the file. Only this starts the download; opening the link does not."""
         await self._retention.watched(
             self._torrent.info_hash, self._target.tracker_id, self._target.torrent_id
         )

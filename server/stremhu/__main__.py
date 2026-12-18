@@ -1,4 +1,4 @@
-"""Parancssor: `python -m stremhu serve | add-user NÉV | add-tracker TRACKER FELHASZNÁLÓNÉV`."""
+"""Command line: `python -m stremhu serve | add-user NAME | add-tracker TRACKER USERNAME`."""
 
 import argparse
 import asyncio

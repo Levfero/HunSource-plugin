@@ -12,7 +12,7 @@ class TrackerAccountRow(Table):
 
 
 class TorrentFileRow(Table):
-    """A letöltött .torrent fájl. A lejátszási linkek erre hivatkoznak, ezért nem járhat le magától."""
+    """A downloaded .torrent file. Playback links refer to it, so it must not expire on its own."""
 
     __tablename__ = "torrent_files"
 
