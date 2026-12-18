@@ -116,6 +116,15 @@ class Engine:
             return False
         return loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)[file_index] >= size
 
+    def has_rest(self, torrent: Torrent, file_index: int, start: int) -> bool:
+        """Whether the file is on the disk from this byte to its end."""
+        loaded = self._loaded.get(torrent.info_hash)
+        if loaded is None or loaded.handle is None:
+            return False
+        file = torrent.files[file_index]
+        first, last = file.offset + min(start, file.size - 1), file.offset + file.size - 1
+        return self._first_missing(loaded, first // torrent.piece_size, last // torrent.piece_size) is None
+
     async def remove(self, info_hash: str) -> bool:
         """Deletes the torrent together with its data. Never touches one that is being watched."""
         return await self._uninterrupted(self._remove(info_hash))

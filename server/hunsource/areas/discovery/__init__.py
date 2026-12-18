@@ -2,7 +2,7 @@
 
 from hunsource.areas.discovery._model import Credentials, Findings, Quality, Source, Subtitle
 from hunsource.areas.discovery._service import Discovery
-from hunsource.areas.discovery._subtitles import SUBTITLE_EXTENSIONS
+from hunsource.areas.discovery._subtitles import SUBTITLE_EXTENSIONS, following_episode
 from hunsource.areas.discovery.trackers import available_trackers
 
 __all__ = [
@@ -14,4 +14,5 @@ __all__ = [
     "Source",
     "Subtitle",
     "available_trackers",
+    "following_episode",
 ]

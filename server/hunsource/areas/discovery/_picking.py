@@ -13,7 +13,7 @@ from hunsource.areas.discovery._numbering import (
 )
 from hunsource.areas.discovery._titles import plain
 from hunsource.areas.engine import Torrent, TorrentFile
-from hunsource.areas.metadata import Media
+from hunsource.areas.metadata import Episode, Media
 
 _NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
 
@@ -25,7 +25,8 @@ def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
     wants_special = media.episodes[0].season == 0
     if not wants_special:
         videos = [file for file in videos if not is_extra(_folders(file), file.name)]
-    matches = {file: _match(torrent, file, media, _has_many_seasons(videos, media)) for file in videos}
+    many_seasons = _has_many_seasons(videos, media)
+    matches = {file: _match(torrent, file, media, many_seasons) for file in videos}
     best = max(matches.values(), default=_NO_MATCH)
     if best == _NO_MATCH:
         if len(videos) == 1 and _matches_torrent(torrent, media):
@@ -34,9 +35,33 @@ def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
     return max((file for file in videos if matches[file] == best), key=lambda file: file.size)
 
 
-def matches_episode(torrent: Torrent, file: TorrentFile, media: Media) -> bool:
-    """Whether a file that is not a video, e.g. a subtitle, is about the same episode."""
-    return _match(torrent, file, media, _has_many_seasons(torrent.files, media)) != _NO_MATCH
+def files_of_episode(torrent: Torrent, files: Iterable[TorrentFile], media: Media) -> list[TorrentFile]:
+    """Those that are about the same episode, for files that are not videos, e.g. subtitles."""
+    many_seasons = _has_many_seasons(torrent.files, media)
+    return [file for file in files if _match(torrent, file, media, many_seasons) != _NO_MATCH]
+
+
+def next_episode(torrent: Torrent, video: TorrentFile) -> tuple[TorrentFile, Media] | None:
+    """The video that follows this one in the same torrent."""
+    nothing_known = Media(())
+    own = parse_file_numbering(video.name)
+    episodes = own.episodes or _folder_episodes(video)
+    season = _season(own, nothing_known)
+    if season is None:
+        season = _folder_season(video, nothing_known)
+    if season is None:
+        season = _season(parse_numbering(torrent.name), nothing_known)
+    if not episodes or season == 0:
+        return None
+    candidates = [Episode(season or 1, max(episodes) + 1)]
+    if season is not None and season != FINAL_SEASON:
+        candidates.append(Episode(season + 1, 1))
+    for candidate in candidates:
+        media = Media((), episodes=(candidate,))
+        following = pick_file(torrent, media)
+        if following is not None and following != video:
+            return following, media
+    return None
 
 
 def _has_many_seasons(files: Iterable[TorrentFile], media: Media) -> bool:

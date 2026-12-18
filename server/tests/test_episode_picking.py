@@ -9,6 +9,7 @@ from hunsource.areas.discovery._numbering import (
     parse_numbering,
 )
 from hunsource.areas.discovery._picking import pick_file
+from hunsource.areas.discovery._subtitles import following_episode
 from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Entry, Episode, Media
 
@@ -215,3 +216,41 @@ def test_movie_is_the_largest_video_but_never_a_sample():
 )
 def test_samples(name, sample):
     assert is_sample(name) is sample
+
+
+PACK = torrent(
+    "Sorozat.S01-S02.1080p",
+    "S01/Sorozat.S01E01.mkv",
+    "S01/Sorozat.S01E02.mkv",
+    "S01/Sorozat.S01E02.hun.srt",
+    "S01/Sorozat.S01E03E04.mkv",
+    "S01/Sorozat.S01E05.mkv",
+    "S02/Sorozat.S02E01.mkv",
+    "S02/Sorozat.S02E02.mkv",
+    "Extras/Sorozat.S00E01.mkv",
+    "Extras/Sorozat.S00E02.mkv",
+)
+ANIME = torrent(
+    "Naruto Shippuuden", "Naruto - 061.mkv", "Naruto - 062.mkv", "Naruto - 062.srt", "NCOP 63.mkv"
+)
+
+
+@pytest.mark.parametrize(
+    ("pack", "video", "following"),
+    [
+        (PACK, 0, [1, 2]),  # with its subtitle
+        (PACK, 1, [3]),
+        (PACK, 3, [4]),  # a file with two episodes
+        (PACK, 4, [5]),  # the next season
+        (PACK, 6, []),
+        (PACK, 7, []),  # specials do not follow each other
+        (ANIME, 0, [1, 2]),
+        (ANIME, 1, []),  # an opening is not an episode
+        (torrent("Anime The Final Season", "Anime - 01.mkv", "Anime - 02.mkv"), 0, [1]),
+        (torrent("Anime The Final Season", "Anime - 02.mkv", "Extras/Anime - 01.mkv"), 0, []),
+        (torrent("Film.2024", "Film.2024.mkv", "Sample/sample.mkv"), 0, []),
+        (torrent("Sorozat.S01E01", "sorozat.s01e01.mkv"), 0, []),
+    ],
+)
+def test_next_episode_in_the_same_torrent(pack, video, following):
+    assert [file.index for file in following_episode(pack, pack.files[video])] == following

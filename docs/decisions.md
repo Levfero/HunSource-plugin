@@ -58,6 +58,13 @@ only used where it cannot mean something else: not in the folder of another seas
 the torrent is about that arc. For anime, the number comes from a catalogue of anime; adding up the length of the seasons
 is the fallback, because it is sometimes off by one. Torrents found by name must have the title in their name.
 
+## Loading in advance is an ordinary read
+
+The preloader reads the file through the engine like a player does, and throws the result away. The engine has no separate
+priorities for it, so reconnecting, time limits and cleanup work the same way. To stay out of the viewer's way, the next
+episode is only loaded when the current one is on the disk up to its end. It never starts another torrent, because that one
+would have to be seeded too.
+
 ## Subtitles only for the torrent being watched
 
 A subtitle made for another release is out of sync, so without knowing what is being played the answer is an empty list, not
