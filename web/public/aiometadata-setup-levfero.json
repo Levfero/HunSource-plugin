@@ -1,0 +1,814 @@
+{
+ "kind": "aiometadata.setupTemplate",
+ "version": 1,
+ "exportedAt": "2026-12-19T18:11:12.766Z",
+ "template": {
+  "id": "shared.mxuqgxry",
+  "name": "Levfero's pick",
+  "tagline": "37 catalogs",
+  "lineup": {
+   "catalogIds": [
+    "tmdb.top:movie",
+    "tmdb.top:series",
+    "tmdb.trending:movie",
+    "tmdb.trending:series",
+    "tmdb.top_rated:movie",
+    "tmdb.top_rated:series",
+    "tmdb.year:series",
+    "tvdb.trending:movie",
+    "tvdb.trending:series",
+    "tvdb.genres:movie",
+    "tvdb.genres:series",
+    "tvdb.collections:movie",
+    "mal.airing:anime",
+    "mal.upcoming:anime",
+    "mal.genres:anime",
+    "mal.studios:anime",
+    "mal.top_movies:anime",
+    "mal.top_series:anime",
+    "mal.most_favorites:anime",
+    "mal.most_popular:anime",
+    "mal.top_anime:anime",
+    "tmdb.year:movie",
+    "tmdb.airing_today:series"
+   ]
+  },
+  "catalogs": [
+   {
+    "id": "tmdb.discover.movie.streaming_netflix_8_0.mn6h05zq",
+    "type": "movie",
+    "name": "Netflix",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "8",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Netflix",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 8,
+         "label": "Netflix"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=8&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_netflix_8_0.mn6h05zq",
+    "type": "series",
+    "name": "Netflix",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "8",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Netflix",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 8,
+         "label": "Netflix"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=8&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_hbo_max_1899_1.mn6h05zq",
+    "type": "movie",
+    "name": "HBO Max",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "1899",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "HBO Max",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 1899,
+         "label": "HBO Max"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1899&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_hbo_max_1899_1.mn6h05zq",
+    "type": "series",
+    "name": "HBO Max",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "1899",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "HBO Max",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 1899,
+         "label": "HBO Max"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1899&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_disney_337_2.mn6h05zq",
+    "type": "movie",
+    "name": "Disney+",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "337",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Disney+",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 337,
+         "label": "Disney Plus"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=337&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_disney_337_2.mn6h05zq",
+    "type": "series",
+    "name": "Disney+",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "337",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Disney+",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 337,
+         "label": "Disney Plus"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=337&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_apple_tv_350_3.mn6h05zq",
+    "type": "movie",
+    "name": "Apple TV",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "350",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Apple TV",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 350,
+         "label": "Apple TV"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=350&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_apple_tv_350_3.mn6h05zq",
+    "type": "series",
+    "name": "Apple TV",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "350",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Apple TV",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 350,
+         "label": "Apple TV"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=350&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_crunchyroll_283_4.mn6h05zq",
+    "type": "movie",
+    "name": "Crunchyroll",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "283",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Crunchyroll",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 283,
+         "label": "Crunchyroll"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=283&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_crunchyroll_283_4.mn6h05zq",
+    "type": "series",
+    "name": "Crunchyroll",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "283",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Crunchyroll",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 283,
+         "label": "Crunchyroll"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=283&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_amazon_video_10_5.mn6h05zq",
+    "type": "movie",
+    "name": "Amazon Video",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "10",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Amazon Video",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 10,
+         "label": "Amazon Video"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=10&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_amazon_video_10_5.mn6h05zq",
+    "type": "series",
+    "name": "Amazon Video",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "10",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "Amazon Video",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 10,
+         "label": "Amazon Video"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=10&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.movie.streaming_skyshowtime_1773_6.mn6h05zq",
+    "type": "movie",
+    "name": "SkyShowtime",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "1773",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
+       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "SkyShowtime",
+       "discoverSource": "tmdb",
+       "catalogType": "movie",
+       "tmdbMediaType": "movie",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 1773,
+         "label": "SkyShowtime"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "primaryReleaseFrom": "2021-03-25",
+       "primaryReleaseTo": "2026-03-25",
+       "movieDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (movie)",
+     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1773&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25"
+    }
+   },
+   {
+    "id": "tmdb.discover.series.streaming_skyshowtime_1773_6.mn6h05zq",
+    "type": "series",
+    "name": "SkyShowtime",
+    "enabled": true,
+    "showInHome": true,
+    "source": "tmdb",
+    "cacheTTL": 86400,
+    "metadata": {
+     "discover": {
+      "version": 2,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "params": {
+       "sort_by": "popularity.desc",
+       "include_adult": false,
+       "watch_region": "HU",
+       "with_watch_providers": "1773",
+       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
+       "vote_count.gte": 10,
+       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
+       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
+      },
+      "formState": {
+       "catalogName": "SkyShowtime",
+       "discoverSource": "tmdb",
+       "catalogType": "series",
+       "tmdbMediaType": "tv",
+       "sortBy": "popularity.desc",
+       "includeAdult": false,
+       "releasedOnly": false,
+       "watchRegion": "HU",
+       "watchProviders": [
+        {
+         "id": 1773,
+         "label": "SkyShowtime"
+        }
+       ],
+       "providerJoinMode": "or",
+       "voteCountMin": 10,
+       "firstAirFrom": "2021-03-25",
+       "firstAirTo": "2026-03-25",
+       "seriesDatePreset": "last_5_years"
+      }
+     },
+     "description": "TMDB Discover (tv)",
+     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1773&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25"
+    }
+   }
+  ],
+  "settings": {
+   "providers": {
+    "movie": "tmdb",
+    "series": "tvdb",
+    "anime": "tvdb",
+    "anime_id_provider": "kitsu",
+    "forceAnimeForDetectedImdb": true
+   },
+   "artProviders": {
+    "movie": {
+     "poster": "meta",
+     "background": "meta",
+     "logo": "meta"
+    },
+    "series": {
+     "poster": "meta",
+     "background": "imdb",
+     "logo": "imdb"
+    },
+    "anime": {
+     "poster": "tvdb",
+     "background": "imdb",
+     "logo": "imdb"
+    },
+    "englishArtOnly": false
+   },
+   "search": {
+    "enabled": true,
+    "ai_enabled": false,
+    "ai_provider": "gemini",
+    "ai_model": "gemini-2.5-flash-lite",
+    "providers": {
+     "movie": "tmdb.search",
+     "series": "tvdb.search",
+     "anime_movie": "kitsu.search.movie",
+     "anime_series": "kitsu.search.series",
+     "people_search_movie": "tmdb.people.search",
+     "people_search_series": "tmdb.people.search"
+    },
+    "engineEnabled": {
+     "tmdb.search": true,
+     "tvdb.search": true,
+     "tvdb.collections.search": false,
+     "tvmaze.search": true,
+     "trakt.search": true,
+     "mdblist.search": true,
+     "people_search_movie": false,
+     "people_search_series": false,
+     "mal.search.movie": true,
+     "mal.search.series": true,
+     "kitsu.search.movie": true,
+     "kitsu.search.series": true
+    },
+    "searchNames": {},
+    "searchOrder": [
+     "movie",
+     "series",
+     "tvdb.collections.search",
+     "gemini.search",
+     "anime_series",
+     "anime_movie",
+     "people_search_movie",
+     "people_search_series"
+    ]
+   },
+   "mal": {
+    "skipFiller": false,
+    "skipRecap": false,
+    "allowEpisodeMarking": false,
+    "useImdbIdForCatalogAndSearch": true
+   },
+   "tmdb": {
+    "scrapeImdb": true,
+    "forceLatinCastNames": false
+   },
+   "tvdbSeasonType": "default",
+   "language": "hu-HU",
+   "ageRating": "None",
+   "sfw": true,
+   "includeAdult": false
+  },
+  "requires": [
+   "tmdb",
+   "tvdb"
+  ],
+  "source": {
+   "kind": "imported",
+   "importedAt": "2026-12-19T18:11:12.766Z"
+  }
+ }
+}

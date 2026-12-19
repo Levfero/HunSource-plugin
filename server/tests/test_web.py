@@ -1,5 +1,6 @@
 """The API of the web interface: who may do what, and what it changes."""
 
+import json
 import sqlite3
 import time
 from datetime import datetime, timedelta
@@ -506,6 +507,17 @@ def test_addon_has_the_logo_of_the_interface(server):
     manifest = server.client.get(f"/api/{server.api_key}/stremio/manifest.json").json()
     file = Path(__file__).parents[2] / "web/public" / server.local(manifest["logo"]).removeprefix("/")
     assert file.read_bytes().startswith(b"\x89PNG")
+
+
+def test_offered_setup_of_the_catalogue_has_nothing_private():
+    """The player page offers it, and everybody can download it."""
+    public = Path(__file__).parents[2] / "web/public"
+    page = (public.parent / "src/pages/player.tsx").read_text("utf-8")
+    assert 'href="/aiometadata-config-levfero.json"' in page
+    config = json.loads((public / "aiometadata-config-levfero.json").read_text("utf-8"))["config"]
+    assert config["language"] == "hu-HU"
+    assert not any(config["apiKeys"].values())
+    assert not config["sessionId"]
 
 
 def test_pages_are_served_next_to_the_api(run_server, tmp_path):

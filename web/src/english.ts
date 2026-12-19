@@ -541,4 +541,20 @@ export const ENGLISH = {
   Régebbiek: "Older ones",
   "Jelszó, süti, kulcs és teljes webcím nem kerül bele. Filmek és sorozatok címe viszont igen: nézd át, mielőtt megosztod.":
     "Passwords, cookies, keys and full web addresses are not in it. Titles of movies and series are: look through it before sharing it.",
+  "Tipp: katalógus a HunSource mellé": "Tip: a catalogue next to HunSource",
+  "Miért kell katalógus?": "Why is a catalogue needed?",
+  "A HunSource csak azt mondja meg, honnan játszható le egy film. A kezdőképernyő sávjait, a Felfedezés kategóriáit, a borítókat és a leírásokat egy másik kiegészítő adja.":
+    "HunSource only tells where a movie can be played from. The rows of the home screen, the categories of Discover, the posters and the descriptions come from another add-on.",
+  "Az AIOMetadata nem a miénk: egy önkéntes ingyenes szolgáltatása. A trackereidhez és a HunSource-hoz nem fér hozzá.":
+    "AIOMetadata is not ours: it is the free service of a volunteer. It has no access to your trackers or to HunSource.",
+  "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel.":
+    "AIOMetadata is free, can be customised, and has descriptions in many languages. You can set it up yourself, or start with this ready-made setup: 37 catalogues of movies, series and anime, in Hungarian. The language can be changed under General.",
+  "Kész beállítás letöltése": "Download the ready-made setup",
+  "Nyisd meg ezt az oldalt: {link}": "Open this page: {link}",
+  "Az Import Configuration gombbal töltsd be a letöltött fájlt.":
+    "Load the downloaded file with the Import Configuration button.",
+  "Ha valamelyik kulcsot hiányolja, az Integrations menüben a Get Key linkkel ingyen kérhetsz.":
+    "If it misses one of the keys, you can get one for free with the Get Key link in the Integrations menu.",
+  "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.":
+    "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
 };
