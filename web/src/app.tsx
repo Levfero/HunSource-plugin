@@ -47,7 +47,9 @@ export function App() {
 function Layout({ user, version }: { user: User; version: string }) {
   const path = usePath();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top
-  useEffect(() => window.scrollTo(0, 0), [path]);
+  useEffect(() => {
+    window.scrollTo(0, 0); // newer browsers return a promise, which React must not get
+  }, [path]);
   const logOut = api.useMutation("delete", "/web/session", {
     // A fresh start, so that nothing of this user stays in the memory of the page.
     onSuccess: () => window.location.replace("/"),

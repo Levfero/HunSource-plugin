@@ -63,7 +63,8 @@ beforeEach(() => {
     const status = answer.status ?? (answer.body === undefined ? 204 : 200);
     return new Response(status === 204 ? null : JSON.stringify(answer.body), { status });
   });
-  vi.stubGlobal("scrollTo", () => {}); // jsdom has no layout
+  // jsdom has no layout. Newer browsers return a promise here.
+  vi.stubGlobal("scrollTo", async () => {});
   // Nor does it know modal dialogs.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -127,6 +128,12 @@ test("the pages of the administrator are hidden from the others", async () => {
   open("/torrentek");
   expect(await screen.findByRole("heading", { name: "Lejátszó" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Torrentek" })).toBeNull();
+});
+
+test("going from one page to another", async () => {
+  open();
+  fireEvent.click(await screen.findByRole("link", { name: "Fiókom" }));
+  expect(await screen.findByRole("heading", { name: "Fiókom" })).toBeTruthy();
 });
 
 test("the login page comes back when the session is over", async () => {
