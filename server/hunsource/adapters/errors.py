@@ -13,6 +13,7 @@ from hunsource.core.errors import (
     NeedsConfirmation,
     NotAllowed,
     NotFound,
+    TooMany,
     Unavailable,
 )
 from hunsource.core.log import describe
@@ -26,6 +27,7 @@ _STATUS: dict[type[AppError], int] = {
     NotFound: 404,
     NeedsConfirmation: 409,
     RangeNotSatisfiable: 416,
+    TooMany: 429,
     Unavailable: 503,
 }
 

@@ -194,11 +194,14 @@ def _stream(choice: Choice, url: str) -> dict[str, Any]:
     source = choice.source
     quality = source.quality
     state = "⚡ Letöltve" if choice.downloaded else "🕒 Legutóbb használt" if choice.last_used else None
-    title = [f"{quality.resolution}p" if quality.resolution else "?", "HDR" if quality.hdr else None, state]
+    picture = "DV" if quality.dolby_vision else "HDR" if quality.hdr else None
+    title = [f"{quality.resolution}p" if quality.resolution else "?", picture, state]
     origin = [f"🧲 {', '.join(source.trackers)}", f"👥 {source.seeders}", f"💾 {_size(source.file.size)}"]
     has_subtitle = source.subtitles or "hun" in source.embedded_subtitles
     languages = ", ".join(_LANGUAGES.get(code, code) for code in quality.audio)
-    details = [languages or None, "💬 Magyar felirat" if has_subtitle else None, quality.source]
+    sound = " ".join(part for part in (quality.sound, quality.channels) if part)
+    details = [languages or None, "💬 Magyar felirat" if has_subtitle else None]
+    details += [quality.source, quality.codec, sound or None]
     lines = [_joined(origin), _joined(details), f"📁 {source.file.name}"]
     return {
         "name": _joined(title),

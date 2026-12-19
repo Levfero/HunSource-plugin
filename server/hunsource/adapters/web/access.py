@@ -15,6 +15,7 @@ class UserView(BaseModel):
     name: str
     is_admin: bool
     can_log_in: bool
+    max_streams: int | None
     addon_url: str  # contains the user's key
 
 
@@ -24,6 +25,7 @@ def view(user: User, address: str) -> UserView:
         name=user.name,
         is_admin=user.is_admin,
         can_log_in=user.can_log_in,
+        max_streams=user.max_streams,
         addon_url=f"{address}/api/{user.api_key}/stremio/manifest.json",
     )
 

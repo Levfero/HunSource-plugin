@@ -13,7 +13,7 @@ from hunsource.areas.engine._metadata import Torrent
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
-from hunsource.areas.engine._settings import Direct, Network
+from hunsource.areas.engine._settings import Direct, Limits, Network
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
 
@@ -81,6 +81,7 @@ class Engine:
 
     async def start(self, network: Network = Direct()) -> None:
         await self._session.start(network)
+        self.use_limits(Limits())
         for info_hash, data in await asyncio.to_thread(lambda: list(self._resume.load_all())):
             try:
                 loaded = self._restore(info_hash, lt.read_resume_data(data))
@@ -129,6 +130,9 @@ class Engine:
         await asyncio.gather(*(self._save(info_hash) for info_hash in list(self._loaded)))
         await self._session.close()
         self._loaded.clear()
+
+    def use_limits(self, limits: Limits) -> None:
+        self._session.use_limits(limits)
 
     async def use_network(self, network: Network) -> None:
         """Leads all the traffic another way from now on; running downloads continue there."""

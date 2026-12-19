@@ -1,13 +1,15 @@
-"""What each user has watched: to continue with the same torrent, and to know what is playing right now."""
+"""What each user watches now, and what they have watched."""
 
 import asyncio
 import time
 from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.playback._store import WatchedRow
 from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
@@ -16,29 +18,108 @@ _KEEP = timedelta(days=180)
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
 _PLAYING_SECONDS = 2 * 3600
 _JUST_STARTED_SECONDS = 30
-_MAX_RECENT = 20
+# Players stop reading while their buffer is full, so a short silence is not the end.
+_ACTIVE_SECONDS = 90
+_MAX_REMEMBERED = 1000
+
+
+@dataclass(frozen=True, slots=True)
+class Viewing:
+    """A user with a file that they are watching."""
+
+    user_id: str
+    info_hash: str
+    file_index: int
+
+
+@dataclass(slots=True)
+class _Progress:
+    file: TorrentFile
+    torrent_name: str
+    started_at: datetime
+    asked_at: float  # the last time the player wanted anything
+    noted_at: float = float("-inf")
+    position: int = 0  # where the player reads the file
+    read_bytes: int = 0
+    connections: int = 0  # how many are open right now
+
+
+@dataclass(frozen=True, slots=True)
+class Playing:
+    """What somebody is watching right now."""
+
+    user_id: str
+    file_name: str
+    torrent_name: str
+    started_at: datetime
+    progress: float  # how far the player has read the file, from 0 to 1
+
+
+@dataclass(frozen=True, slots=True)
+class Watched:
+    user_id: str
+    file_name: str
+    torrent_name: str
+    watched_at: datetime
 
 
 class History:
     def __init__(self, db: Database) -> None:
         self._db = db
-        # By user: torrents with the time of the last request, the most recent last.
-        self._recent: dict[str, dict[str, float]] = {}
-        self._noted: dict[tuple[str, str], float] = {}
+        # The one that was asked for last is at the end.
+        self._viewings: dict[Viewing, _Progress] = {}
         self._changed = asyncio.Condition()
 
-    async def started(self, user_id: str, info_hash: str) -> None:
-        recent = self._recent.setdefault(user_id, {})
-        recent.pop(info_hash, None)
-        recent[info_hash] = time.monotonic()
-        while len(recent) > _MAX_RECENT:
-            del recent[next(iter(recent))]
+    async def started(self, viewing: Viewing, torrent: Torrent, file: TorrentFile) -> None:
+        now = time.monotonic()
+        progress = self._viewings.pop(viewing, None)
+        if progress is None or now - progress.asked_at > _PLAYING_SECONDS:
+            progress = _Progress(file, torrent.name, utc_now(), now)
+        progress.asked_at = now
+        self._viewings[viewing] = progress
+        while len(self._viewings) > _MAX_REMEMBERED:
+            del self._viewings[next(iter(self._viewings))]
         async with self._changed:
             self._changed.notify_all()
-        key = (user_id, info_hash)
-        if time.monotonic() - self._noted.get(key, float("-inf")) >= _NOTE_SECONDS:
-            self._noted[key] = time.monotonic()
-            await self._save(user_id, info_hash, utc_now())
+        if now - progress.noted_at >= _NOTE_SECONDS:
+            progress.noted_at = now
+            await self._save(viewing, progress)
+
+    def read(self, viewing: Viewing, position: int, count: int) -> int:
+        """The player has got this much, up to this position. Returns how much it has got in all."""
+        if (progress := self._viewings.get(viewing)) is None:
+            return count
+        progress.asked_at = time.monotonic()
+        progress.position = position
+        progress.read_bytes += count
+        return progress.read_bytes
+
+    def connected(self, viewing: Viewing, change: int) -> None:
+        """Counts the open connections of the player: call it with 1, and at the end with -1."""
+        if progress := self._viewings.get(viewing):
+            progress.connections += change
+
+    def others_open(self, viewing: Viewing) -> int:
+        """How many other files the same user is reading now. The one just left does not count any more."""
+        return sum(
+            other.user_id == viewing.user_id and other != viewing and progress.connections > 0
+            for other, progress in self._viewings.items()
+        )
+
+    def active(self) -> list[Playing]:
+        """What is being watched now."""
+        oldest = time.monotonic() - _ACTIVE_SECONDS
+        return [
+            Playing(
+                user_id=viewing.user_id,
+                file_name=progress.file.name,
+                torrent_name=progress.torrent_name,
+                started_at=progress.started_at,
+                progress=progress.position / max(progress.file.size, 1),
+            )
+            for viewing, progress in self._viewings.items()
+            if progress.read_bytes and (progress.asked_at >= oldest or progress.connections)
+        ]
 
     async def now_playing(self, user_id: str, among: Collection[str], wait_seconds: float) -> str | None:
         """The one played last. Waits a little if nothing has just started: the video may be on its way."""
@@ -65,16 +146,44 @@ class History:
 
         return await self._db.run(work)
 
+    async def recent(self, limit: int) -> list[Watched]:
+        """What anybody has watched, the latest first."""
+
+        def work(session: Session) -> list[Watched]:
+            rows = session.scalars(
+                select(WatchedRow)
+                .where(WatchedRow.file_name != "")  # noted by an earlier version, without the file
+                .order_by(WatchedRow.watched_at.desc())
+                .limit(limit)
+            )
+            return [Watched(row.user_id, row.file_name, row.torrent_name, row.watched_at) for row in rows]
+
+        return await self._db.run(work)
+
     def _latest(self, user_id: str, among: Collection[str], seconds: float) -> str | None:
         oldest = time.monotonic() - seconds
-        recent = self._recent.get(user_id, {})
         return next(
-            (played for played, at in reversed(recent.items()) if played in among and at >= oldest), None
+            (
+                viewing.info_hash
+                for viewing, progress in reversed(self._viewings.items())
+                if viewing.user_id == user_id and viewing.info_hash in among and progress.asked_at >= oldest
+            ),
+            None,
         )
 
-    async def _save(self, user_id: str, info_hash: str, now: datetime) -> None:
+    async def _save(self, viewing: Viewing, progress: _Progress) -> None:
+        now = utc_now()
+        row = WatchedRow(
+            user_id=viewing.user_id,
+            info_hash=viewing.info_hash,
+            file_index=viewing.file_index,
+            file_name=progress.file.name,
+            torrent_name=progress.torrent_name,
+            watched_at=now,
+        )
+
         def work(session: Session) -> None:
-            session.merge(WatchedRow(user_id=user_id, info_hash=info_hash, watched_at=now))
+            session.merge(row)
             session.execute(delete(WatchedRow).where(WatchedRow.watched_at < now - _KEEP))
 
         await self._db.run(work)

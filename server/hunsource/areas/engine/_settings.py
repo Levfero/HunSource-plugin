@@ -1,6 +1,17 @@
 from dataclasses import dataclass, field
 
 import libtorrent as lt
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Limits(BaseModel):
+    """`None` means no limit. Computers on the same network are not slowed down."""
+
+    model_config = ConfigDict(frozen=True)
+
+    download_mbps: int | None = Field(default=None, ge=1, le=100_000)  # megabits per second
+    upload_mbps: int | None = Field(default=None, ge=1, le=100_000)
+    max_connections: int = Field(default=300, ge=20, le=5000)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +45,6 @@ def session_settings(listen: str, network: Network) -> "lt.settings_pack":
         | lt.alert_category.status
         | lt.alert_category.tracker
         | lt.alert_category.piece_progress,
-        "connections_limit": 300,
         "connection_speed": 100,
         "min_reconnect_time": 5,
         # While playback is paused, and between two reads, there is no piece to download. libtorrent then
@@ -48,6 +58,14 @@ def session_settings(listen: str, network: Network) -> "lt.settings_pack":
         "active_downloads": -1,
         "active_seeds": -1,
         "active_limit": -1,
+    }
+
+
+def limit_settings(limits: Limits) -> "lt.settings_pack":
+    return {
+        "download_rate_limit": (limits.download_mbps or 0) * 125_000,
+        "upload_rate_limit": (limits.upload_mbps or 0) * 125_000,
+        "connections_limit": limits.max_connections,
     }
 
 

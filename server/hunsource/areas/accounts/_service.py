@@ -27,6 +27,7 @@ class User:
     api_key: str = field(repr=False)
     is_admin: bool = False
     can_log_in: bool = False  # has a password
+    max_streams: int | None = None  # at the same time
 
 
 class Accounts:
@@ -79,6 +80,12 @@ class Accounts:
             if row.is_admin and not is_admin:
                 _check_not_last_admin(session)
             row.is_admin = is_admin
+
+        return await self._change(user_id, change)
+
+    async def limit_streams(self, user_id: str, max_streams: int | None) -> User:
+        def change(_: Session, row: UserRow) -> None:
+            row.max_streams = max_streams
 
         return await self._change(user_id, change)
 
@@ -204,7 +211,14 @@ class Accounts:
 
 
 def _user(row: UserRow) -> User:
-    return User(row.id, row.name, row.api_key, row.is_admin, can_log_in=row.password_hash is not None)
+    return User(
+        id=row.id,
+        name=row.name,
+        api_key=row.api_key,
+        is_admin=row.is_admin,
+        can_log_in=row.password_hash is not None,
+        max_streams=row.max_streams,
+    )
 
 
 def _free_name(session: Session, name: str) -> str:

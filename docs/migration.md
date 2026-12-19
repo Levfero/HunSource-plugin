@@ -48,6 +48,8 @@ into this project. This is the single list of what is done, what comes next, and
   the playback links are taken over from the old database, without copying the downloads, and with a way back:
   [switching.md](switching.md); torrents can be marked to be kept for good; an image is published from every state of `main`
 - search by name from the player: the torrents of the trackers as movies and series, with a list of episodes for packs
+- who watches what, a limit on parallel streams for each user, limits for the torrent traffic, the codec and the sound in the
+  stream list, and showing only the best few results of each resolution
 
 ## Milestones
 
@@ -63,7 +65,6 @@ Automatic certificates with dynamic DNS, Torznab, and Kodi with pairing.
 | :--- | :--- |
 | Switches for earlier behaviour (`*_POLICY=legacy` and similar) | only the best measured variant moves |
 | Redis cache for subtitles | one process with a size-limited memory cache is enough |
-| Limit on parallel streams, showing only the best torrent | nobody needed them here; the order and the filters cover the rest |
 | Roles and freely definable attribute tables | an administrator flag and a fixed list of qualities do the same |
 | Storing tracker cookies | one login per start is cheap, and nothing sensitive has to be kept |
 | Reading TMDb's web page in disguise | it is protected against programs; a free API key gives the same answer |

@@ -9,13 +9,16 @@ from hunsource.areas.engine import TorrentFile
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
-        (["Film.2024.2160p.UHD.BluRay.DV.HDR10+.HUN.mkv"], Quality(2160, True, "BluRay", ("hun",))),
+        (
+            ["Film.2024.2160p.UHD.BluRay.DV.HDR10+.HUN.mkv"],
+            Quality(2160, True, "BluRay", ("hun",), dolby_vision=True),
+        ),
         (["Film.720p.WEB-DL.mkv"], Quality(720, False, "WEB-DL")),
         (["01.mkv", "Film_1080p_WEBRip_magyar"], Quality(1080, False, "WEBRip", ("hun",))),
         (["Film.4K.Remux.mkv"], Quality(2160, False, "Remux")),
         (["Anime.HUN.JAP.1080p.mkv"], Quality(1080, False, None, ("hun", "jpn"))),
         # Many anime releases give the size of the picture, which may be cropped.
-        (["My Neighbor Totoro (BDRemux 1920x1080 AVC)"], Quality(1080, False, "Remux")),
+        (["My Neighbor Totoro (BDRemux 1920x1080 AVC)"], Quality(1080, False, "Remux", codec="x264")),
         (["Anime [1280x692].mkv"], Quality(720, False, None)),
         (["Film_3840x1600_HDR"], Quality(2160, True, None)),
         (["Anime 640x480"], Quality(480, False, None)),

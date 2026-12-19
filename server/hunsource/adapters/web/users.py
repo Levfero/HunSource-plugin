@@ -21,6 +21,7 @@ class NewUser(BaseModel):
 class UserChange(BaseModel):
     name: str
     is_admin: bool
+    max_streams: int | None = Field(default=None, ge=1, le=100)  # at the same time
 
 
 class PasswordChange(BaseModel):
@@ -47,6 +48,7 @@ def users_router(
     @router.put("/{user_id}", dependencies=admin)
     async def change_user(request: Request, user_id: str, change: UserChange) -> UserView:
         await accounts.set_admin(user_id, change.is_admin)
+        await accounts.limit_streams(user_id, change.max_streams)
         return view(await accounts.rename(user_id, change.name), addresses.of(request))
 
     @router.delete("/{user_id}", status_code=204)

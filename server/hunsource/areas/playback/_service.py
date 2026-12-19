@@ -5,17 +5,16 @@ from functools import partial
 
 from hunsource.areas.discovery import Discovery, Source
 from hunsource.areas.engine import Engine, Torrent, TorrentFile, read_torrent
-from hunsource.areas.playback._history import History
+from hunsource.areas.playback._history import History, Playing, Viewing, Watched
 from hunsource.areas.playback._links import LinkSigner, Target
 from hunsource.areas.playback._preload import Preloader
 from hunsource.areas.playback._ranges import ByteRange, parse_range
 from hunsource.areas.retention import Retention
 from hunsource.core.db import Database
-from hunsource.core.errors import NotFound
+from hunsource.core.errors import NotFound, TooMany
 
 _WAIT_FOR_START_SECONDS = 0.4
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
-_MAX_REMEMBERED = 1000
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +52,6 @@ class Playback:
         self._links = LinkSigner(signing_key)
         self._history = History(db)
         self._preloader = Preloader(engine)
-        self._read_bytes: dict[tuple[str, str, int], int] = {}  # by user and file
 
     async def close(self) -> None:
         await self._preloader.close()
@@ -80,7 +78,21 @@ class Playback:
         ]
         return sorted(choices, key=lambda choice: (not choice.downloaded, not choice.last_used))
 
-    async def open(self, token: str, range_header: str | None, *, viewer: str | None = None) -> Media:
+    def playing(self) -> list[Playing]:
+        """What is being watched now, by anybody."""
+        return self._history.active()
+
+    async def watched(self, limit: int = 100) -> list[Watched]:
+        return await self._history.recent(limit)
+
+    async def open(
+        self,
+        token: str,
+        range_header: str | None,
+        *,
+        viewer: str | None = None,
+        max_streams: int | None = None,
+    ) -> Media:
         """The file behind the link. `viewer` is the user if this is the video they are watching."""
         target = self._links.read(token)
         torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
@@ -88,39 +100,46 @@ class Playback:
             raise NotFound("A torrentben nincs ilyen fájl.")
         file = torrent.files[target.file_index]
         requested = parse_range(range_header, file.size)
-        if viewer is not None:
-            await self._history.started(viewer, torrent.info_hash)
-        read = partial(self._read, target, torrent, file, requested, viewer)
+        viewing = Viewing(viewer, torrent.info_hash, file.index) if viewer else None
+        if viewing:
+            if max_streams is not None and self._history.others_open(viewing) >= max_streams:
+                raise TooMany(f"Egyszerre legfeljebb {max_streams} lejátszás mehet.")
+            await self._history.started(viewing, torrent, file)
+        read = partial(self._read, target, torrent, file, requested, viewing)
         return Media(file.name, file.size, requested, read)
 
     async def _read(
-        self, target: Target, torrent: Torrent, file: TorrentFile, requested: ByteRange, viewer: str | None
+        self,
+        target: Target,
+        torrent: Torrent,
+        file: TorrentFile,
+        requested: ByteRange,
+        viewing: Viewing | None,
     ) -> AsyncGenerator[bytes]:
         await self._retention.watched(torrent.info_hash, target.tracker_id, target.torrent_id)
         whole = self._discovery.needs_whole_torrent(target.tracker_id)
         chunks = self._engine.read(torrent, file.index, requested.start, requested.end, whole=whole)
-        position = requested.start
+        position, total = requested.start, 0
+        if viewing:
+            self._history.connected(viewing, 1)
         try:
             async with aclosing(chunks):
                 async for chunk in chunks:
-                    if viewer is not None and position == 0:
+                    if viewing and position == 0:
                         self._preloader.load_end(torrent, file)
                     position += len(chunk)
+                    if viewing:
+                        total = self._history.read(viewing, position, len(chunk))
                     yield chunk
         finally:
+            if viewing:
+                self._history.connected(viewing, -1)
             # Players often ask for a few megabytes at a time, or leave when their buffer is full.
-            if viewer is not None:
-                self._watched_until(viewer, torrent, file, position, position - requested.start)
+            if total:
+                self._prepare_following(torrent, file, position, total)
 
-    def _watched_until(
-        self, viewer: str, torrent: Torrent, file: TorrentFile, position: int, read: int
-    ) -> None:
+    def _prepare_following(self, torrent: Torrent, file: TorrentFile, position: int, total: int) -> None:
         """Prepares the next episode when nothing more has to be downloaded for this one."""
-        key = (viewer, torrent.info_hash, file.index)
-        total = self._read_bytes.pop(key, 0) + read
-        self._read_bytes[key] = total
-        while len(self._read_bytes) > _MAX_REMEMBERED:
-            del self._read_bytes[next(iter(self._read_bytes))]
         # Looking into a video, or reading the index at its end, is not watching.
         is_watched = total >= max(_MIN_WATCHED_BYTES, file.size // 20)
         if is_watched and self._engine.has_rest(torrent, file.index, position):

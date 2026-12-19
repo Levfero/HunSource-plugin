@@ -28,6 +28,26 @@ _SOURCES = {
     "DVD": re.compile(r"\bdvd(?:rip)?\b", re.IGNORECASE),
 }
 
+_CODECS = {
+    "AV1": re.compile(r"\bav1\b", re.IGNORECASE),
+    "x265": re.compile(r"\b(?:x265|h[. ]?265|hevc)\b", re.IGNORECASE),
+    "x264": re.compile(r"\b(?:x264|h[. ]?264|avc)\b", re.IGNORECASE),
+}
+# The better ones come first, because names often give several.
+_SOUNDS = {
+    "Atmos": re.compile(r"\batmos\b", re.IGNORECASE),
+    "DTS:X": re.compile(r"\bdts[-:. ]?x\b", re.IGNORECASE),
+    "TrueHD": re.compile(r"\btrue-?hd", re.IGNORECASE),
+    "DTS-HD": re.compile(r"\bdts[-. ]?hd", re.IGNORECASE),
+    "FLAC": re.compile(r"\bflac", re.IGNORECASE),
+    "DTS": re.compile(r"\bdts\b", re.IGNORECASE),
+    "DD+": re.compile(r"\b(?:ddp|dd\+|e-?ac-?3)", re.IGNORECASE),
+    "DD": re.compile(r"\b(?:dd|ac-?3)(?=\d|\b)", re.IGNORECASE),
+    "AAC": re.compile(r"\baac", re.IGNORECASE),
+}
+_CHANNELS = re.compile(r"(?<!\d)(?<!\d\.)([257]\.[01])(?!\.?\d)")
+_DOLBY_VISION = re.compile(r"\b(?:dv|dovi|dolby[ ._]?vision)\b", re.IGNORECASE)
+
 
 def is_video(name: str) -> bool:
     return name.lower().endswith(VIDEO_EXTENSIONS)
@@ -44,12 +64,21 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
     return Quality(
         resolution=named or resolution,
         hdr=any(_HDR.search(name) for name in names),
-        source=next(
-            (label for name in names for label, pattern in _SOURCES.items() if pattern.search(name)), None
-        ),
+        dolby_vision=any(_DOLBY_VISION.search(name) for name in names),
+        source=_first(_SOURCES, names),
+        codec=_first(_CODECS, names),
+        sound=_first(_SOUNDS, names),
+        channels=next((found[1] for name in names if (found := _CHANNELS.search(name))), None),
         audio=tuple(
             code
             for code, pattern in _AUDIO.items()
             if (code == "hun" and hungarian) or any(pattern.search(name) for name in names)
         ),
+    )
+
+
+def _first(patterns: dict[str, re.Pattern[str]], names: tuple[str, ...]) -> str | None:
+    """The first label that fits a name; earlier names come first."""
+    return next(
+        (label for name in names for label, pattern in patterns.items() if pattern.search(name)), None
     )

@@ -10,9 +10,10 @@ export function ServerPage() {
   return (
     <Page title="Szerver">
       <Loaded query={settings}>
-        {({ retention, has_tmdb_key }) => (
+        {({ retention, limits, has_tmdb_key }) => (
           <>
             <StorageForm saved={retention} />
+            <LimitsForm saved={limits} />
             <HttpsCard />
             <TmdbForm isOn={has_tmdb_key} />
           </>
@@ -67,6 +68,77 @@ function StorageForm({ saved }: { saved: Policy }) {
             />
           )}
         </Field>
+        <Result error={save.error} done={save.isSuccess && "Elmentve."} />
+        <button type="submit" className="primary" disabled={save.isPending}>
+          Mentés
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
+  const [download, setDownload] = useState(String(saved.download_mbps ?? ""));
+  const [upload, setUpload] = useState(String(saved.upload_mbps ?? ""));
+  const [connections, setConnections] = useState(String(saved.max_connections));
+  const save = api.useMutation("put", "/web/settings/limits");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate({
+      body: {
+        download_mbps: download ? Number(download) : null,
+        upload_mbps: upload ? Number(upload) : null,
+        max_connections: Number(connections),
+      },
+    });
+  }
+
+  return (
+    <Card title="Torrentforgalom">
+      <p>
+        Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.
+      </p>
+      <form onSubmit={submit} onChange={() => save.reset()}>
+        <div className="row wrap">
+          <Field label="Letöltés (Mbit/s)">
+            {(field) => (
+              <input
+                {...field}
+                type="number"
+                min={1}
+                max={100000}
+                value={download}
+                onChange={(event) => setDownload(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Feltöltés (Mbit/s)">
+            {(field) => (
+              <input
+                {...field}
+                type="number"
+                min={1}
+                max={100000}
+                value={upload}
+                onChange={(event) => setUpload(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Kapcsolatok száma">
+            {(field) => (
+              <input
+                {...field}
+                required
+                type="number"
+                min={20}
+                max={5000}
+                value={connections}
+                onChange={(event) => setConnections(event.target.value)}
+              />
+            )}
+          </Field>
+        </div>
         <Result error={save.error} done={save.isSuccess && "Elmentve."} />
         <button type="submit" className="primary" disabled={save.isPending}>
           Mentés

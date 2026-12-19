@@ -38,6 +38,10 @@ class Quality:
     hdr: bool
     source: str | None  # e.g. BluRay, WEB-DL
     audio: tuple[str, ...] = ()  # languages, e.g. "hun"
+    codec: str | None = None  # e.g. x265
+    sound: str | None = None  # e.g. Atmos
+    channels: str | None = None  # e.g. 5.1
+    dolby_vision: bool = False
 
     @property
     def hungarian(self) -> bool:

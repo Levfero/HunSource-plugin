@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "../api";
+import { api, type Schemas } from "../api";
 import { clock } from "../format";
 import { Check, Loaded, Page } from "../ui";
 
@@ -9,6 +9,11 @@ export function LogPage() {
   return (
     <Page title="Napló" intro="Az indítás óta történtek, a legfrissebb elöl. Jelszó és kulcs nem kerül bele.">
       <Check label="Csak a hibák és figyelmeztetések" checked={onlyProblems} onChange={setOnlyProblems} />
+      <div>
+        <button type="button" disabled={!log.data} onClick={() => download(log.data ?? [])}>
+          Letöltés
+        </button>
+      </div>
       <Loaded query={log}>
         {(lines) => {
           const shown = lines.filter((line) => !onlyProblems || line.level !== "INFO").reverse();
@@ -27,4 +32,14 @@ export function LogPage() {
       </Loaded>
     </Page>
   );
+}
+
+function download(lines: Schemas["LogLine"][]) {
+  const text = lines.map((line) => `${line.at} ${line.level} ${line.origin}: ${line.text}\n`).join("");
+  const address = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = "hunsource.log";
+  link.click();
+  URL.revokeObjectURL(address);
 }

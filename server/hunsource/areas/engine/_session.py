@@ -9,7 +9,13 @@ from contextlib import suppress
 import libtorrent as lt
 
 from hunsource.areas.engine._pieces import PieceReader
-from hunsource.areas.engine._settings import Network, network_settings, session_settings
+from hunsource.areas.engine._settings import (
+    Limits,
+    Network,
+    limit_settings,
+    network_settings,
+    session_settings,
+)
 from hunsource.core.log import describe
 
 logger = logging.getLogger(__name__)
@@ -43,6 +49,9 @@ class TorrentSession:
         self._signal.setblocking(False)
         self._session.set_alert_fd(self._signal.fileno())
         self._alerts = asyncio.create_task(self._pump_alerts(), name="torrent-alerts")
+
+    def use_limits(self, limits: Limits) -> None:
+        self._session.apply_settings(limit_settings(limits))
 
     async def use_network(self, network: Network) -> None:
         """Switches every torrent over. Nothing of the old connections remains."""

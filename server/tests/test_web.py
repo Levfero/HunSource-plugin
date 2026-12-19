@@ -161,6 +161,8 @@ ADMIN_ONLY = [
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
     ("GET", "/log"),
+    ("GET", "/playbacks"),
+    ("PUT", "/settings/limits"),
     ("GET", "/https"),
     ("PUT", "/https"),
     ("PUT", "/https/certificate"),
@@ -317,6 +319,7 @@ def test_settings_survive_a_restart(run_server, catalogs):
         browser("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
         assert browser("GET", "/settings") == {
             "retention": {"keep_days": 14, "max_storage_gb": None},
+            "limits": {"download_mbps": None, "upload_mbps": None, "max_connections": 300},
             "has_tmdb_key": False,
         }
         browser("PUT", "/settings/retention", 422, {"keep_days": 2, "max_storage_gb": None})
@@ -325,7 +328,8 @@ def test_settings_survive_a_restart(run_server, catalogs):
     with run_server() as server:
         browser._http = server.client
         settings = browser("GET", "/settings")
-        assert settings == {"retention": {"keep_days": 30, "max_storage_gb": 500}, "has_tmdb_key": True}
+        assert settings["retention"] == {"keep_days": 30, "max_storage_gb": 500}
+        assert settings["has_tmdb_key"]
         assert server.services.metadata._tmdb._api_key == "titkos-kulcs"
         browser("PUT", "/settings/tmdb", 204, {"api_key": None})
         assert not browser("GET", "/settings")["has_tmdb_key"]
