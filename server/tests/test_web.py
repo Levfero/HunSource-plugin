@@ -166,6 +166,7 @@ ADMIN_ONLY = [
     ("GET", "/https"),
     ("PUT", "/https"),
     ("PUT", "/https/certificate"),
+    ("PUT", "/https/name"),
     ("GET", "/vpn"),
     ("PUT", "/vpn"),
     ("POST", "/vpn/servers"),

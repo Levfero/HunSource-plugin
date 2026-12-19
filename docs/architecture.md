@@ -100,6 +100,8 @@ to the API, so there is still a single process and a single address.
   over HTTPS and by name alike. `HUNSOURCE_PUBLIC_URL` overrides this behind a proxy.
 - `adapters/https.py` runs the same application on a second port. It looks for a newer certificate twice a day, and takes it
   over without interrupting anybody.
+- A free name (`adapters/ddns.py`) can lead to the server, with a certificate from Let's Encrypt (`adapters/acme.py`). Both
+  are kept up to date by the same background task as the other certificates.
 - The engine starts with a `Network`: `Direct`, or a `Proxy` on this machine. With the VPN on, it only ever gets the latter:
   the entrance of the tunnel. `Vpn` runs `wireproxy`, which carries what comes in there over WireGuard.
 
