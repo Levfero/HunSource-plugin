@@ -2,7 +2,8 @@ import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import type { PageProps } from "../app";
 import { LANGUAGE_OPTIONS, t } from "../language";
-import { Card, Check, Field, Loaded, OrderedChoice, Page, Result, Select } from "../ui";
+import { Help } from "../puli";
+import { Card, Check, Excluded, Field, Loaded, OrderedChoice, Page, Result, Select } from "../ui";
 import { CardEditor } from "./cards";
 
 type Preferences = Schemas["Preferences"];
@@ -35,6 +36,7 @@ const CODECS = ["AV1", "x265", "x264"];
 export function PreferencesPage({ user }: PageProps) {
   return (
     <Page
+      isWide
       title={t("Streamlista")}
       intro={t(
         "Mi legyen elöl a lejátszóban, és mit ne mutasson. A már letöltött és a legutóbb nézett torrent mindig az első.",
@@ -65,160 +67,218 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
     save.mutate({ params: { path: { user_id: userId } }, body: wanted });
   }
 
+  const isChanged = JSON.stringify(wanted) !== JSON.stringify(saved);
+
   return (
     <form onSubmit={submit}>
-      <Card title={t("Sorrend")}>
-        <p className="hint">{t("Az első szempont dönt; a következő csak az egyformák között.")}</p>
-        <OrderedChoice fixed options={CRITERIA} value={wanted.order} onChange={(order) => set({ order })} />
-      </Card>
-      <Card title={t("A hang nyelve")}>
-        <p className="hint">
-          {t("A kedvenced legyen elöl. Ami nincs a listában, az is látszik, csak hátrébb.")}
-        </p>
-        <OrderedChoice
-          options={LANGUAGES}
-          value={wanted.languages}
-          onChange={(languages) => set({ languages })}
-        />
-      </Card>
-      <Card title={t("Felbontás")}>
-        <p className="hint">{t("A kedvenced legyen elöl. Amit elveszel, azt nem mutatja.")}</p>
-        <OrderedChoice
-          options={RESOLUTIONS}
-          value={wanted.resolutions}
-          onChange={(resolutions) => set({ resolutions })}
-        />
-      </Card>
-      <Card title={t("Ezeket ne mutassa")}>
-        <Check
-          label={t("HDR és Dolby Vision")}
-          hint={t("Ha a tévéd nem tudja, fakó képet kapnál.")}
-          checked={wanted.hide_hdr}
-          onChange={(hide_hdr) => set({ hide_hdr })}
-        />
-        <Choices
-          title={t("Forrás")}
-          options={SOURCES}
-          value={wanted.hidden_sources}
-          onChange={(hidden_sources) => set({ hidden_sources })}
-        />
-        <Choices
-          title={t("Kódolás")}
-          options={CODECS}
-          value={wanted.hidden_codecs}
-          onChange={(hidden_codecs) => set({ hidden_codecs })}
-        />
-        <div className="row wrap">
-          <Field label={t("Ennél kevesebb seeder")}>
-            {(field) => (
-              <input
-                {...field}
-                type="number"
-                min={0}
-                max={1000}
-                value={wanted.min_seeders}
-                onChange={(event) => set({ min_seeders: event.target.valueAsNumber || 0 })}
-              />
-            )}
-          </Field>
-          <Field label={t("Felbontásonként ennyi után a többi")} hint={t("Üresen mindet mutatja.")}>
-            {(field) => (
-              <input
-                {...field}
-                type="number"
-                min={1}
-                max={100}
-                value={wanted.max_per_resolution ?? ""}
-                onChange={(event) => set({ max_per_resolution: event.target.valueAsNumber || null })}
-              />
-            )}
-          </Field>
-          <Field label={t("Ennél nagyobb fájl (GiB)")} hint={t("Üresen nincs korlát.")}>
-            {(field) => (
-              <input
-                {...field}
-                type="number"
-                min={1}
-                max={1000}
-                value={wanted.max_size_gb ?? ""}
-                onChange={(event) => set({ max_size_gb: event.target.valueAsNumber || null })}
-              />
-            )}
-          </Field>
-        </div>
-      </Card>
-      <CardEditor
-        card={wanted.card ?? null}
-        language={wanted.text_language}
-        favourites={wanted.languages}
-        onChange={(card) => set({ card })}
-      />
-      <Card title={t("Feliratok")}>
-        <Check
-          label={t("Magyar felirat másik torrentből, ha a nézettben nincs")}
-          hint={t("Csúszhat a képhez képest, és azt a torrentet is seedelni kell.")}
-          checked={wanted.borrow_subtitles}
-          onChange={(borrow_subtitles) => set({ borrow_subtitles })}
-        />
-      </Card>
-      <Card title={t("Keresés a lejátszóból")}>
-        <Check
-          label={t("A lejátszó keresője a trackereken is keressen")}
-          hint={t(
-            "Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá.",
-          )}
-          checked={wanted.player_search}
-          onChange={(player_search) => set({ player_search })}
-        />
-      </Card>
-      <Card title={t("Nyelv")}>
-        <Field
-          label={t("A lejátszó szövegeinek nyelve")}
-          hint={t("Ezen a nyelven írja ki a lejátszóban például azt, hogy egy torrent már letöltődött.")}
-        >
-          {(field) => (
-            <Select
-              {...field}
-              options={LANGUAGE_OPTIONS}
-              value={wanted.text_language}
-              onChange={(text_language) => set({ text_language })}
+      <div className="columns">
+        <div>
+          <Card
+            title={t("Sorrend")}
+            aside={
+              <Help about={t("Hogyan áll össze a sorrend?")}>
+                <p>
+                  {t(
+                    "A lista elején mindig az van, amit már letöltöttél, utána az, amit legutóbb néztél. A többit ezek a szempontok rendezik, fentről lefelé.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva.",
+                  )}
+                </p>
+                <p>{t("Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.")}</p>
+              </Help>
+            }
+          >
+            <p className="hint">{t("Az első szempont dönt; a következő csak az egyformák között.")}</p>
+            <OrderedChoice
+              fixed
+              options={CRITERIA}
+              value={wanted.order}
+              onChange={(order) => set({ order })}
             />
-          )}
-        </Field>
-      </Card>
+          </Card>
+          <Card
+            title={t("A hang nyelve")}
+            aside={
+              <Help about={t("Honnan tudja a szerver a nyelvet?")}>
+                <p>
+                  {t(
+                    "Az nCore-nál a torrent adatlapjáról, máshol a nevéből és a kategóriájából. A név néha hiányos, ezért a nyelv is lehet téves.",
+                  )}
+                </p>
+                <p>{t("Ez a beállítás semmit nem rejt el, csak a sorrendet változtatja.")}</p>
+              </Help>
+            }
+          >
+            <p className="hint">
+              {t("A kedvenced legyen elöl. Ami nincs a listában, az is látszik, csak hátrébb.")}
+            </p>
+            <OrderedChoice
+              options={LANGUAGES}
+              value={wanted.languages}
+              onChange={(languages) => set({ languages })}
+            />
+          </Card>
+          <Card title={t("Felbontás")}>
+            <p className="hint">{t("A kedvenced legyen elöl. Amit elveszel, azt nem mutatja.")}</p>
+            <OrderedChoice
+              options={RESOLUTIONS}
+              value={wanted.resolutions}
+              onChange={(resolutions) => set({ resolutions })}
+            />
+          </Card>
+          <Card
+            title={t("Ezeket ne mutassa")}
+            aside={
+              <Help about={t("Mit érdemes elrejteni?")}>
+                <p>
+                  {t(
+                    "A Remux a lemez tömörítés nélküli másolata: a legszebb kép, de egy film 50-80 GB is lehet. A CAM moziban, kamerával készült.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Az AV1 és az x265 kisebb fájlt ad, de régebbi tévék nem tudják lejátszani. Ha akadozik vagy fekete a kép, próbáld meg elrejteni őket.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Ha hármat írsz a „Felbontásonként ennyi után a többi” mezőbe, minden felbontásból csak az első három találat marad.",
+                  )}
+                </p>
+              </Help>
+            }
+          >
+            <Check
+              label={t("HDR és Dolby Vision")}
+              hint={t("Ha a tévéd nem tudja, fakó képet kapnál.")}
+              checked={wanted.hide_hdr}
+              onChange={(hide_hdr) => set({ hide_hdr })}
+            />
+            <Excluded
+              title={t("Forrás")}
+              options={SOURCES}
+              value={wanted.hidden_sources}
+              onChange={(hidden_sources) => set({ hidden_sources })}
+            />
+            <Excluded
+              title={t("Kódolás")}
+              options={CODECS}
+              value={wanted.hidden_codecs}
+              onChange={(hidden_codecs) => set({ hidden_codecs })}
+            />
+            <div className="inputs">
+              <Field label={t("Ennél kevesebb seeder")}>
+                {(field) => (
+                  <input
+                    {...field}
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={wanted.min_seeders}
+                    onChange={(event) => set({ min_seeders: event.target.valueAsNumber || 0 })}
+                  />
+                )}
+              </Field>
+              <Field label={t("Felbontásonként ennyi után a többi")}>
+                {(field) => (
+                  <input
+                    {...field}
+                    type="number"
+                    min={1}
+                    max={100}
+                    placeholder={t("mindet mutatja")}
+                    value={wanted.max_per_resolution ?? ""}
+                    onChange={(event) => set({ max_per_resolution: event.target.valueAsNumber || null })}
+                  />
+                )}
+              </Field>
+              <Field label={t("Ennél nagyobb fájl (GiB)")}>
+                {(field) => (
+                  <input
+                    {...field}
+                    type="number"
+                    min={1}
+                    max={1000}
+                    placeholder={t("nincs korlát")}
+                    value={wanted.max_size_gb ?? ""}
+                    onChange={(event) => set({ max_size_gb: event.target.valueAsNumber || null })}
+                  />
+                )}
+              </Field>
+            </div>
+          </Card>
+        </div>
+        <div>
+          <CardEditor
+            card={wanted.card ?? null}
+            language={wanted.text_language}
+            favourites={wanted.languages}
+            onChange={(card) => set({ card })}
+          />
+          <Card
+            title={t("Feliratok")}
+            aside={
+              <Help about={t("Mikor segít a másik torrent?")}>
+                <p>
+                  {t(
+                    "Ha a nézett torrentben nincs külön magyar feliratfájl, a lejátszó feliratmenüjében megjelenik egy másik torrenté is.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Csak akkor tölti le, amikor kiválasztod. Mivel egy másik változathoz készült, elcsúszhat a képhez képest, és azt a torrentet is seedelni kell.",
+                  )}
+                </p>
+              </Help>
+            }
+          >
+            <Check
+              label={t("Magyar felirat másik torrentből, ha a nézettben nincs")}
+              hint={t("Csúszhat a képhez képest, és azt a torrentet is seedelni kell.")}
+              checked={wanted.borrow_subtitles}
+              onChange={(borrow_subtitles) => set({ borrow_subtitles })}
+            />
+          </Card>
+          <Card title={t("Keresés a lejátszóból")}>
+            <Check
+              label={t("A lejátszó keresője a trackereken is keressen")}
+              hint={t(
+                "Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá.",
+              )}
+              checked={wanted.player_search}
+              onChange={(player_search) => set({ player_search })}
+            />
+          </Card>
+          <Card title={t("Nyelv")}>
+            <Field
+              label={t("A lejátszó szövegeinek nyelve")}
+              hint={t("Ezen a nyelven írja ki a lejátszóban például azt, hogy egy torrent már letöltődött.")}
+            >
+              {(field) => (
+                <Select
+                  {...field}
+                  options={LANGUAGE_OPTIONS}
+                  value={wanted.text_language}
+                  onChange={(text_language) => set({ text_language })}
+                />
+              )}
+            </Field>
+          </Card>
+        </div>
+      </div>
       <div className="actions">
+        {isChanged && !save.error && <span className="unsaved">{t("Mentetlen módosítások")}</span>}
+        <Result
+          error={save.error}
+          done={!isChanged && save.isSuccess && t("Elmentve. A lista következő megnyitásától érvényes.")}
+        />
         <button type="submit" className="primary" disabled={save.isPending}>
           {t("Mentés")}
         </button>
-        <Result
-          error={save.error}
-          done={save.isSuccess && t("Elmentve. A lista következő megnyitásától érvényes.")}
-        />
       </div>
     </form>
-  );
-}
-
-function Choices(props: {
-  title: string;
-  options: string[];
-  value: string[];
-  onChange: (value: string[]) => void;
-}) {
-  return (
-    <fieldset className="row wrap">
-      <legend>{props.title}</legend>
-      {props.options.map((option) => (
-        <Check
-          key={option}
-          label={option}
-          checked={props.value.includes(option)}
-          onChange={(chosen) => {
-            const others = props.value.filter((other) => other !== option);
-            props.onChange(chosen ? [...others, option] : others);
-          }}
-        />
-      ))}
-    </fieldset>
   );
 }

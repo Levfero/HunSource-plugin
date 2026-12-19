@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { rich, t } from "../language";
+import { Help } from "../puli";
 import { Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Page, Result } from "../ui";
 
 type Tracker = Schemas["TrackerView"];
@@ -9,16 +10,22 @@ export function TrackersPage() {
   const trackers = api.useQuery("get", "/web/trackers");
   return (
     <Page
+      isWide
       title={t("Trackerek")}
       intro={t("Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak.")}
     >
       <Loaded query={trackers}>
-        {(list) =>
-          // The ones in use come first; otherwise the order stays alphabetical.
-          [...list.filter((tracker) => tracker.username), ...list.filter((tracker) => !tracker.username)].map(
-            (tracker) => <TrackerCard key={tracker.id} tracker={tracker} />,
-          )
-        }
+        {(list) => (
+          <div className="columns">
+            {/* The ones in use come first; otherwise the order stays alphabetical. */}
+            {[
+              ...list.filter((tracker) => tracker.username),
+              ...list.filter((tracker) => !tracker.username),
+            ].map((tracker) => (
+              <TrackerCard key={tracker.id} tracker={tracker} />
+            ))}
+          </div>
+        )}
       </Loaded>
     </Page>
   );
@@ -35,6 +42,22 @@ function TrackerCard({ tracker }: { tracker: Tracker }) {
           <span className={`dot ${state}`} aria-hidden="true" />
           {tracker.name}
         </>
+      }
+      aside={
+        tracker.username && (
+          <Help about={t("Mikor kell a teljes torrent?")}>
+            <p>
+              {t(
+                "Nézés közben a szerver csak azt tölti le, amit nézel. Egy évadból így csak az a rész jön le, amelyiket elindítottad.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Kapcsold be a teljes letöltést, ha a tracker szabályzata ezt kéri, vagy ha az arányodat szeretnéd javítani: aki mindent letöltött, az többet tud feltölteni.",
+              )}
+            </p>
+          </Help>
+        )
       }
     >
       <p className="hint">

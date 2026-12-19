@@ -22,7 +22,8 @@ export const ENGLISH = {
   "Új jelszó": "New password",
   "Legalább 8 karakter.": "At least 8 characters.",
   "Az új jelszó elmentve.": "The new password has been saved.",
-  "Üresen nincs korlát.": "Leave it empty for no limit.",
+  "nincs korlát": "no limit",
+  "Üresen nincs korlát.": "No limit if empty.",
   "A kiegészítő címe": "Address of the add-on",
   "API-kulcs": "API key",
   "az imént": "just now",
@@ -105,7 +106,7 @@ export const ENGLISH = {
   Kódolás: "Encoding",
   "Ennél kevesebb seeder": "Fewer seeders than this",
   "Felbontásonként ennyi után a többi": "The rest after this many of each resolution",
-  "Üresen mindet mutatja.": "Leave it empty to show all.",
+  "mindet mutatja": "shows all",
   "Ennél nagyobb fájl (GiB)": "Files larger than this (GiB)",
   Feliratok: "Subtitles",
   "Magyar felirat másik torrentből, ha a nézettben nincs":
@@ -162,11 +163,9 @@ export const ENGLISH = {
   // Playbacks
   "Ki mit néz most, és mit nézett az elmúlt fél évben.":
     "Who is watching what now, and what they watched in the last half year.",
-  Most: "Now",
   "Most senki nem néz semmit.": "Nobody is watching anything now.",
   "{user}, {when} kezdte": "{user}, started {when}",
   "Eddig ért a lejátszó": "Position of the player",
-  Korábban: "Earlier",
   "Még nincs mit mutatni.": "There is nothing to show yet.",
 
   // Trackers
@@ -303,8 +302,6 @@ export const ENGLISH = {
   "Amíg kézzel nem törlöm": "Until I delete it myself",
   "Fölötte a legrégebben nézettek hamarabb törlődnek, ha már nem kell seedelni őket.":
     "Above it, the ones watched the longest ago are deleted sooner, if they do not have to be seeded any more.",
-  "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.":
-    "The server never deletes what still has to be seeded according to the tracker. A new download may show up late on the tracker's list, so what has not been there yet is kept for three days. You can keep single torrents on the Torrents page.",
   "Legfeljebb ennyi helyet foglaljon (GiB)": "Most space it may use (GiB)",
   "A napi törlés ideje": "Time of the daily cleanup",
   "Magától csak ekkor töröl. Ha éppen nem fut a szerver, a következő indulása után pótolja.":
@@ -366,4 +363,85 @@ export const ENGLISH = {
     "What has happened since the start, the latest first, in Hungarian. It contains no passwords or keys.",
   "Csak a hibák és figyelmeztetések": "Only errors and warnings",
   "Nincs ilyen bejegyzés.": "There are no such entries.",
+  Alap: "Basics",
+  Média: "Media",
+  Rendszer: "System",
+  "Segítség: {about}": "Help: {about}",
+  "Mentetlen módosítások": "Unsaved changes",
+  "Most megy": "Playing now",
+  Legutóbb: "Recently",
+  "Indíts el valamit a lejátszóban, és itt követheted, hol tart.":
+    "Start something in the player, and you can follow here where it is.",
+  "Hogyan áll össze a sorrend?": "How is the order decided?",
+  "A lista elején mindig az van, amit már letöltöttél, utána az, amit legutóbb néztél. A többit ezek a szempontok rendezik, fentről lefelé.":
+    "What you have already downloaded always comes first, then what you watched last. The rest is ordered by these, from top to bottom.",
+  "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva.":
+    "For example, if the language of the sound comes first, a Hungarian 720p is ahead of an English 4K. If you put the resolution first, it is the other way round.",
+  "Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.":
+    "What has no seeders goes behind the rest, because it cannot be downloaded now.",
+  "Honnan tudja a szerver a nyelvet?": "How does the server know the language?",
+  "Az nCore-nál a torrent adatlapjáról, máshol a nevéből és a kategóriájából. A név néha hiányos, ezért a nyelv is lehet téves.":
+    "On nCore from the details page of the torrent, elsewhere from its name and category. Names are sometimes incomplete, so the language can be wrong too.",
+  "Ez a beállítás semmit nem rejt el, csak a sorrendet változtatja.":
+    "This setting does not hide anything, it only changes the order.",
+  "Mit érdemes elrejteni?": "What is worth hiding?",
+  "A Remux a lemez tömörítés nélküli másolata: a legszebb kép, de egy film 50-80 GB is lehet. A CAM moziban, kamerával készült.":
+    "A Remux is a copy of the disc without any compression: the best picture, but a film can be 50-80 GB. A CAM was made with a camera in a cinema.",
+  "Az AV1 és az x265 kisebb fájlt ad, de régebbi tévék nem tudják lejátszani. Ha akadozik vagy fekete a kép, próbáld meg elrejteni őket.":
+    "AV1 and x265 make smaller files, but older TVs cannot play them. If the picture stutters or stays black, try hiding these.",
+  "Ha hármat írsz a „Felbontásonként ennyi után a többi” mezőbe, minden felbontásból csak az első három találat marad.":
+    "If you write three in “The rest after this many of each resolution”, only the first three results of each resolution stay.",
+  "Mikor segít a másik torrent?": "When does another torrent help?",
+  "Ha a nézett torrentben nincs külön magyar feliratfájl, a lejátszó feliratmenüjében megjelenik egy másik torrenté is.":
+    "If the torrent you watch has no separate Hungarian subtitle file, that of another torrent appears in the subtitle menu of the player.",
+  "Csak akkor tölti le, amikor kiválasztod. Mivel egy másik változathoz készült, elcsúszhat a képhez képest, és azt a torrentet is seedelni kell.":
+    "It is only downloaded when you choose it. It was made for another version, so it may be out of sync, and that torrent has to be seeded too.",
+  "Hogyan működik a sablon?": "How does the template work?",
+  "A kapcsos zárójelek helyére a találat adatai kerülnek, minden más úgy marad, ahogy leírtad. Például:":
+    "The data of the result replaces what is in braces, everything else stays as you write it. For example:",
+  "A felbontás, például 2160p.": "The resolution, e.g. 2160p.",
+  "Ez a rész a pöttyel együtt eltűnik, ha nem ismert a kódolás.":
+    "This part disappears together with the dot if the codec is not known.",
+  "Egy villám, de csak akkor, ha már letöltődött.":
+    "A lightning bolt, but only if it has already been downloaded.",
+  "A „Beszúrható adatok” között mindet megtalálod. Elrontani nem tudod: hibás sablont nem lehet elmenteni, és az alapra bármikor visszatérhetsz.":
+    "You find all of them under “Fields to insert”. You cannot break it: a wrong template cannot be saved, and you can go back to the standard one at any time.",
+  "Mikor töröl a szerver?": "When does the server delete?",
+  "Naponta egyszer, a beállított órában megkérdezi a trackereket, hogy mit kell még seedelni. Amit kell, azt semmiképp nem törli, és ha egy tracker nem válaszol, onnan semmit nem töröl.":
+    "Once a day, at the chosen hour, it asks the trackers what still has to be seeded. That is never deleted, and if a tracker does not answer, nothing from there is.",
+  "Egy friss letöltés késve is felkerülhet a tracker listájára. Ezért amit ott még nem látott, azt három napig akkor is megtartja, ha minden más szerint mehetne.":
+    "A new download may show up late on the list of the tracker. So what has not been there yet is kept for three days, even if it could go otherwise.",
+  "Ha egy torrentet végleg meg akarsz tartani, jelöld be nála a Torrentek oldalon, hogy „Megtartom”.":
+    "To keep a torrent for good, tick “Keep it” on the Torrents page.",
+  "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli.":
+    "The server never deletes what still has to be seeded according to the tracker.",
+  "Mekkora korlátot adj meg?": "What limit should you set?",
+  "Ha feltöltés közben lassú a többi eszközöd internete, a feltöltésnek add meg a csomagod feltöltési sebességének nagyjából 80 százalékát.":
+    "If the internet is slow on your other devices while uploading, set the upload to about 80 percent of the upload speed you pay for.",
+  "A szolgáltatók Mbit/s-ban adják meg a sebességet, itt is ez kell. 8 Mbit/s nagyjából 1 MB másodpercenként.":
+    "Providers give the speed in Mbit/s, and so do you here. 8 Mbit/s is about 1 MB per second.",
+  "Ha a routered sok kapcsolattól lefagy vagy belassul, vidd lejjebb a kapcsolatok számát, például 100-ra.":
+    "If many connections freeze or slow down your router, lower the number of connections, for example to 100.",
+  "Melyiket válaszd?": "Which one should you choose?",
+  "Ha csak otthon nézel filmet, a „Bekapcsolás az otthoni hálózaton” elég: egy kattintás, és nem kell hozzá semmit regisztrálni.":
+    "If you only watch at home, “Turn on for the home network” is enough: one click, and nothing to register.",
+  "Ha az otthonodon kívülről is el akarod érni a szervert, kérj ingyen saját nevet. A tanúsítványt a szerver intézi hozzá, de a routeredben a portot neked kell megnyitnod.":
+    "If you want to reach the server from outside too, get a free name of your own. The server takes care of its certificate, but you have to open the port in your router.",
+  "Saját tanúsítványt akkor adj meg, ha már van egy a saját nevedhez.":
+    "Only use your own certificate if you already have one for your own name.",
+  "Mit csinál a VPN?": "What does the VPN do?",
+  "A torrentek forgalmát egy másik szerveren vezeti át, így a többi letöltő annak a címét látja, nem a tiédet.":
+    "It leads the traffic of the torrents through another server, so the other downloaders see the address of that, not yours.",
+  "Mások ilyenkor nem tudnak hozzád kapcsolódni, ezért lassabb lehet a feltöltés. Egyes trackerek szabályzata korlátozza a VPN-t, ezért előbb nézd meg.":
+    "Others cannot connect to you in the meantime, so uploading may be slower. The rules of some trackers restrict VPNs, so look at them first.",
+  "Melyik címet add meg?": "Which address should you enter?",
+  "A lejátszó azon a címen éri el a szervert, amelyiken most megnyitottad ezt az oldalt. Nyisd meg tehát úgy, ahogy a lejátszód is el fogja érni.":
+    "The player reaches the server at the address where you have opened this page. So open it the way your player will reach it.",
+  "A localhost csak ezen a gépen működik, a 192.168-cal kezdődő az otthoni hálózaton. Ha a lejátszód ragaszkodik a https-hez, azt a Szerver oldalon kapcsolhatod be.":
+    "localhost only works on this computer, one that starts with 192.168 on the home network. If your player insists on https, you can turn it on on the Server page.",
+  "Mikor kell a teljes torrent?": "When do you need the whole torrent?",
+  "Nézés közben a szerver csak azt tölti le, amit nézel. Egy évadból így csak az a rész jön le, amelyiket elindítottad.":
+    "While you watch, the server only downloads what you are watching. Of a season, only the episode you have started.",
+  "Kapcsold be a teljes letöltést, ha a tracker szabályzata ezt kéri, vagy ha az arányodat szeretnéd javítani: aki mindent letöltött, az többet tud feltölteni.":
+    "Turn on downloading everything if the rules of the tracker ask for it, or to improve your ratio: whoever has everything can upload more.",
 };

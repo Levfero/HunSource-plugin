@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
 import { t } from "../language";
+import { Puli } from "../puli";
 import { Card, Field, LanguageChoice, Result } from "../ui";
 
 export function LoginPage({ isSetup }: { isSetup: boolean }) {
@@ -17,7 +18,8 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
 
   return (
     <main className="login">
-      <img src="/logo.svg" alt="HunSource" />
+      <Puli mood="welcome" />
+      <img src="/logo.svg" alt="HunSource" className="logo" />
       <Card title={isSetup ? t("Üdv a HunSource-ban!") : t("Bejelentkezés")}>
         {isSetup && (
           <p>
@@ -57,7 +59,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
           </button>
         </form>
       </Card>
-      <div className="row end">
+      <div className="row">
         <LanguageChoice />
       </div>
     </main>

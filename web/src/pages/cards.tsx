@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "../api";
 import { rich, t } from "../language";
+import { Help } from "../puli";
 import { Card, Field, Result, Select } from "../ui";
 
 type Template = Schemas["Card"];
@@ -33,26 +34,51 @@ export function CardEditor(props: {
   }
 
   return (
-    <Card title={t("A találatok kinézete")}>
+    <Card
+      title={t("A találatok kinézete")}
+      aside={
+        <>
+          {card && (
+            <Select
+              aria-label={t("Kinézet")}
+              className="small"
+              options={[
+                ...presets.map(({ id, label }) => ({ value: id, label })),
+                { value: CUSTOM, label: t("Egyéni") },
+              ]}
+              value={chosen}
+              onChange={choose}
+            />
+          )}
+          <Help about={t("Hogyan működik a sablon?")}>
+            <p>
+              {t(
+                "A kapcsos zárójelek helyére a találat adatai kerülnek, minden más úgy marad, ahogy leírtad. Például:",
+              )}
+            </p>
+            <dl className="examples">
+              <dt>{"{stream.resolution}"}</dt>
+              <dd>{t("A felbontás, például 2160p.")}</dd>
+              <dt>{"{? · {stream.encode}?}"}</dt>
+              <dd>{t("Ez a rész a pöttyel együtt eltűnik, ha nem ismert a kódolás.")}</dd>
+              <dt>{'{service.cached["⚡"||""]}'}</dt>
+              <dd>{t("Egy villám, de csak akkor, ha már letöltődött.")}</dd>
+            </dl>
+            <p>
+              {t(
+                "A „Beszúrható adatok” között mindet megtalálod. Elrontani nem tudod: hibás sablont nem lehet elmenteni, és az alapra bármikor visszatérhetsz.",
+              )}
+            </p>
+          </Help>
+        </>
+      }
+    >
       <p className="hint">
         {t("Így néz ki egy-egy találat a lejátszóban. Az előnézet kitalált filmekkel készül.")}
       </p>
       <Result error={choices.error} />
       {card && (
         <>
-          <Field label={t("Kinézet")}>
-            {(field) => (
-              <Select
-                {...field}
-                options={[
-                  ...presets.map(({ id, label }) => ({ value: id, label })),
-                  { value: CUSTOM, label: t("Egyéni") },
-                ]}
-                value={chosen}
-                onChange={choose}
-              />
-            )}
-          </Field>
           <Preview card={card} language={props.language} favourites={props.favourites} />
           <details open={isOpen} onToggle={(event) => setOpen(event.currentTarget.open)}>
             <summary>{t("Sablon szerkesztése")}</summary>

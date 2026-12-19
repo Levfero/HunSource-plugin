@@ -48,7 +48,8 @@ A change is done when `python scripts/check.py` passes.
 | Prowlarr, Sonarr, Radarr | `adapters/torznab.py`, `Discovery.releases` |
 | Who is watching what | `playback/_history.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
-| New page | `web/src/pages/<name>.tsx`, and a line in `PAGES` in `web/src/app.tsx` |
+| New page | `web/src/pages/<name>.tsx`, and a line in `GROUPS` in `web/src/app.tsx`, with an icon from `icons.tsx` |
+| Longer explanation of a setting | a `Help` (`web/src/puli.tsx`) as the `aside` of its `Card` |
 | API of the pages | `adapters/web`; a new address also has to be listed in `test_web.py`, with who may use it |
 | What a user can set about the stream list | `areas/preferences`, and `web/src/pages/preferences.tsx` |
 | New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |

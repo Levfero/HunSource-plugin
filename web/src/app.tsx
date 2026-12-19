@@ -1,5 +1,6 @@
 import { type ComponentType, useEffect } from "react";
 import { api, type Schemas } from "./api";
+import { Icon, type IconName } from "./icons";
 import { t } from "./language";
 import { AccountPage } from "./pages/account";
 import { DevicePage } from "./pages/device";
@@ -19,19 +20,42 @@ import { LanguageChoice, Loaded } from "./ui";
 export type User = Schemas["UserView"];
 export type PageProps = { user: User };
 
+type PageEntry = {
+  path: string;
+  title: string;
+  icon: IconName;
+  view: ComponentType<PageProps>;
+  admin?: boolean;
+};
+
 /** A new page only needs a new line here. */
-const PAGES: { path: string; title: string; admin?: boolean; view: ComponentType<PageProps> }[] = [
-  { path: "/", title: t("Lejátszó"), view: PlayerPage },
-  { path: "/lista", title: t("Streamlista"), view: PreferencesPage },
-  { path: "/eszkoz", title: t("Eszköz párosítása"), view: DevicePage },
-  { path: "/fiok", title: t("Fiókom"), view: AccountPage },
-  { path: "/lejatszasok", title: t("Lejátszások"), admin: true, view: PlaybacksPage },
-  { path: "/trackerek", title: t("Trackerek"), admin: true, view: TrackersPage },
-  { path: "/torrentek", title: t("Torrentek"), admin: true, view: TorrentsPage },
-  { path: "/felhasznalok", title: t("Felhasználók"), admin: true, view: UsersPage },
-  { path: "/vpn", title: "VPN", admin: true, view: VpnPage },
-  { path: "/szerver", title: t("Szerver"), admin: true, view: ServerPage },
-  { path: "/naplo", title: t("Napló"), admin: true, view: LogPage },
+const GROUPS: { title: string; pages: PageEntry[] }[] = [
+  {
+    title: t("Alap"),
+    pages: [
+      { path: "/", title: t("Lejátszó"), icon: "play", view: PlayerPage },
+      { path: "/lista", title: t("Streamlista"), icon: "list", view: PreferencesPage },
+      { path: "/eszkoz", title: t("Eszköz párosítása"), icon: "devices", view: DevicePage },
+      { path: "/fiok", title: t("Fiókom"), icon: "user", view: AccountPage },
+    ],
+  },
+  {
+    title: t("Média"),
+    pages: [
+      { path: "/lejatszasok", title: t("Lejátszások"), icon: "history", admin: true, view: PlaybacksPage },
+      { path: "/trackerek", title: t("Trackerek"), icon: "search", admin: true, view: TrackersPage },
+      { path: "/torrentek", title: t("Torrentek"), icon: "download", admin: true, view: TorrentsPage },
+    ],
+  },
+  {
+    title: t("Rendszer"),
+    pages: [
+      { path: "/felhasznalok", title: t("Felhasználók"), icon: "users", admin: true, view: UsersPage },
+      { path: "/vpn", title: "VPN", icon: "shield", admin: true, view: VpnPage },
+      { path: "/szerver", title: t("Szerver"), icon: "server", admin: true, view: ServerPage },
+      { path: "/naplo", title: t("Napló"), icon: "log", admin: true, view: LogPage },
+    ],
+  },
 ];
 
 export function App() {
@@ -55,7 +79,11 @@ function Layout({ user, version }: { user: User; version: string }) {
     // A fresh start, so that nothing of this user stays in the memory of the page.
     onSuccess: () => window.location.replace("/"),
   });
-  const pages = PAGES.filter((page) => user.is_admin || !page.admin);
+  const groups = GROUPS.map(({ title, pages }) => ({
+    title,
+    pages: pages.filter((page) => user.is_admin || !page.admin),
+  })).filter(({ pages }) => pages.length > 0);
+  const pages = groups.flatMap((group) => group.pages);
   const current = pages.find((page) => page.path === path) ?? pages[0];
   if (!current) {
     return null;
@@ -68,14 +96,24 @@ function Layout({ user, version }: { user: User; version: string }) {
           <img src="/wordmark.svg" alt="HunSource" height="22" />
         </a>
         <nav aria-label={t("Oldalak")}>
-          {pages.map((page) => (
-            <a key={page.path} href={`#${page.path}`} aria-current={page === current ? "page" : undefined}>
-              {page.title}
-            </a>
+          {groups.map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              {groups.length > 1 && <h2>{group.title}</h2>}
+              {group.pages.map((page) => (
+                <a
+                  key={page.path}
+                  href={`#${page.path}`}
+                  aria-current={page === current ? "page" : undefined}
+                >
+                  <Icon name={page.icon} />
+                  {page.title}
+                </a>
+              ))}
+            </section>
           ))}
         </nav>
         <div className="who">
-          <span>{user.name}</span>
+          <strong>{user.name}</strong>
           <button
             type="button"
             className="small"

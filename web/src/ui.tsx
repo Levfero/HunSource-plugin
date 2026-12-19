@@ -1,11 +1,13 @@
 // The small pieces that the pages are made of.
 
 import { type ReactNode, useId, useRef, useState } from "react";
+import { Icon } from "./icons";
 import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
-export function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+export function Page(props: { title: string; intro?: ReactNode; isWide?: boolean; children: ReactNode }) {
+  const { title, intro, isWide, children } = props;
   return (
-    <main>
+    <main className={isWide ? "wide" : undefined}>
       <h1>{title}</h1>
       {intro && <p className="intro">{intro}</p>}
       {children}
@@ -13,10 +15,24 @@ export function Page({ title, intro, children }: { title: string; intro?: ReactN
   );
 }
 
-export function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
+/** `aside` stands at the end of the line of the title, e.g. a `Help`. */
+export function Card({
+  title,
+  aside,
+  children,
+}: {
+  title?: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="card">
-      {title && <h2>{title}</h2>}
+      {(title || aside) && (
+        <div className="head">
+          {title && <h2>{title}</h2>}
+          {aside}
+        </div>
+      )}
       {children}
     </section>
   );
@@ -242,12 +258,13 @@ export function OrderedChoice<T extends string | number>(props: {
   fixed?: boolean; // only the order can be changed
 }) {
   const { options, value, onChange } = props;
+  const [dragged, setDragged] = useState<T>();
   const label = (item: T) => options.find((option) => option.value === item)?.label ?? String(item);
   const rest = options.filter((option) => !value.includes(option.value));
 
-  function swapWithPrevious(index: number) {
-    const next = [...value];
-    next.splice(index - 1, 2, ...value.slice(index - 1, index + 1).reverse());
+  function move(item: T, to: number) {
+    const next = value.filter((other) => other !== item);
+    next.splice(to, 0, item);
     onChange(next);
   }
 
@@ -255,53 +272,93 @@ export function OrderedChoice<T extends string | number>(props: {
     <div className="ordered">
       <ol>
         {value.map((item, index) => (
-          <li key={item}>
+          // The buttons do the same for those who use a keyboard or a touchscreen.
+          <li
+            key={item}
+            draggable
+            className={item === dragged ? "dragged" : undefined}
+            onDragStart={() => setDragged(item)}
+            onDragEnter={() => dragged !== undefined && dragged !== item && move(dragged, index)}
+            onDragOver={(event) => event.preventDefault()}
+            onDragEnd={() => setDragged(undefined)}
+          >
+            <Icon name="grip" size={16} />
             <span>{label(item)}</span>
             <button
               type="button"
               className="small"
               disabled={index === 0}
               aria-label={t("{item} előrébb", { item: label(item) })}
-              onClick={() => swapWithPrevious(index)}
+              onClick={() => move(item, index - 1)}
             >
-              ↑
+              <Icon name="up" size={15} />
             </button>
             <button
               type="button"
               className="small"
               disabled={index === value.length - 1}
               aria-label={t("{item} hátrébb", { item: label(item) })}
-              onClick={() => swapWithPrevious(index + 1)}
+              onClick={() => move(item, index + 1)}
             >
-              ↓
+              <Icon name="down" size={15} />
             </button>
             {!props.fixed && (
               <button
                 type="button"
-                className="small"
+                className="small danger"
                 aria-label={t("{item} elvétele", { item: label(item) })}
                 onClick={() => onChange(value.filter((other) => other !== item))}
               >
-                ✕
+                <Icon name="close" size={15} />
               </button>
             )}
           </li>
         ))}
       </ol>
       {!props.fixed && rest.length > 0 && (
-        <div className="row wrap">
+        <div className="chips">
           {rest.map((option) => (
             <button
               key={option.value}
               type="button"
-              className="small"
+              className="chip add"
+              aria-label={`+ ${option.label}`}
               onClick={() => onChange([...value, option.value])}
             >
-              + {option.label}
+              <Icon name="plus" size={14} />
+              {option.label}
             </button>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** Options that are taken out one by one, e.g. what the list should not show. */
+export function Excluded(props: {
+  title: string;
+  options: string[];
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <fieldset className="chips">
+      <legend>{props.title}</legend>
+      {props.options.map((option) => (
+        <label key={option} className="chip exclude">
+          <input
+            type="checkbox"
+            className="unseen"
+            checked={props.value.includes(option)}
+            onChange={(event) => {
+              const others = props.value.filter((other) => other !== option);
+              props.onChange(event.target.checked ? [...others, option] : others);
+            }}
+          />
+          {option}
+        </label>
+      ))}
+    </fieldset>
   );
 }

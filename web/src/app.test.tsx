@@ -156,18 +156,25 @@ test("the login page comes back when the session is over", async () => {
 });
 
 test("preferences are saved in the order they were put in", async () => {
-  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
-  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  let saved: unknown = PREFERENCES;
+  answers["GET /web/users/1/preferences"] = () => ({ body: saved });
+  answers["PUT /web/users/1/preferences"] = (body) => {
+    saved = body;
+    return { body };
+  };
   open("/lista");
   await screen.findByRole("heading", { name: "Sorrend" });
+  expect(screen.queryByText("Mentetlen módosítások")).toBeNull();
   click("Seederek száma előrébb");
   click("+ Japán");
   click("Japán előrébb");
   click("4K (2160p) elvétele");
   fireEvent.click(screen.getByLabelText("DVD"));
   fireEvent.change(screen.getByLabelText("A lejátszó szövegeinek nyelve"), { target: { value: "en" } });
+  expect(screen.getByText("Mentetlen módosítások")).toBeTruthy();
   click("Mentés");
   await screen.findByRole("status");
+  expect(screen.queryByText("Mentetlen módosítások")).toBeNull();
   expect(requests).toEqual([
     {
       what: "PUT /web/users/1/preferences",
@@ -278,7 +285,9 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
   });
   answers["PUT /web/settings/retention"] = () => ({});
   open("/szerver");
-  const card = within((await screen.findByRole("heading", { name: "Tárhely" })).parentElement as HTMLElement);
+  const card = within(
+    (await screen.findByRole("heading", { name: "Tárhely" })).closest("section") as HTMLElement,
+  );
   expect((card.getByLabelText("Napok száma") as HTMLInputElement).value).toBe("14");
   const hour = card.getByLabelText("A napi törlés ideje") as HTMLSelectElement;
   expect(hour.selectedOptions[0]?.textContent).toBe("04:00");
@@ -503,4 +512,73 @@ test("a card can be chosen, written, loaded from a file and saved", async () => 
   expect(look.value).toBe("default");
   click("Mentés");
   await waitFor(() => expect(saved()).toEqual({ ...PREFERENCES, card: null }));
+});
+
+test("the order can be changed by dragging", async () => {
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  open("/lista");
+  const title = await screen.findByRole("heading", { name: "Sorrend" });
+  const order = within(title.closest("section") as HTMLElement);
+  const row = (name: string) => order.getByText(name).closest("li") as HTMLElement;
+  fireEvent.dragStart(row("Seederek száma"));
+  fireEvent.dragEnter(row("Felbontás"));
+  fireEvent.dragEnter(row("A hang nyelve"));
+  fireEvent.dragEnd(row("Seederek száma"));
+  fireEvent.dragEnter(row("Felbontás")); // nothing is held any more
+  click("Mentés");
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]?.body).toMatchObject({ order: ["seeders", "language", "resolution"] });
+});
+
+test("the puli explains a setting until the visitor moves on", async () => {
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  open("/lista");
+  const ask = await screen.findByRole("button", { name: "Segítség: Hogyan áll össze a sorrend?" });
+  const explained = () => screen.queryByText(/fentről lefelé/);
+  expect(explained()).toBeNull();
+  fireEvent.click(ask);
+  expect(explained()).toBeTruthy();
+  fireEvent.pointerDown(explained() as HTMLElement); // e.g. to select some of the text
+  expect(ask.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(explained()).toBeNull();
+  fireEvent.click(ask);
+  fireEvent.pointerDown(document.body);
+  expect(explained()).toBeNull();
+  expect(requests).toEqual([]); // it stands in a form, but must not send it
+});
+
+test("the puli sleeps while nobody is watching anything", async () => {
+  const film = { user: "anna", torrent: "t", file: "film.mkv" };
+  let playing: object[] = [];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/playbacks"] = () => ({
+    body: { playing, watched: [{ ...film, file: "regi.mkv", watched_at: "2026-01-01T10:00:00Z" }] },
+  });
+  const picture = () => document.querySelector(".lounge img")?.className;
+  open("/lejatszasok");
+  expect(await screen.findByText("Most senki nem néz semmit.")).toBeTruthy();
+  expect(picture()).toBe("puli idle");
+  expect(screen.getByText("regi.mkv")).toBeTruthy();
+  playing = [{ ...film, started_at: "2026-01-01T10:00:00Z", progress: 0.5 }];
+  await queryClient.invalidateQueries();
+  expect(await screen.findByText("film.mkv")).toBeTruthy();
+  expect(picture()).toBe("puli watching");
+  expect(screen.queryByText("Most senki nem néz semmit.")).toBeNull();
+});
+
+test("only the groups with a page for the user are in the menu", async () => {
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  open("/lista");
+  await screen.findByRole("heading", { name: "Sorrend" });
+  const menu = within(screen.getByRole("navigation"));
+  expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Lejátszó",
+    "Streamlista",
+    "Eszköz párosítása",
+    "Fiókom",
+  ]);
+  expect(menu.queryByRole("heading")).toBeNull(); // a single group needs no title
+  expect(menu.getByRole("link", { name: "Streamlista" }).getAttribute("aria-current")).toBe("page");
 });
