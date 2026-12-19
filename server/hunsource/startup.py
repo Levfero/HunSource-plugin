@@ -14,6 +14,7 @@ from hunsource.adapters.https import HttpsServer
 from hunsource.adapters.media import media_router
 from hunsource.adapters.pages import add_pages
 from hunsource.adapters.stremio import stremio_router
+from hunsource.adapters.torznab import torznab_router
 from hunsource.adapters.web import web_router
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
@@ -122,6 +123,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
         )
     )
     app.include_router(catalog_router(services.accounts, services.preferences, services.discovery, addresses))
+    app.include_router(torznab_router(services.accounts, services.discovery, addresses))
     app.include_router(media_router(services.accounts, services.playback, services.subtitles))
     app.include_router(
         web_router(

@@ -41,6 +41,7 @@ A change is done when `python scripts/check.py` passes.
 | Moving in from StremHU Source | `adapters/stremhu.py` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | Search by name from the player | `adapters/catalog.py`, `Discovery.search`, `list_episodes` in `discovery/_picking.py` |
+| Prowlarr, Sonarr, Radarr | `adapters/torznab.py`, `Discovery.releases` |
 | Who is watching what | `playback/_history.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `PAGES` in `web/src/app.tsx` |
