@@ -107,6 +107,12 @@ function open(path = "/") {
   );
 }
 
+async function openTorrent(name = TORRENT.name) {
+  const row = (await screen.findByText(name)).closest("details") as HTMLDetailsElement;
+  row.open = true;
+  fireEvent(row, new Event("toggle")); // jsdom does not send it
+}
+
 function click(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
@@ -209,7 +215,8 @@ test("a torrent that has to be seeded is only deleted after a second question", 
     return {};
   };
   open("/torrentek");
-  expect((await screen.findByText("1 GiB / 2 GiB (50%)")).textContent).toBeTruthy();
+  await openTorrent();
+  expect(screen.getByText("1 GiB / 2 GiB (50%)")).toBeTruthy();
   click("Törlés");
   expect(requests).toEqual([]);
   fireEvent.click(screen.getAllByRole("button", { name: "Törlés" }).at(-1) as HTMLElement);
@@ -243,7 +250,8 @@ test.each([
   });
   open("/torrentek");
   expect(await screen.findByText(expected)).toBeTruthy();
-  expect(screen.getByRole("link", { name: TORRENT.name }).getAttribute("href")).toBe(TORRENT.page);
+  await openTorrent();
+  expect(screen.getByRole("link", { name: "Megnyitás a trackeren" }).getAttribute("href")).toBe(TORRENT.page);
 });
 
 test("the details of a torrent are only asked for when they are opened", async () => {
@@ -275,10 +283,9 @@ test("the details of a torrent are only asked for when they are opened", async (
     };
   };
   open("/torrentek");
-  const details = (await screen.findByText("Részletek")).parentElement as HTMLDetailsElement;
+  await screen.findByText(TORRENT.name);
   expect(asked).toBe(0);
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
+  await openTorrent();
   expect(await screen.findByText("film.mkv")).toBeTruthy();
   for (const text of ["0,5", "1 nap 3 óra", "3 (összesen 14)", "10 perc", "Fájlok (2)"]) {
     expect(screen.getByText(text)).toBeTruthy();
@@ -651,6 +658,7 @@ test("a single torrent can be downloaded as a whole", async () => {
   answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
   answers["PUT /web/torrents/abc/whole"] = () => ({});
   open("/torrentek");
+  await openTorrent();
   fireEvent.click(await screen.findByLabelText(/^Teljes letöltés/));
   await waitFor(() =>
     expect(requests).toEqual([{ what: "PUT /web/torrents/abc/whole", body: { is_on: true } }]),
@@ -760,6 +768,48 @@ test("the age limit of a user is saved at once", async () => {
   expect(limit.value).toBe("");
   fireEvent.change(limit, { target: { value: "12" } });
   await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ name: "bela", max_age: 12 }));
+});
+
+test("hundreds of torrents can be looked through", async () => {
+  const torrents = Array.from({ length: 120 }, (_, number) => ({
+    ...TORRENT,
+    info_hash: String(number),
+    name: `Film.${String(number).padStart(3, "0")}.1080p`,
+    tracker: number % 2 ? "nCore" : "Majomparádé",
+    size: (number + 1) * 1024 ** 2,
+    is_kept: number === 7,
+    upload_rate: number === 5 ? 2048 : 0,
+  }));
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 1 } });
+  open("/torrentek");
+  const names = () => screen.queryAllByText(/^Film\.\d/).map((row) => row.textContent);
+  await screen.findByText("Film.000.1080p");
+  expect(names()).toHaveLength(50);
+  click("Továbbiak (70)");
+  click("Továbbiak (20)");
+  expect(names()).toHaveLength(120);
+  expect(screen.queryByRole("button", { name: /Továbbiak/ })).toBeNull();
+
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  choose("Sorrend", "size");
+  expect(names()[0]).toBe("Film.119.1080p");
+  choose("Keresés", "film 11 ncore");
+  expect(names()).toEqual([
+    "Film.119.1080p",
+    "Film.117.1080p",
+    "Film.115.1080p",
+    "Film.113.1080p",
+    "Film.111.1080p",
+    "Film.011.1080p",
+  ]);
+  expect(screen.getByText("6 találat")).toBeTruthy();
+  choose("Keresés", "");
+  choose("Melyek látszanak", "active");
+  expect(names()).toEqual(["Film.005.1080p"]);
+  choose("Melyek látszanak", "kept");
+  expect(names()).toEqual(["Film.007.1080p"]);
 });
 
 test("the log can be searched, and tells the place of an unexpected error", async () => {

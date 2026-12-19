@@ -2,14 +2,35 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api, type Schemas } from "../api";
 import { ago, duration, percent, size, until } from "../format";
 import { locale, t } from "../language";
-import { Card, Check, ConfirmButton, Elsewhere, Fact, Loaded, Page, Result } from "../ui";
+import { Card, Check, ConfirmButton, Elsewhere, Fact, Field, Loaded, Page, Result, Select } from "../ui";
 
 type Torrent = Schemas["TorrentView"];
+
+const PART = 50; // how many are shown at once
+
+type Shown = "all" | "active" | "owed" | "due" | "kept";
+const SHOWN: { value: Shown; label: string; holds: (torrent: Torrent) => boolean }[] = [
+  { value: "all", label: t("Mindegyik"), holds: () => true },
+  { value: "active", label: t("Éppen forgalmaz"), holds: isActive },
+  { value: "owed", label: t("Még seedelni kell"), holds: ({ is_owed }) => is_owed === true },
+  { value: "due", label: t("Magától törlődik"), holds: ({ is_kept, due_at }) => !is_kept && due_at !== null },
+  { value: "kept", label: t("Megtartom"), holds: ({ is_kept }) => is_kept },
+];
+
+type Order = "watched" | "name" | "size" | "uploaded" | "due";
+const ORDERS: { value: Order; label: string; compare: (one: Torrent, other: Torrent) => number }[] = [
+  { value: "watched", label: t("Utoljára nézett"), compare: () => 0 }, // the server sends them like this
+  { value: "name", label: t("Név"), compare: (one, other) => one.name.localeCompare(other.name, locale) },
+  { value: "size", label: t("Méret"), compare: (one, other) => other.size - one.size },
+  { value: "uploaded", label: t("Feltöltött"), compare: (one, other) => other.uploaded - one.uploaded },
+  { value: "due", label: t("Törlés ideje"), compare: (one, other) => dueTime(one) - dueTime(other) },
+];
 
 export function TorrentsPage() {
   const storage = api.useQuery("get", "/web/torrents", {}, { refetchInterval: 3000 });
   return (
     <Page
+      isWide
       title={t("Torrentek")}
       intro={t(
         "Amit megnéztetek, az itt marad és seedel. A szerver magától csak azt törli, amit a tracker szerint már nem kell seedelni.",
@@ -19,15 +40,17 @@ export function TorrentsPage() {
         {({ torrents, free_space }) => (
           <>
             <dl className="numbers">
+              <Fact label={t("Torrentek száma")} value={torrents.length} />
               <Fact label={t("A lemezen")} value={size(sum(torrents, "size"))} />
               <Fact label={t("Szabad hely")} value={size(free_space)} />
-              <Fact label={t("Letöltés")} value={`${size(sum(torrents, "download_rate"))}/s`} />
-              <Fact label={t("Feltöltés")} value={`${size(sum(torrents, "upload_rate"))}/s`} />
+              <Fact label={t("Letöltés")} value={speed(sum(torrents, "download_rate"))} />
+              <Fact label={t("Feltöltés")} value={speed(sum(torrents, "upload_rate"))} />
             </dl>
-            {torrents.length === 0 && <p className="hint">{t("Még nincs letöltött torrent.")}</p>}
-            {torrents.map((torrent) => (
-              <TorrentCard key={torrent.info_hash} torrent={torrent} />
-            ))}
+            {torrents.length === 0 ? (
+              <p className="hint">{t("Még nincs letöltött torrent.")}</p>
+            ) : (
+              <TorrentList torrents={torrents} />
+            )}
           </>
         )}
       </Loaded>
@@ -35,59 +58,137 @@ export function TorrentsPage() {
   );
 }
 
+function TorrentList({ torrents }: { torrents: Torrent[] }) {
+  const [search, setSearch] = useState("");
+  const [shown, setShown] = useState<Shown>("all");
+  const [order, setOrder] = useState<Order>("watched");
+  const [count, setCount] = useState(PART);
+
+  const words = search.toLocaleLowerCase(locale).split(/[\s.]+/);
+  const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
+  const found = torrents
+    .filter((torrent) => {
+      const name = `${torrent.name} ${torrent.tracker}`.toLocaleLowerCase(locale);
+      return holds(torrent) && words.every((word) => name.includes(word));
+    })
+    .sort(ORDERS.find(({ value }) => value === order)?.compare);
+
+  return (
+    <Card>
+      <div className="inputs">
+        <Field label={t("Keresés")}>
+          {(field) => (
+            <input
+              {...field}
+              type="search"
+              placeholder={t("név vagy tracker")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("Melyek látszanak")}>
+          {(field) => <Select {...field} options={SHOWN} value={shown} onChange={setShown} />}
+        </Field>
+        <Field label={t("Sorrend")}>
+          {(field) => <Select {...field} options={ORDERS} value={order} onChange={setOrder} />}
+        </Field>
+      </div>
+      {found.length < torrents.length && (
+        <p className="hint" role="status">
+          {t("{count} találat", { count: found.length })}
+        </p>
+      )}
+      <ul className="torrents">
+        {found.slice(0, count).map((torrent) => (
+          <TorrentRow key={torrent.info_hash} torrent={torrent} />
+        ))}
+      </ul>
+      {found.length > count && (
+        <button type="button" onClick={() => setCount(count + PART)}>
+          {t("Továbbiak ({count})", { count: found.length - count })}
+        </button>
+      )}
+    </Card>
+  );
+}
+
+function isActive({ in_use, download_rate, upload_rate }: Torrent): boolean {
+  return in_use || download_rate + upload_rate > 0;
+}
+
+function dueTime({ is_kept, due_at }: Torrent): number {
+  return is_kept || !due_at ? Number.MAX_SAFE_INTEGER : Date.parse(due_at);
+}
+
+function speed(rate: number): string {
+  return `${size(rate)}/s`;
+}
+
 function sum(torrents: Torrent[], key: "size" | "download_rate" | "upload_rate"): number {
   return torrents.reduce((total, torrent) => total + torrent[key], 0);
 }
 
-function TorrentCard({ torrent }: { torrent: Torrent }) {
+function TorrentRow({ torrent }: { torrent: Torrent }) {
   const [isOpen, setOpen] = useState(false);
-  const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
-  const whole = api.useMutation("put", "/web/torrents/{info_hash}/whole");
   const isComplete = torrent.size >= torrent.full_size;
   return (
-    <Card title={torrent.page ? <Elsewhere href={torrent.page}>{torrent.name}</Elsewhere> : torrent.name}>
-      <p className="facts">
-        <span>
-          {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`} (
-          {percent(torrent.size, torrent.full_size)})
-        </span>
-        <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
-        <span>{t("{count} kapcsolat", { count: torrent.peers })}</span>
-        {torrent.tracker && <span>{torrent.tracker}</span>}
-        <span>
-          {torrent.in_use
-            ? t("most nézik")
-            : torrent.watched_at && t("nézve {when}", { when: ago(torrent.watched_at) })}
-        </span>
-      </p>
-      <p>
-        {seeding(torrent)} {deletion(torrent)}
-      </p>
+    <li>
+      <details
+        onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <strong>{torrent.name}</strong>
+          <span className="facts">
+            <span>
+              {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`} (
+              {percent(torrent.size, torrent.full_size)})
+            </span>
+            <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
+            {torrent.tracker && <span>{torrent.tracker}</span>}
+            <span>
+              {torrent.in_use
+                ? t("most nézik")
+                : torrent.watched_at && t("nézve {when}", { when: ago(torrent.watched_at) })}
+            </span>
+            {torrent.download_rate > 0 && <span className="moving">↓ {speed(torrent.download_rate)}</span>}
+            {torrent.upload_rate > 0 && <span className="moving">↑ {speed(torrent.upload_rate)}</span>}
+          </span>
+          <small className="hint">
+            {seeding(torrent)} {deletion(torrent)}
+          </small>
+        </summary>
+        {isOpen && <OpenTorrent torrent={torrent} />}
+      </details>
+    </li>
+  );
+}
+
+function OpenTorrent({ torrent }: { torrent: Torrent }) {
+  const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
+  const whole = api.useMutation("put", "/web/torrents/{info_hash}/whole");
+  const params = { path: { info_hash: torrent.info_hash } };
+  return (
+    <div className="stack">
       <Check
         label={t("Megtartom")}
         hint={t("Kivétel az automatikus törlés alól.")}
         checked={torrent.is_kept}
-        onChange={(is_kept) =>
-          keep.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_kept } })
-        }
+        onChange={(is_kept) => keep.mutate({ params, body: { is_kept } })}
       />
       <Check
         label={t("Teljes letöltés")}
         hint={t("Az egészet letölti, nem csak azt, amit néztek. Így többet tudsz visszatölteni.")}
         checked={torrent.is_whole}
-        onChange={(is_on) =>
-          whole.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_on } })
-        }
+        onChange={(is_on) => whole.mutate({ params, body: { is_on } })}
       />
       <Result error={keep.error ?? whole.error} />
-      <details
-        onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
-      >
-        <summary>{t("Részletek")}</summary>
-        {isOpen && <Details torrent={torrent} />}
-      </details>
-      <DeleteTorrent torrent={torrent} />
-    </Card>
+      <Details torrent={torrent} />
+      <div className="row wrap">
+        {torrent.page && <Elsewhere href={torrent.page}>{t("Megnyitás a trackeren")}</Elsewhere>}
+        <DeleteTorrent torrent={torrent} />
+      </div>
+    </div>
   );
 }
 
@@ -138,6 +239,7 @@ function Details({ torrent }: { torrent: Torrent }) {
               label={t("Darabok")}
               value={`${now.pieces_done} / ${now.pieces} × ${size(now.piece_size)}`}
             />
+            <Fact label={t("Kapcsolatok")} value={torrent.peers} />
             <Fact label={t("Seederek")} value={connected(now.connected_seeders, now.all_seeders)} />
             <Fact label={t("Letöltők")} value={connected(now.connected_downloaders, now.all_downloaders)} />
             <Fact label={t("Következő bejelentkezés")} value={duration(now.next_announce_seconds)} />
