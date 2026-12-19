@@ -257,7 +257,9 @@ class Engine:
         return self._first_missing(loaded, first // torrent.piece_size, last // torrent.piece_size) is None
 
     def free_space(self) -> int:
-        return shutil.disk_usage(self._data_dir).free
+        """For the downloads, which may be on a disk of their own."""
+        has_downloads = self._downloads_dir.is_dir()
+        return shutil.disk_usage(self._downloads_dir if has_downloads else self._data_dir).free
 
     async def remove(self, info_hash: str) -> bool:
         """Deletes the torrent together with its data. Never touches one that is being watched."""
