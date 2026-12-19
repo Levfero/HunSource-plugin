@@ -20,9 +20,14 @@ const PREFERENCES = {
   languages: ["hun"],
   resolutions: [2160, 1080],
   order: ["language", "resolution", "seeders"],
+  sources: ["Remux", "BluRay", "WEB-DL"],
+  pictures: ["DV", "HDR", "SDR"],
+  sounds: ["Atmos"],
+  trackers: [],
   hidden_sources: [],
   hidden_codecs: [],
   hide_hdr: false,
+  hide_3d: false,
   min_seeders: 0,
   max_size_gb: null,
   max_per_resolution: null,
@@ -605,4 +610,25 @@ test("backups can be made and downloaded", async () => {
     .getAllByRole("link", { name: "Letöltés" })
     .map((link) => link.getAttribute("href"));
   expect(addresses).toEqual(["/web/backups/hunsource-2.zip", "/web/backups/hunsource-1.zip"]);
+});
+
+test("a criterion has a list of its own only while it decides the order", async () => {
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  answers["GET /web/tracker-names"] = () => ({ body: [{ id: "ncore", name: "nCore" }] });
+  open("/lista");
+  const title = await screen.findByRole("heading", { name: "Sorrend" });
+  const order = within(title.closest("section") as HTMLElement);
+  const inOrder = (name: string) => fireEvent.click(order.getByRole("button", { name }));
+  expect(screen.queryByRole("heading", { name: "Tracker" })).toBeNull();
+  inOrder("+ Tracker");
+  fireEvent.click(await screen.findByRole("button", { name: "+ nCore" }));
+  for (const name of ["A hang nyelve", "Felbontás", "Seederek száma"]) {
+    inOrder(`${name} elvétele`);
+  }
+  expect(order.queryByRole("button", { name: "Tracker elvétele" })).toBeNull(); // something has to decide
+  fireEvent.click(screen.getByLabelText(/^3D/));
+  click("Mentés");
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]?.body).toMatchObject({ order: ["tracker"], trackers: ["ncore"], hide_3d: true });
 });

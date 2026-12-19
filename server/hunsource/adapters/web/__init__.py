@@ -11,7 +11,7 @@ from hunsource.adapters.web.playbacks import playbacks_router
 from hunsource.adapters.web.server import server_router
 from hunsource.adapters.web.session import pairing_router, session_router
 from hunsource.adapters.web.torrents import torrents_router
-from hunsource.adapters.web.trackers import trackers_router
+from hunsource.adapters.web.trackers import tracker_names_router, trackers_router
 from hunsource.adapters.web.users import users_router
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
@@ -49,6 +49,7 @@ def web_router(
     router.include_router(users_router(accounts, preferences, access, addresses))
     router.include_router(cards_router(access))
     router.include_router(trackers_router(discovery, access))
+    router.include_router(tracker_names_router(discovery, access))
     router.include_router(torrents_router(retention, engine, access))
     router.include_router(playbacks_router(playback, accounts, access))
     router.include_router(network_router(https, vpn, access))

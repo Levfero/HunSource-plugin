@@ -200,7 +200,7 @@ EVERYBODY = [
 ]
 
 
-LOGGED_IN = [("POST", "/pairing"), ("GET", "/cards"), ("POST", "/cards/preview")]
+LOGGED_IN = [("POST", "/pairing"), ("GET", "/cards"), ("POST", "/cards/preview"), ("GET", "/tracker-names")]
 
 
 def test_every_address_is_listed_here(server):

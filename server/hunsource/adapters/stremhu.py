@@ -28,6 +28,16 @@ _SOURCES = {
     **{"remux": "Remux", "bluray": "BluRay", "bdrip": "BluRay", "web-dl": "WEB-DL", "web-rip": "WEBRip"},
     **{"hdtv": "HDTV", "dvd-rip": "DVD", "cam": "CAM"},
 }
+_PICTURES = {"dolby-vision": "DV", "hdr10p": "HDR", "hdr10": "HDR", "hlg": "HDR", "sdr": "SDR"}
+_SOUNDS = {
+    **{"dolby-atmos": "Atmos", "dts-x": "DTS:X", "truehd": "TrueHD", "dts-hd-ma": "DTS-HD", "flac": "FLAC"},
+    **{"dts": "DTS", "eac3": "DD+", "ac3": "DD", "aac": "AAC"},
+}
+# The old categories that decide the order, and what they are called here.
+_CRITERIA = {
+    **{"language": "language", "resolution": "resolution", "source": "source", "site": "tracker"},
+    **{"video-quality": "picture", "audio-quality": "sound", "audio-spatial": "sound"},
+}
 
 
 @dataclass(slots=True)
@@ -83,8 +93,15 @@ class OldServer:
         ) or self._choices('SELECT definition_id, "order" FROM system_preference_definitions')
         query = "SELECT attribute_id FROM attribute_exclusions WHERE user_id = ? OR user_id IS NULL"
         excluded = {row["attribute_id"] for row in self.rows(query, user["id"])}
-        criteria = [name for name in chosen if name in ("language", "resolution")]
+        criteria = list(dict.fromkeys(_CRITERIA[name] for name in chosen if name in _CRITERIA))
         criteria += [name for name in ("language", "resolution") if name not in criteria]
+        sounds = [*chosen.get("audio-spatial", ()), *chosen.get("audio-quality", ())]
+        favourites = {
+            "trackers": [name for name in chosen.get("site", ()) if name in available_trackers()],
+            "sources": _known(chosen.get("source", ()), _SOURCES),
+            "pictures": _known(chosen.get("video-quality", ()), _PICTURES),
+            "sounds": _known(sounds, _SOUNDS),
+        }
         resolutions = _known(chosen.get("resolution", ()), _RESOLUTIONS)
         resolutions += [value for value in _RESOLUTIONS.values() if value not in resolutions]
         hidden = _known(excluded, _RESOLUTIONS)
@@ -95,9 +112,11 @@ class OldServer:
                 "order": [*criteria, "seeders"],
                 "hidden_sources": sorted(_known(excluded, _SOURCES)),
                 "hide_hdr": "hdr10" in excluded,
+                "hide_3d": "3d" in excluded,
                 "min_seeders": min(max(user.get("torrent_seed") or 0, 0), 1000),
                 "player_search": bool(user.get("enable_catalog_search", True)),
                 "borrow_subtitles": bool(user.get("enable_fallback_subtitles")),
+                **{name: values for name, values in favourites.items() if values},
             }
         )
 

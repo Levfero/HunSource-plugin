@@ -42,6 +42,7 @@ def _is_wanted(source: Source, preferences: Preferences) -> bool:
         and quality.source not in preferences.hidden_sources
         and quality.codec not in preferences.hidden_codecs
         and not (quality.hdr and preferences.hide_hdr)
+        and not (quality.is_3d and preferences.hide_3d)
         and source.seeders >= preferences.min_seeders
         and (preferences.max_size_gb is None or source.file.size <= preferences.max_size_gb * 1024**3)
     )
@@ -49,9 +50,15 @@ def _is_wanted(source: Source, preferences: Preferences) -> bool:
 
 def _rank(source: Source, preferences: Preferences) -> tuple[int, ...]:
     """The smaller the better. Without seeders nothing can be played, so those always go last."""
+    quality = source.quality
+    picture = "DV" if quality.dolby_vision else "HDR" if quality.hdr else "SDR"
     places: dict[Criterion, int] = {
-        "language": _place(preferences.languages, source.quality.audio),
-        "resolution": _place(preferences.resolutions, [source.quality.resolution]),
+        "language": _place(preferences.languages, quality.audio),
+        "resolution": _place(preferences.resolutions, [quality.resolution]),
+        "source": _place(preferences.sources, [quality.source]),
+        "picture": _place(preferences.pictures, [picture]),
+        "sound": _place(preferences.sounds, [quality.sound]),
+        "tracker": _place(preferences.trackers, [source.tracker_id]),
         "seeders": -source.seeders,
     }
     return (source.seeders == 0, *(places[criterion] for criterion in preferences.order))

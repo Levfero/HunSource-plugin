@@ -28,8 +28,18 @@ const RESOLUTIONS: { value: Schemas["Resolution"]; label: string }[] = [
 const CRITERIA: { value: Schemas["Criterion"]; label: string }[] = [
   { value: "language", label: t("A hang nyelve") },
   { value: "resolution", label: t("Felbontás") },
+  { value: "source", label: t("Forrás") },
+  { value: "picture", label: "HDR" },
+  { value: "sound", label: t("Hang formátuma") },
+  { value: "tracker", label: "Tracker" },
   { value: "seeders", label: t("Seederek száma") },
 ];
+const PICTURES: { value: Schemas["Picture"]; label: string }[] = [
+  { value: "DV", label: "Dolby Vision" },
+  { value: "HDR", label: "HDR" },
+  { value: "SDR", label: t("Sima (SDR)") },
+];
+const SOUNDS = ["Atmos", "DTS:X", "TrueHD", "DTS-HD", "FLAC", "DTS", "DD+", "DD", "AAC"];
 const SOURCES = ["Remux", "BluRay", "WEB-DL", "WEBRip", "HDTV", "DVD", "CAM"];
 const CODECS = ["AV1", "x265", "x264"];
 
@@ -67,6 +77,7 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
     save.mutate({ params: { path: { user_id: userId } }, body: wanted });
   }
 
+  const names = api.useQuery("get", "/web/tracker-names", {}, { enabled: wanted.order.includes("tracker") });
   const isChanged = JSON.stringify(wanted) !== JSON.stringify(saved);
 
   return (
@@ -84,7 +95,7 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                 </p>
                 <p>
                   {t(
-                    "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva.",
+                    "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva. Új szempontot a lista alatti gombokkal vehetsz fel.",
                   )}
                 </p>
                 <p>{t("Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.")}</p>
@@ -93,7 +104,7 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
           >
             <p className="hint">{t("Az első szempont dönt; a következő csak az egyformák között.")}</p>
             <OrderedChoice
-              fixed
+              atLeastOne
               options={CRITERIA}
               value={wanted.order}
               onChange={(order) => set({ order })}
@@ -129,6 +140,38 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               onChange={(resolutions) => set({ resolutions })}
             />
           </Card>
+          {wanted.order.includes("source") && (
+            <Favourites
+              title={t("Forrás")}
+              options={asOptions(SOURCES)}
+              value={wanted.sources}
+              onChange={(sources) => set({ sources })}
+            />
+          )}
+          {wanted.order.includes("picture") && (
+            <Favourites
+              title="HDR"
+              options={PICTURES}
+              value={wanted.pictures}
+              onChange={(pictures) => set({ pictures })}
+            />
+          )}
+          {wanted.order.includes("sound") && (
+            <Favourites
+              title={t("Hang formátuma")}
+              options={asOptions(SOUNDS)}
+              value={wanted.sounds}
+              onChange={(sounds) => set({ sounds })}
+            />
+          )}
+          {wanted.order.includes("tracker") && (
+            <Favourites
+              title="Tracker"
+              options={(names.data ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+              value={wanted.trackers}
+              onChange={(trackers) => set({ trackers })}
+            />
+          )}
           <Card
             title={t("Ezeket ne mutassa")}
             aside={
@@ -156,6 +199,12 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               hint={t("Ha a tévéd nem tudja, fakó képet kapnál.")}
               checked={wanted.hide_hdr}
               onChange={(hide_hdr) => set({ hide_hdr })}
+            />
+            <Check
+              label="3D"
+              hint={t("Sima képernyőn kettőzött vagy összenyomott a képe.")}
+              checked={wanted.hide_3d}
+              onChange={(hide_3d) => set({ hide_3d })}
             />
             <Excluded
               title={t("Forrás")}
@@ -281,4 +330,25 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
       </div>
     </form>
   );
+}
+
+/** The order within one of the criteria. */
+function Favourites<T extends string>(props: {
+  title: string;
+  options: { value: T; label: string }[];
+  value: T[];
+  onChange: (value: T[]) => void;
+}) {
+  return (
+    <Card title={props.title}>
+      <p className="hint">
+        {t("A kedvenced legyen elöl. Ami nincs a listában, az is látszik, csak hátrébb.")}
+      </p>
+      <OrderedChoice options={props.options} value={props.value} onChange={props.onChange} />
+    </Card>
+  );
+}
+
+function asOptions(values: string[]) {
+  return values.map((value) => ({ value, label: value }));
 }

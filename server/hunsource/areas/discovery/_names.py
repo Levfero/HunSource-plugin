@@ -52,6 +52,13 @@ _SOUNDS = {
     "AAC": re.compile(r"\baac", re.IGNORECASE),
 }
 _CHANNELS = re.compile(r"(?<!\d)(?<!\d\.)([257]\.[01])(?!\.?\d)")
+# "3D" may be a word of the title, so it only counts after the year or together with the way it is stored.
+# SBS alone is a television channel.
+_3D = re.compile(
+    r"\b(?:h|half|full)[ .-]?sbs\b|\b(?:19|20)\d\d\b.*\b3d\b"
+    r"|\b3d[ .-]*(?:h|half|f|full)?[ .-]*(?:sbs|ou|tab)\b|\b(?:h|half|full)[ .-]?ou[ .-]*3d\b",
+    re.IGNORECASE,
+)
 _DOLBY_VISION = re.compile(r"\b(?:dv|dovi|dolby[ ._]?vision)\b", re.IGNORECASE)
 
 
@@ -76,6 +83,7 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
         resolution=named or resolution,
         hdr=any(_HDR.search(name) for name in names),
         dolby_vision=any(_DOLBY_VISION.search(name) for name in names),
+        is_3d=any(_3D.search(name) for name in names),
         source=_first(_SOURCES, names),
         codec=_first(_CODECS, names),
         sound=_first(_SOUNDS, names),

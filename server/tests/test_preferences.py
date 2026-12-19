@@ -12,9 +12,10 @@ MOVIE = "tt1234567"
 
 
 def source(name: str, resolution: int | None, *audio: str, seeders: int = 10, gib: float = 1, **quality):
-    details = Quality(resolution, quality.get("hdr", False), quality.get("source"), audio)
+    tracker = quality.pop("tracker", "ncore")
+    details = Quality(resolution, quality.pop("hdr", False), quality.pop("source", None), audio, **quality)
     return Source(
-        "ncore", name, ("nCore",), name, TorrentFile(0, name, int(gib * 1024**3), 0), seeders, details
+        tracker, name, ("nCore",), name, TorrentFile(0, name, int(gib * 1024**3), 0), seeders, details
     )
 
 
@@ -50,6 +51,34 @@ def test_order(preferences, expected):
     assert [item.torrent_id for item in arranged.sources] == expected
 
 
+MORE = [
+    source("web", 1080, seeders=1, source="WEB-DL", sound="DD+", tracker="huntorrent"),
+    source("remux dv", 1080, seeders=2, source="Remux", hdr=True, dolby_vision=True, sound="TrueHD"),
+    source("bluray hdr", 1080, seeders=3, source="BluRay", hdr=True, sound="Atmos", tracker="majomparade"),
+    source("3d", 1080, seeders=4, is_3d=True),
+]
+
+
+@pytest.mark.parametrize(
+    ("preferences", "expected"),
+    [
+        ({"order": ["source"]}, ["remux dv", "bluray hdr", "web", "3d"]),
+        ({"order": ["source"], "sources": ["WEB-DL"]}, ["web", "remux dv", "bluray hdr", "3d"]),
+        ({"order": ["picture", "seeders"]}, ["remux dv", "bluray hdr", "3d", "web"]),
+        ({"order": ["picture"], "pictures": ["SDR", "HDR"]}, ["web", "3d", "bluray hdr", "remux dv"]),
+        ({"order": ["sound"]}, ["bluray hdr", "remux dv", "web", "3d"]),
+        (
+            {"order": ["tracker", "seeders"], "trackers": ["majomparade", "huntorrent"]},
+            ["bluray hdr", "web", "3d", "remux dv"],
+        ),
+        ({"order": ["seeders"], "hide_3d": True}, ["bluray hdr", "remux dv", "web"]),
+    ],
+)
+def test_order_by_the_other_criteria(preferences, expected):
+    arranged = arrange(Findings(tuple(MORE), ()), Preferences(**preferences))
+    assert [item.torrent_id for item in arranged.sources] == expected
+
+
 @pytest.mark.parametrize(
     ("preferences", "hidden"),
     [
@@ -68,7 +97,9 @@ def test_exclusions(preferences, hidden):
 @pytest.mark.parametrize(
     "wrong",
     [
-        {"order": ["language"]},
+        {"order": []},
+        {"order": ["language", "nincs"]},
+        {"pictures": ["8K"]},
         {"order": ["language", "language", "seeders"]},
         {"resolutions": [1080, 1080]},
         {"resolutions": [1234]},
