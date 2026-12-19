@@ -21,7 +21,7 @@ _USER_ID = 1000  # the user of the container, see the Dockerfile
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="hunsource", description="HunSource - Nuvio")
+    parser = argparse.ArgumentParser(prog="hunsource", description="HunSource")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("serve", help="a szerver indítása")
     reset = commands.add_parser("reset-password", help="új jelszó, ha a régi elveszett; futás közben is")

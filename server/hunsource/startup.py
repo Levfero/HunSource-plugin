@@ -97,9 +97,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             finally:
                 await https.close()
 
-    app = FastAPI(
-        title="HunSource - Nuvio", version=VERSION, lifespan=lifespan, openapi_url=None, docs_url=None
-    )
+    app = FastAPI(title="HunSource", version=VERSION, lifespan=lifespan, openapi_url=None, docs_url=None)
     # Needed by players running in a browser; the key in the URL authenticates them. Cookies are never
     # accepted from other sites, so this does not open the web interface to them.
     app.add_middleware(

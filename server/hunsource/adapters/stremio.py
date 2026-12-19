@@ -84,7 +84,7 @@ def stremio_router(
         # Players store this on installation, so it must not contain anything that depends on the user.
         return {
             "id": "hu.hunsource-nuvio.addon",
-            "name": "HunSource - Nuvio",
+            "name": "HunSource",
             "version": version,
             "logo": f"{addresses.of(request)}/icon.png",
             "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
