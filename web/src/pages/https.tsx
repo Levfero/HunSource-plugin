@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
-import { Card, ConfirmButton, Field, Loaded, Result } from "../ui";
+import { Badge, Card, ConfirmButton, Field, Loaded, Result } from "../ui";
 
 /** A part of the page about the server. */
 export function HttpsCard() {
@@ -15,6 +15,7 @@ export function HttpsCard() {
       <Loaded query={https}>
         {({ source, port, problem, local_address }) => (
           <>
+            {source !== "off" && !problem && <Badge>Aktív</Badge>}
             {problem && <p className="error">{problem}</p>}
             {source === "off" && (
               <button
@@ -35,7 +36,7 @@ export function HttpsCard() {
                 </p>
               ) : (
                 <p>
-                  Be van kapcsolva. A címéhez nyisd meg ezt az oldalt a szerver helyi IP-címén, például:{" "}
+                  A címéhez nyisd meg ezt az oldalt a szerver helyi IP-címén, például:{" "}
                   <code>http://192.168.1.10:7070</code>
                 </p>
               ))}

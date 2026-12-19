@@ -62,6 +62,11 @@ export function Check(props: {
   );
 }
 
+/** Something is turned on and works. */
+export function Badge({ children }: { children: ReactNode }) {
+  return <span className="badge">{children}</span>;
+}
+
 /** The state of a request: what went wrong, or that it is done. */
 export function Result({ error, done }: { error?: unknown; done?: string | false }) {
   if (error instanceof Error) {
