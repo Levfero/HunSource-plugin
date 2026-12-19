@@ -12,13 +12,17 @@ import pytest
 from hunsource.areas.discovery import Credentials
 from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers import available_trackers
+from hunsource.areas.discovery.trackers._pages import read_cookies
 from hunsource.areas.discovery.trackers.base import Tracker
-from hunsource.core.errors import NotAllowed, Unavailable
+from hunsource.core.errors import InvalidRequest, NotAllowed, Unavailable
 
 pytestmark = pytest.mark.anyio
 IMDB = "tt0133093"
 IMDB_LINK = f'<a href="https://www.imdb.com/title/{IMDB}/">IMDb</a>'
 OTHER_LINK = '<a href="https://www.imdb.com/title/tt7654321/">IMDb</a>'
+HT_COOKIE = "sid=abc123"
+HT_BROWSER = "Mozilla/5.0 (Windows NT 10.0) Firefox/146.0"
+ACCOUNT = Credentials("anna", "jo", cookie=HT_COOKIE, user_agent=HT_BROWSER)  # good for any of the sites
 
 
 def html(body: str) -> httpx.Response:
@@ -162,13 +166,12 @@ def majomparade() -> Site:
 
 
 def huntorrent_login(request: httpx.Request) -> httpx.Response | None:
-    if request.url.path == "/login/api/login":
-        if "password=jo" in request.content.decode() and "csrf_token=abc" in request.content.decode():
-            return httpx.Response(200, json={"text": "/index.php"}, headers={"x-ok": "1"})
-        return httpx.Response(400, json={"wrong": True})
     if request.url.path == "/login/":
-        return html('<form id="loginForm"><input name="csrf_token" value="abc"></form>')
-    return None
+        return html('<title>HunTorrent - Belépés</title><form id="loginForm"></form>')
+    has_session = HT_COOKIE in request.headers.get("cookie", "").split("; ")
+    if has_session and request.headers["user-agent"] == HT_BROWSER:  # the session is tied to the browser
+        return None
+    return redirect("/login/", ok=False)
 
 
 def huntorrent() -> Site:
@@ -187,7 +190,7 @@ def huntorrent() -> Site:
 
     def browse(request: httpx.Request) -> httpx.Response:
         if request.url.params.get("server_search") != "1":
-            return html('<div class="browse-skeleton-card"></div>')
+            return html('<a href="/logout.php">Kilépés</a><div class="browse-skeleton-card"></div>')
         if request.url.params["page"] == "1":
             return html(first + '<a class="ht-pager-btn" href="/browse/?page=2">Következő</a>')
         return html(poster + '<a class="ht-pager-btn" href="/browse/?page=1">Előző</a>')
@@ -197,6 +200,7 @@ def huntorrent() -> Site:
         huntorrent_login,
         "/login/",
         {"/browse/": browse, "/seedkotelezettseg.php": lambda _: html(owed)},
+        logged_in=True,  # every request is judged by its cookie
     )
 
 
@@ -295,7 +299,7 @@ def test_every_tracker_is_covered():
 @pytest.fixture(params=SITES)
 async def tracker_and_site(request):
     site = SITES[request.param]()
-    tracker = available_trackers()[request.param](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
+    tracker = available_trackers()[request.param](ACCOUNT, httpx.MockTransport(site.handle))
     yield tracker, site
     await tracker.close()
 
@@ -338,11 +342,17 @@ async def test_page_of_a_torrent_is_on_its_own_site(tracker_and_site: tuple[Trac
 
 async def test_wrong_password_is_refused_once_and_not_repeated(tracker_and_site: tuple[Tracker, Site]):
     tracker, site = tracker_and_site
-    tracker._credentials = Credentials("anna", "rossz")
+    tracker.credentials = Credentials("anna", "rossz", cookie="sid=rossz")
     for _ in range(3):
         with pytest.raises(NotAllowed):
             await tracker.search(Query(IMDB))
-    assert [request.method for request in site.requests].count("POST") == 1
+
+    def is_login(request: httpx.Request) -> bool:
+        # With a cookie there is nothing to send: opening a page without searching is the login.
+        opens_page = request.url.path == "/browse/" and not request.url.query
+        return opens_page if tracker.needs_cookie else request.method == "POST"
+
+    assert len([request for request in site.requests if is_login(request)]) == 1
 
 
 async def test_unavailable_list_is_never_taken_for_an_empty_one(tracker_and_site: tuple[Tracker, Site]):
@@ -367,7 +377,7 @@ async def test_unavailable_list_is_never_taken_for_an_empty_one(tracker_and_site
         ),
         ("insane", '<table class="torrenttable"><tbody><tr class="torrentrow"></tr></tbody></table>'),
         ("majomparade", '<article class="torrent-card"></article>'),
-        ("huntorrent", '<div class="poster-item" id="poster-1"></div>'),
+        ("huntorrent", '<a href="/logout.php">Ki</a><div class="poster-item" id="poster-1"></div>'),
         ("filelist", '<div class="torrentrow"></div>'),
         (
             "iptorrents",
@@ -378,7 +388,7 @@ async def test_unavailable_list_is_never_taken_for_an_empty_one(tracker_and_site
 async def test_changed_page_is_an_error_and_the_tracker_gets_some_rest(tracker_id, page):
     site = SITES[tracker_id]()
     site.pages = dict.fromkeys([*site.pages, "/", "/index.php", "/t"], lambda _: html(page))
-    tracker = available_trackers()[tracker_id](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
+    tracker = available_trackers()[tracker_id](ACCOUNT, httpx.MockTransport(site.handle))
     for _ in range(2):
         with pytest.raises(Unavailable, match="megváltozott"):
             await tracker.search(Query(IMDB))
@@ -414,48 +424,123 @@ async def test_filelist_seeding_states(rows, expected):
 
 async def test_huntorrent_login_form_without_a_redirect_is_noticed():
     site = huntorrent()
-    tracker = available_trackers()["huntorrent"](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
+    tracker = available_trackers()["huntorrent"](ACCOUNT, httpx.MockTransport(site.handle))
+    await tracker.log_in()
     browse = site.pages["/browse/"]
     expired = [html('<form id="loginForm"></form>')]
-    site.logged_in = True
     site.pages["/browse/"] = lambda request: expired.pop() if expired else browse(request)
     assert len(await tracker.search(Query(IMDB))) == 2
     await tracker.close()
 
 
-@pytest.mark.parametrize(
-    ("answer", "refusal"),
-    [
-        (
-            httpx.Response(400, json={"wrong": True, "text": "Kell a <b>captcha</b>,\n rossz"}),
-            "Kell a captcha , ***",
-        ),
-        (httpx.Response(403, json={"text": "Letiltva"}), "Letiltva"),
-        (httpx.Response(403, text="<title>Just a moment...</title>"), "Just a moment..."),
-        (httpx.Response(400, json=["?"]), None),
-    ],
-)
-async def test_huntorrent_tells_why_it_refused_the_login(answer, refusal, caplog):
+def huntorrent_tracker(
+    site: Site, cookie: str | None = HT_COOKIE, browser: str | None = HT_BROWSER
+) -> Tracker:
+    credentials = Credentials("anna", "", cookie=cookie, user_agent=browser)
+    return available_trackers()["huntorrent"](credentials, httpx.MockTransport(site.handle))
+
+
+async def test_huntorrent_goes_on_with_the_session_of_the_browser(caplog):
     site = huntorrent()
-    log_in = site.login
-    site.login = lambda request: answer if request.method == "POST" else log_in(request)
-    tracker = available_trackers()["huntorrent"](
-        Credentials("anna", "rossz"), httpx.MockTransport(site.handle)
-    )
-    for _ in range(2):  # the second time it is not asked again, but the reason is still shown
-        with pytest.raises(NotAllowed) as error:
-            await tracker.search(Query(IMDB))
-        assert (f"Az oldal válasza: „{refusal}”." in str(error.value)) == (refusal is not None)
-    assert f"HTTP {answer.status_code}, az oldal válasza: {refusal or 'nincs indoklás'}" in caplog.text
-    assert "rossz" not in caplog.text
+    tracker = huntorrent_tracker(site, f"Cookie: lang=hu; {HT_COOKIE};")
+    assert len(await tracker.search(Query(IMDB))) == 2
+    assert await tracker.download("https://huntorrent.org/seedkotelezettseg.php")
+    assert {request.method for request in site.requests} == {"GET"}
+    assert {request.headers["user-agent"] for request in site.requests} == {HT_BROWSER}
+    assert "abc123" not in caplog.text + repr(tracker.credentials)
     await tracker.close()
 
 
-async def test_huntorrent_password_is_not_sent_without_a_readable_form():
+@pytest.mark.parametrize(
+    ("cookie", "browser"),
+    [("sid=regi", HT_BROWSER), (HT_COOKIE, None), (HT_COOKIE, "Mozilla/5.0 (Android 16)")],
+)
+async def test_huntorrent_says_what_to_do_about_a_refused_cookie(cookie, browser):
+    tracker = huntorrent_tracker(huntorrent(), cookie, browser)
+    with pytest.raises(NotAllowed, match="add meg az újat"):
+        await tracker.log_in()
+    await tracker.close()
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(403, html="<title>Just a moment...</title>"),
+        httpx.Response(404, html="Nincs ilyen oldal"),
+        httpx.Response(200, html="Karbantartás"),
+    ],
+)
+async def test_huntorrent_only_believes_a_page_that_shows_it_is_logged_in(answer):
     site = huntorrent()
-    site.login = lambda request: html("Karbantartás") if request.url.path == "/login/" else None
-    tracker = available_trackers()["huntorrent"](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
-    with pytest.raises(Unavailable, match="csrf_token"):
-        await tracker.search(Query(IMDB))
-    assert all(request.method == "GET" for request in site.requests)
+    site.pages["/browse/"] = lambda _: answer
+    tracker = huntorrent_tracker(site)
+    with pytest.raises(Unavailable, match=f"HTTP {answer.status_code}"):
+        await tracker.log_in()
+    await tracker.close()
+
+
+async def test_huntorrent_account_without_a_cookie_is_not_tried():
+    site = huntorrent()
+    tracker = huntorrent_tracker(site, None)
+    with pytest.raises(NotAllowed, match="csak böngészőben"):
+        await tracker.log_in()
+    assert site.requests == []
+    await tracker.close()
+
+
+async def test_huntorrent_login_starts_with_a_clean_jar():
+    site = huntorrent()
+    tracker = huntorrent_tracker(site)
+    tracker._http.cookies.set("sid", "lejart", domain=".huntorrent.org")  # the site has replaced it since
+    await tracker.log_in()
+    assert site.requests[-1].headers["cookie"] == HT_COOKIE
+    await tracker.close()
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a=1; b=2", {"a": "1", "b": "2"}),
+        ("  cookie :a=1;b=x=y==; ;c; d=", {"a": "1", "b": "x=y=="}),
+        ("Cookie: a=1;\r\n b=2\n", {"a": "1", "b": "2"}),
+        ("", None),
+        ("abcdef0123456789", None),
+        ("név=érték", None),
+    ],
+)
+def test_cookies_are_read_the_way_people_copy_them(text, expected):
+    if expected is None:
+        with pytest.raises(InvalidRequest, match="Ez nem süti"):
+            read_cookies(text)
+    else:
+        assert read_cookies(text) == expected
+
+
+async def test_huntorrent_cookie_is_followed_when_the_site_replaces_it():
+    site = huntorrent()
+    form = '<form id="loginForm"></form>'
+    new = ["sid=masodik; Path=/", "uj=1; Domain=huntorrent.org; Path=/"]
+    site.login = lambda request: None if "sid=" in request.headers.get("cookie", "") else html(form)
+    browse = site.pages["/browse/"]
+
+    def replacing(request: httpx.Request) -> httpx.Response:
+        response = browse(request)
+        if request.url.query and new:
+            response.headers["set-cookie"] = new.pop(0)
+        return response
+
+    site.pages["/browse/"] = replacing
+    tracker = huntorrent_tracker(site)
+    await tracker.search(Query(IMDB))
+    assert tracker.has_new_cookie
+    assert tracker.credentials.cookie == "sid=masodik; uj=1"
+    await tracker.owed_seeds()
+    assert site.requests[-1].headers["cookie"] == "sid=masodik; uj=1"  # each of them only once
+
+    # A refused session leaves the last good cookie alone, even if the site sends an empty one.
+    good = tracker.credentials
+    site.login = lambda _: httpx.Response(200, html=form, headers={"set-cookie": "sid=ures; Path=/"})
+    with pytest.raises(NotAllowed):
+        await tracker.owed_seeds()
+    assert tracker.credentials == good
     await tracker.close()

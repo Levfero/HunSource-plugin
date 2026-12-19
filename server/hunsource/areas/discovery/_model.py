@@ -18,6 +18,10 @@ class Credentials:
     username: str
     password: str = field(repr=False)
     totp_secret: str | None = field(default=None, repr=False)  # for two-factor login
+    # Instead of a password, where only a person can log in: the `Cookie` header of the browser that did,
+    # and the name of that browser, because sites may tie the session to it.
+    cookie: str | None = field(default=None, repr=False)
+    user_agent: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +89,8 @@ class TrackerState:
     problem: Text | None  # why the last search failed
     whole_torrents: bool  # downloads everything, not only what is watched
     must_be_whole: bool  # the tracker's rules require it
+    needs_cookie: bool  # instead of a password
+    site: str
 
 
 @dataclass(frozen=True, slots=True)

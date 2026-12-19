@@ -36,11 +36,20 @@ ENGLISH: dict[str, str] = {
     "A(z) {tracker} nem adta oda a .torrent fájlt.": "{tracker} did not give the .torrent file.",
     "A(z) {tracker} most nem tud beléptetni.": "Logging in to {tracker} does not work right now.",
     "A(z) {tracker} nem fogadta el a bejelentkezési adatokat.": "{tracker} did not accept the login.",
-    "Az oldal válasza: „{refusal}”.": "The site said: “{refusal}”.",
     "{message} 10 percig nem próbálom újra.": "{message} It will not be tried again for 10 minutes.",
-    "Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet.": (
-        "If it is correct, log in once from a browser: the site may be asking for a captcha."
+    "A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.": (
+        "The cookie may have expired: log in again in your browser, and enter the new one."
     ),
+    "A HunTorrentre csak böngészőben lehet belépni. Add meg annak a sütijét.": (
+        "It is only possible to log in to HunTorrent in a browser. Enter the cookie of that."
+    ),
+    "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
+        "HunTorrent has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
+    ),
+    "Ez nem süti. Ilyesminek kell lennie: nev=ertek; masiknev=masikertek": (
+        "This is not a cookie. It should look like this: name=value; othername=othervalue"
+    ),
+    "Add meg a jelszót is.": "Enter the password too.",
     "A(z) {tracker} belépés után is a bejelentkező oldalt adja.": (
         "{tracker} keeps showing the login page even after logging in."
     ),

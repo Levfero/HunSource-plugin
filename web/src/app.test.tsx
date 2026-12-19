@@ -307,6 +307,8 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
     problem: null,
     whole_torrents: false,
     must_be_whole: false,
+    needs_cookie: false,
+    site: "https://ncore.pro",
   };
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/trackers"] = () => ({ body: [tracker] });
@@ -318,8 +320,39 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
   click("Belépés és mentés");
   expect((await screen.findByRole("alert")).textContent).toBe("Az nCore nem fogadta el.");
   expect(requests).toEqual([
-    { what: "PUT /web/trackers/ncore", body: { username: "anna", password: "rossz", totp_secret: null } },
+    {
+      what: "PUT /web/trackers/ncore",
+      body: { username: "anna", password: "rossz", totp_secret: null, cookie: null },
+    },
   ]);
+});
+
+test("where only a person can log in, the cookie of the browser is asked for", async () => {
+  const tracker = {
+    id: "huntorrent",
+    name: "HunTorrent",
+    has_two_factor: false,
+    username: "anna",
+    problem: "Csak böngészőben lehet belépni.",
+    whole_torrents: false,
+    must_be_whole: false,
+    needs_cookie: true,
+    site: "https://huntorrent.org",
+  };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/trackers"] = () => ({ body: [tracker] });
+  answers["PUT /web/trackers/huntorrent"] = () => ({});
+  open("/trackerek");
+  fireEvent.click(await screen.findByRole("button", { name: "Fiók módosítása" }));
+  expect(screen.getByRole("link", { name: "huntorrent.org" }).getAttribute("href")).toBe(tracker.site);
+  expect(screen.queryByLabelText("Jelszó")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Süti (Cookie)"), { target: { value: "sid=abc" } });
+  click("Belépés és mentés");
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toEqual({
+    what: "PUT /web/trackers/huntorrent",
+    body: { username: "anna", password: "", totp_secret: null, cookie: "sid=abc" },
+  });
 });
 
 test("turning the VPN off has to be confirmed", async () => {

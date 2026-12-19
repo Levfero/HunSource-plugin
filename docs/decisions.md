@@ -199,6 +199,14 @@ the same machine. Other pages can only add their own header to a request after a
 A code from the log would be safer, but harder for those who are not at home in a terminal. The page can only be used until
 there is an administrator. A user from before the interface keeps their add-on if the administrator gets the same name.
 
+## Where only a person can log in, the server goes on with the browser's session
+
+The login form of HunTorrent has a test that tells people from programs. We do not try to get around it: the user logs in
+with a browser, and gives the server its cookie (`Tracker.needs_cookie`). Sites may tie a session to the browser, so the
+server also uses the name of the browser in which the cookie was entered. A login only counts if the page that comes back
+shows a logged-in user; maintenance or a protection in front of the site must not be taken for success. The site may replace
+the cookie at any time, so the latest one is saved, but only after a page that a logged-in user gets.
+
 ## Tracker passwords are stored in readable form
 
 The same goes for the keys of the VPN. Logging in takes the original password, and encrypting it with a key stored next to it would only look like protection. The

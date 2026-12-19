@@ -649,6 +649,14 @@ progress::-moz-progress-bar {
   color: var(--danger);
 }
 
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 1.3rem;
+  font-size: 0.92rem;
+}
+
 /* Imitates the stream list of the players: the name on the left, the description next to it. */
 .stream-cards {
   display: flex;

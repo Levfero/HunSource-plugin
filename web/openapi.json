@@ -1135,8 +1135,20 @@
       },
       "TrackerLogin": {
         "properties": {
+          "cookie": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cookie"
+          },
           "password": {
-            "minLength": 1,
+            "default": "",
             "title": "Password",
             "type": "string"
           },
@@ -1158,8 +1170,7 @@
           }
         },
         "required": [
-          "username",
-          "password"
+          "username"
         ],
         "title": "TrackerLogin",
         "type": "object"
@@ -1182,6 +1193,10 @@
             "title": "Name",
             "type": "string"
           },
+          "needs_cookie": {
+            "title": "Needs Cookie",
+            "type": "boolean"
+          },
           "problem": {
             "anyOf": [
               {
@@ -1192,6 +1207,10 @@
               }
             ],
             "title": "Problem"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
           },
           "username": {
             "anyOf": [
@@ -1216,7 +1235,9 @@
           "username",
           "problem",
           "whole_torrents",
-          "must_be_whole"
+          "must_be_whole",
+          "needs_cookie",
+          "site"
         ],
         "title": "TrackerView",
         "type": "object"

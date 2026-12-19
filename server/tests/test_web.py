@@ -13,6 +13,7 @@ from hunsource.__main__ import main
 from hunsource.areas.accounts import Accounts, _passwords
 from hunsource.core.db import Database
 from tests.swarm import PIECE, Swarm, torrent_file
+from tests.test_tracker_pages import HT_BROWSER, HT_COOKIE, huntorrent
 
 MOVIE = "tt1234567"
 PASSWORD = "hosszú jelszó"
@@ -299,6 +300,8 @@ def test_tracker_accounts_change_while_the_server_is_running(server, admin, ncor
         "problem": None,
         "whole_torrents": False,
         "must_be_whole": False,
+        "needs_cookie": False,
+        "site": "https://ncore.pro",
     }
     assert len(admin("GET", "/trackers")) == 7
 
@@ -320,6 +323,33 @@ def test_unreachable_tracker_is_not_saved(server, admin, monkeypatch):
     answer = admin("PUT", "/trackers/ncore", 503, {"username": "bela", "password": "jelszó"})
     assert answer == {"detail": "A(z) nCore most nem érhető el."}
     assert [state["username"] for state in admin("GET", "/trackers") if state["username"]] == ["anna"]
+
+
+def test_login_with_the_cookie_of_the_browser(run_server, ncore):
+    """Where only a person can log in, the server goes on as the browser that the page is open in."""
+    site = httpx.MockTransport(huntorrent().handle)
+    address, login = "/trackers/huntorrent", {"username": "anna", "cookie": f"Cookie: {HT_COOKIE}"}
+    with run_server() as server:
+        server.services.discovery._transport = site
+        admin = Browser(server)
+        admin("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
+        admin("PUT", address, 400, login | {"cookie": "nem süti"})
+        assert "add meg az újat" in admin("PUT", address, 401, login)["detail"]  # from another browser
+        server.client.headers["User-Agent"] = HT_BROWSER
+        admin("PUT", address, 204, login)
+        shown = next(state for state in admin("GET", "/trackers") if state["id"] == "huntorrent")
+        assert (shown["username"], shown["needs_cookie"]) == ("anna", True)
+        assert "abc123" not in str(shown)
+        assert admin("PUT", "/trackers/ncore", 400, {"username": "anna"})["detail"] == "Add meg a jelszót is."
+    with run_server() as server:
+        tracker = server.services.discovery._trackers["huntorrent"]
+        assert tracker.credentials.user_agent == HT_BROWSER
+        tracker._http._transport = site
+        server.call(tracker.log_in)
+        tracker._http.cookies.set("uj", "1", domain="huntorrent.org")  # as if the site had sent it
+        server.call(tracker.owed_seeds)
+    with run_server() as server:
+        assert server.services.discovery._trackers["huntorrent"].credentials.cookie == f"{HT_COOKIE}; uj=1"
 
 
 def test_tracker_problem_is_shown_until_it_is_over(server, admin, ncore):
