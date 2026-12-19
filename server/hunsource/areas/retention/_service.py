@@ -32,6 +32,7 @@ _FIRST_LOOK_SECONDS = 10 * 60  # after the start; this is also when a missed cle
 _LOOK_SECONDS = 5 * 60  # how often to see if it is time; the computer may have been asleep
 _ASK_AGAIN_SECONDS = 30 * 60  # how old an answer of a tracker may be on the page of the torrents
 _UNUSED = timedelta(days=90)  # how long a .torrent file stays after it was last found or played
+_NEVER = datetime.min  # noqa: DTZ901 - without a time zone, like the times from the database
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
 
 
@@ -156,7 +157,7 @@ class Retention:
                 )
             )
         self._ask_soon({kept.tracker_id for kept in found if kept.tracker_id})
-        return sorted(found, key=lambda kept: kept.watched_at or datetime.min, reverse=True)
+        return sorted(found, key=lambda kept: kept.watched_at or _NEVER, reverse=True)
 
     def _ask_soon(self, tracker_ids: Iterable[str]) -> None:
         """Refreshes the old answers in the background: the page does not wait for the trackers."""

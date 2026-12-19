@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
 import { rich, t } from "../language";
 import { Help } from "../puli";
@@ -124,7 +124,7 @@ function FreeName() {
   const [ip, setIp] = useState(IP_ADDRESS.test(here) ? here : "");
   const save = api.useMutation("put", "/web/https/name", { onSuccess: () => setToken("") });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({ body: { host, token, ip: isAtHome ? ip.trim() : null } });
   }
@@ -216,7 +216,7 @@ function OwnCertificate() {
     },
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({ body: { certificate, key } });
   }

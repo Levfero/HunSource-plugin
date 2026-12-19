@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
 import { t } from "../language";
 import { Puli } from "../puli";
@@ -11,7 +11,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
   const setUp = api.useMutation("post", "/web/session/setup");
   const request = isSetup ? setUp : logIn;
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     request.mutate({ body: { name, password } });
   }

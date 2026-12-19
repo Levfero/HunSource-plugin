@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useState } from "react";
+import { type ChangeEvent, type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { ago } from "../format";
 import { rich, t } from "../language";
@@ -188,7 +188,7 @@ function NewServer() {
     }
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     add.mutate({ body: { name, config } });
   }

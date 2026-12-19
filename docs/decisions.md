@@ -231,3 +231,12 @@ those are closed.
 
 TMDb is the only source. Wikidata was tried as well, and has no ratings for series. The marks of six countries are understood,
 the Hungarian ones first, because the rest of the world rates too differently to be mixed.
+
+## Mistakes are caught by tools, and the tools are updated by Dependabot
+
+`scripts/check.py` is the only list of checks; CI just calls it, so nothing fails there that could not be seen before. Rules
+are chosen for the mistakes that we have made or could make: mixing times with and without a time zone, for example, once made
+every stream list fail. Rules that only prefer another style stay off.
+
+The actions of the pipeline are pinned to a commit, and new releases of anything wait a week, because stolen packages are
+usually found within days. Security updates do not wait.

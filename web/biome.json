@@ -3,5 +3,13 @@
   "files": {
     "includes": ["**", "!dist", "!public", "!openapi.json", "!src/api-types.ts", "!package-lock.json"]
   },
-  "formatter": { "indentStyle": "space", "lineWidth": 110 }
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": {
+    "domains": { "react": "recommended", "test": "recommended" },
+    "rules": {
+      "complexity": { "noExcessiveCognitiveComplexity": "error" },
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
+      "suspicious": { "noConsole": "error", "noDeprecatedImports": "error", "noImportCycles": "error" }
+    }
+  }
 }

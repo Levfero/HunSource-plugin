@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { ago, size } from "../format";
 import { t } from "../language";
@@ -61,7 +61,7 @@ function StorageForm({ saved }: { saved: Policy }) {
   const [hour, setHour] = useState(String(saved.cleanup_hour));
   const save = api.useMutation("put", "/web/settings/retention");
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     const keep_days = { owed: 0, days: Number(days), always: null }[stay];
     save.mutate({
@@ -260,7 +260,7 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
   const [connections, setConnections] = useState(String(saved.max_connections));
   const save = api.useMutation("put", "/web/settings/limits");
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({
       body: {
@@ -329,7 +329,7 @@ function ConnectionForm({ saved }: { saved: Schemas["Connection"] }) {
     save.reset();
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({ body: wanted });
   }
@@ -397,7 +397,7 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
   const [key, setKey] = useState("");
   const save = api.useMutation("put", "/web/settings/tmdb", { onSuccess: () => setKey("") });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({ body: { api_key: key.trim() } });
   }

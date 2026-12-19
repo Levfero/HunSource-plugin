@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
 import type { PageProps, User } from "../app";
 import { t } from "../language";
@@ -119,7 +119,7 @@ function StreamLimit({ user }: { user: User }) {
   const [limit, setLimit] = useState(String(user.max_streams ?? ""));
   const change = api.useMutation("put", "/web/users/{user_id}");
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     change.mutate({
       params: { path: { user_id: user.id } },
@@ -157,7 +157,7 @@ function NewPassword({ user }: { user: User }) {
     onSuccess: () => setPassword(""),
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     change.mutate({ params: { path: { user_id: user.id } }, body: { new: password } });
   }
@@ -197,7 +197,7 @@ function NewUser() {
     },
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     add.mutate({ body: { name, password: password || null, is_admin: false } });
   }

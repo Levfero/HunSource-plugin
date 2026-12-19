@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
 import type { PageProps } from "../app";
 import { t } from "../language";
@@ -14,7 +14,7 @@ export function AccountPage({ user }: PageProps) {
     },
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     change.mutate({ params: { path: { user_id: user.id } }, body: { current, new: password } });
   }

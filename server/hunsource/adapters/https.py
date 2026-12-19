@@ -222,7 +222,7 @@ class HttpsServer:
             timeout_graceful_shutdown=GOODBYE_SECONDS,
         )
         try:
-            listener = socket.create_server(("0.0.0.0", self._port))
+            listener = socket.create_server(("0.0.0.0", self._port))  # noqa: S104
         except OSError:
             raise Unavailable(
                 "A {port}-es port foglalt, ezért a HTTPS nem indítható el.", port=self._port

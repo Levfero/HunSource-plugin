@@ -5,6 +5,12 @@ from typing import Any
 
 import httpx2 as httpx
 import pytest
+from cryptography.hazmat.primitives.serialization import (
+    BestAvailableEncryption,
+    Encoding,
+    PrivateFormat,
+    load_pem_private_key,
+)
 
 from hunsource.adapters.https import HttpsServer
 from tests.authority import NAME, pem
@@ -100,13 +106,6 @@ def test_own_certificate(run_server, authority, port):
 
 
 def test_key_with_a_password_is_refused_instead_of_asking_for_it(run_server, authority, port):
-    from cryptography.hazmat.primitives.serialization import (
-        BestAvailableEncryption,
-        Encoding,
-        PrivateFormat,
-        load_pem_private_key,
-    )
-
     certificate, key = pem(authority.ca.issue_cert("otthon.invalid"))
     protected = load_pem_private_key(key.encode(), None).private_bytes(
         Encoding.PEM, PrivateFormat.PKCS8, BestAvailableEncryption(b"titok")

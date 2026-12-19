@@ -27,11 +27,30 @@ line-length = 110
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "W", "ASYNC", "RUF", "SIM", "PTH"]
+select = [
+    "E", "F", "W", "I", "UP", "B", "SIM", "PTH", "RUF", "ASYNC",
+    "C4", "FURB", "PERF", "RET", "RSE",  # simpler ways to write the same
+    "PLC", "PLE", "PLW", "PGH", "LOG", "G",  # mistakes that are easy to make
+    "C90",  # functions that are hard to follow
+    "ARG", "ERA", "T20",  # leftovers: unused parameters, code in comments, prints
+    "DTZ",  # mixing times with and without a time zone has already broken every stream list once
+    "S",  # security
+    "PT",  # pytest
+]
 # B008: this is how FastAPI's Depends is used. RUF001-003: Hungarian texts are not typos.
-ignore = ["B008", "RUF001", "RUF002", "RUF003"]
+# S101: an `assert` tells the type checker what is certain.
+ignore = ["B008", "RUF001", "RUF002", "RUF003", "S101"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 14  # counts every address of a router as a part of the function around them
 
 [tool.ruff.lint.per-file-ignores]
+"hunsource/__main__.py" = ["T20"]  # the command line
+"tests/fake_wireproxy.py" = ["T20"]  # a program of its own
+"hunsource/adapters/*" = ["ARG001"]  # every part of an address has to be a parameter
+"../scripts/*" = ["T20", "S603", "PLC0415"]
+# Tests use made-up passwords, times as they are in the database, and fixtures only for their effect.
+"tests/*" = ["S", "DTZ", "ARG"]
 "hunsource/areas/cards/_presets.py" = ["E501"]  # a line of a template is a line of the card
 "tests/test_episode_picking.py" = ["E501"]  # a table is easier to read with one case per line
 
@@ -88,4 +107,5 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.7",
     "trustme==1.2.1",
+    "zizmor==1.33.1",
 ]

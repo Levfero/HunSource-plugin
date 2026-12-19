@@ -42,7 +42,7 @@ class IpTorrents(Tracker):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         return response.url.path in ("/login.php", "/do-login.php")
 
-    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
+    async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:  # noqa: ARG002
         # Some torrents only have the number of the identifier in their description.
         for text in (query.text, query.text.removeprefix("tt")):
             params = {"q": text, "qf": "all", "o": "seeders", **dict.fromkeys(_CATEGORY_IDS, "")}
