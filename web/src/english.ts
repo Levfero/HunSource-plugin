@@ -492,4 +492,19 @@ export const ENGLISH = {
     "Lets the other traffic of the network go first. Without it only TCP is used.",
   "Bekapcsolt VPN mellett a port, a UPnP és az uTP nem számít: minden az alagúton megy át.":
     "While the VPN is on, the port, UPnP and uTP do not count: everything goes through the tunnel.",
+  "Mások ezt a címet látják": "Others see this address",
+  "A saját címed": "Your own address",
+  Válaszidő: "Response time",
+  "A két cím egyforma, a VPN nem rejti el a tiédet.":
+    "The two addresses are the same, the VPN does not hide yours.",
+  "Működik: a VPN elrejti a saját címedet.": "It works: the VPN hides your own address.",
+  "Ellenőrzés…": "Checking…",
+  "VPN ellenőrzése": "Check the VPN",
+  Újraindítás: "Restart",
+  "A beállítások enélkül is életbe lépnek. Akkor lehet rá szükség, ha valami elakadt.":
+    "Settings take effect without it. It may help if something is stuck.",
+  "Újraindul, az oldal magától visszatér…": "It is restarting, the page comes back on its own…",
+  "Szerver újraindítása": "Restart the server",
+  "A futó lejátszások pár másodpercre megszakadnak. Újraindítod?":
+    "Running playbacks stop for a few seconds. Restart it?",
 };

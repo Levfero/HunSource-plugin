@@ -182,6 +182,8 @@ ADMIN_ONLY = [
     ("GET", "/backups"),
     ("POST", "/backups"),
     ("GET", "/backups/abc"),
+    ("POST", "/restart"),
+    ("POST", "/vpn/test"),
     ("GET", "/playbacks"),
     ("PUT", "/settings/limits"),
     ("PUT", "/settings/connection"),

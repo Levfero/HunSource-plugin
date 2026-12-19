@@ -35,6 +35,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbForm isOn={has_tmdb_key} />
+              <Restart />
             </div>
           </div>
         )}
@@ -438,4 +439,38 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
       </form>
     </Card>
   );
+}
+
+function Restart() {
+  const restart = api.useMutation("post", "/web/restart", { onSuccess: reloadWhenBack });
+  return (
+    <Card title={t("Újraindítás")}>
+      <p>{t("A beállítások enélkül is életbe lépnek. Akkor lehet rá szükség, ha valami elakadt.")}</p>
+      <Result error={restart.error} done={restart.isSuccess && t("Újraindul, az oldal magától visszatér…")} />
+      <ConfirmButton
+        label={t("Szerver újraindítása")}
+        confirm={t("Újraindítás")}
+        disabled={restart.isPending || restart.isSuccess}
+        question={t("A futó lejátszások pár másodpercre megszakadnak. Újraindítod?")}
+        onConfirm={() => restart.mutate({})}
+      />
+    </Card>
+  );
+}
+
+async function reloadWhenBack() {
+  let wasAway = false;
+  for (let tries = 0; tries < 120; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const isUp = await fetch("/api/health").then(
+      (answer) => answer.ok,
+      () => false,
+    );
+    // It may be quicker than we look, so after a while being there is enough.
+    if (isUp && (wasAway || tries > 10)) {
+      window.location.reload();
+      return;
+    }
+    wasAway ||= !isUp;
+  }
 }
