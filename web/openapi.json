@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "Announcing": {
+        "description": "How the tracker answers. Its address is left out, because it contains the user's key.",
+        "properties": {
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "works",
+              "fails",
+              "waits"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "state",
+          "message"
+        ],
+        "title": "Announcing",
+        "type": "object"
+      },
       "Criterion": {
         "enum": [
           "language",
@@ -391,11 +420,18 @@
         "description": "While the tracker still requires seeding, a torrent is kept regardless.",
         "properties": {
           "keep_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "default": 14,
-            "maximum": 3650.0,
-            "minimum": 3.0,
-            "title": "Keep Days",
-            "type": "integer"
+            "title": "Keep Days"
           },
           "max_storage_gb": {
             "anyOf": [
@@ -647,6 +683,29 @@
         "title": "StorageView",
         "type": "object"
       },
+      "StoredFile": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "done"
+        ],
+        "title": "StoredFile",
+        "type": "object"
+      },
       "TmdbKey": {
         "properties": {
           "api_key": {
@@ -668,11 +727,122 @@
         "title": "TmdbKey",
         "type": "object"
       },
+      "TorrentDetails": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "all_downloaders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Downloaders"
+          },
+          "all_seeders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Seeders"
+          },
+          "connected_downloaders": {
+            "title": "Connected Downloaders",
+            "type": "integer"
+          },
+          "connected_seeders": {
+            "title": "Connected Seeders",
+            "type": "integer"
+          },
+          "downloaded": {
+            "title": "Downloaded",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "next_announce_seconds": {
+            "title": "Next Announce Seconds",
+            "type": "integer"
+          },
+          "piece_size": {
+            "title": "Piece Size",
+            "type": "integer"
+          },
+          "pieces": {
+            "title": "Pieces",
+            "type": "integer"
+          },
+          "pieces_done": {
+            "title": "Pieces Done",
+            "type": "integer"
+          },
+          "seeding_seconds": {
+            "title": "Seeding Seconds",
+            "type": "integer"
+          },
+          "trackers": {
+            "items": {
+              "$ref": "#/components/schemas/Announcing"
+            },
+            "title": "Trackers",
+            "type": "array"
+          },
+          "uploaded": {
+            "title": "Uploaded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "piece_size",
+          "pieces",
+          "pieces_done",
+          "downloaded",
+          "uploaded",
+          "added_at",
+          "seeding_seconds",
+          "connected_seeders",
+          "connected_downloaders",
+          "all_seeders",
+          "all_downloaders",
+          "next_announce_seconds",
+          "trackers"
+        ],
+        "title": "TorrentDetails",
+        "type": "object"
+      },
       "TorrentView": {
         "properties": {
           "download_rate": {
             "title": "Download Rate",
             "type": "integer"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
           },
           "full_size": {
             "title": "Full Size",
@@ -690,9 +860,31 @@
             "title": "Is Kept",
             "type": "boolean"
           },
+          "is_owed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Owed"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           },
           "peers": {
             "title": "Peers",
@@ -702,7 +894,7 @@
             "title": "Size",
             "type": "integer"
           },
-          "tracker_id": {
+          "time_left": {
             "anyOf": [
               {
                 "type": "string"
@@ -711,7 +903,18 @@
                 "type": "null"
               }
             ],
-            "title": "Tracker Id"
+            "title": "Time Left"
+          },
+          "tracker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracker"
           },
           "upload_rate": {
             "title": "Upload Rate",
@@ -737,9 +940,13 @@
         "required": [
           "info_hash",
           "name",
-          "tracker_id",
+          "tracker",
+          "page",
           "watched_at",
           "is_kept",
+          "is_owed",
+          "time_left",
+          "due_at",
           "in_use",
           "size",
           "full_size",
@@ -792,6 +999,10 @@
             "title": "Id",
             "type": "string"
           },
+          "must_be_whole": {
+            "title": "Must Be Whole",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -817,6 +1028,10 @@
               }
             ],
             "title": "Username"
+          },
+          "whole_torrents": {
+            "title": "Whole Torrents",
+            "type": "boolean"
           }
         },
         "required": [
@@ -824,7 +1039,9 @@
           "name",
           "has_two_factor",
           "username",
-          "problem"
+          "problem",
+          "whole_torrents",
+          "must_be_whole"
         ],
         "title": "TrackerView",
         "type": "object"
@@ -1031,6 +1248,19 @@
           "watched_at"
         ],
         "title": "WatchedView",
+        "type": "object"
+      },
+      "WholeTorrents": {
+        "properties": {
+          "is_on": {
+            "title": "Is On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_on"
+        ],
+        "title": "WholeTorrents",
         "type": "object"
       }
     }
@@ -1480,6 +1710,43 @@
           }
         },
         "summary": "Delete Torrent"
+      },
+      "get": {
+        "operationId": "read_torrent_web_torrents__info_hash__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "info_hash",
+            "required": true,
+            "schema": {
+              "title": "Info Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TorrentDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Torrent"
       }
     },
     "/web/torrents/{info_hash}/kept": {
@@ -1617,6 +1884,48 @@
           }
         },
         "summary": "Set Account"
+      }
+    },
+    "/web/trackers/{tracker_id}/whole": {
+      "put": {
+        "operationId": "use_whole_torrents_web_trackers__tracker_id__whole_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tracker_id",
+            "required": true,
+            "schema": {
+              "title": "Tracker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WholeTorrents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Whole Torrents"
       }
     },
     "/web/users": {

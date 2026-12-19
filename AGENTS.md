@@ -41,6 +41,7 @@ A change is done when `python scripts/check.py` passes.
 | Free name with its certificate | `adapters/ddns.py`, `adapters/acme.py` |
 | Moving in from StremHU Source | `adapters/stremhu.py` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
+| What the page of the torrents shows | `Engine.details`, `Retention.torrents`, `web/src/pages/torrents.tsx` |
 | Search by name from the player | `adapters/catalog.py`, `Discovery.search`, `list_episodes` in `discovery/_picking.py` |
 | Kodi | `adapters/kodi.py`, `accounts/_pairing.py` |
 | Prowlarr, Sonarr, Radarr | `adapters/torznab.py`, `Discovery.releases` |
@@ -84,7 +85,7 @@ A change is done when `python scripts/check.py` passes.
 - **With the VPN on, nothing may use the direct connection.** If something goes wrong, the torrents have to stop. After
   changing `engine/_settings.py` or `areas/vpn`, look at the packets too, not only at the tests.
 - **Delete only when you are certain.** If the result of a tracker's `owed_seeds` is not clear, it must raise an error,
-  not return an empty set: an empty set means that everything may be deleted.
+  not return nothing: an empty result means that everything may be deleted.
 - **`pop_alerts` frees the earlier events.** Never keep a reference to an event, only data copied from it.
 - **Logging in to a tracker uses the HTTP client directly**, not `_get`: this way a login page never starts another
   login.

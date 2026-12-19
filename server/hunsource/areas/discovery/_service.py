@@ -57,6 +57,7 @@ class Discovery:
         self._metadata = metadata
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
+        self._whole: dict[str, bool | None] = {}  # by tracker: what the administrator has chosen
         self._problems: dict[str, Text] = {}  # by tracker: why the last search failed
         self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
@@ -69,6 +70,7 @@ class Discovery:
     async def start(self) -> None:
         def work(session: Session) -> dict[str, Credentials]:
             rows = session.query(TrackerAccountRow).all()
+            self._whole = {row.tracker_id: row.whole_torrents for row in rows}
             return {row.tracker_id: Credentials(row.username, row.password, row.totp_secret) for row in rows}
 
         kinds = available_trackers()
@@ -104,14 +106,19 @@ class Discovery:
 
         self._problems.pop(tracker_id, None)
 
-    async def save_account(self, tracker_id: str, credentials: Credentials) -> None:
+    async def save_account(
+        self, tracker_id: str, credentials: Credentials, *, whole_torrents: bool | None = None
+    ) -> None:
         """Stores the account without trying it; it is used from the next start."""
+        if whole_torrents is not None:
+            self._whole[tracker_id] = whole_torrents
         await self._save(
             TrackerAccountRow(
                 tracker_id=tracker_id,
                 username=credentials.username,
                 password=credentials.password,
                 totp_secret=credentials.totp_secret,
+                whole_torrents=self._whole.get(tracker_id),  # a new password must not change it
             )
         )
 
@@ -121,6 +128,7 @@ class Discovery:
         if tracker is None:
             raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
         self._problems.pop(tracker_id, None)
+        self._whole.pop(tracker_id, None)
 
         def work(session: Session) -> None:
             session.execute(delete(TrackerAccountRow).where(TrackerAccountRow.tracker_id == tracker_id))
@@ -135,7 +143,17 @@ class Discovery:
             tracker = self._trackers.get(kind.id)
             username = tracker.username if tracker else None
             problem = self._problems.get(kind.id)
-            states.append(TrackerState(kind.id, kind.name, kind.has_two_factor, username, problem))
+            states.append(
+                TrackerState(
+                    kind.id,
+                    kind.name,
+                    kind.has_two_factor,
+                    username,
+                    problem,
+                    whole_torrents=self.needs_whole_torrent(kind.id),
+                    must_be_whole=kind.needs_whole_torrent,
+                )
+            )
         return states
 
     async def search(self, text: str, *, series: bool) -> list[Listing]:
@@ -433,12 +451,25 @@ class Discovery:
         return await self._db.run(work)
 
     def needs_whole_torrent(self, tracker_id: str) -> bool:
-        """Whether the tracker's rules require downloading the whole torrent, not just what is watched."""
+        """Whether to download the whole torrent, not just what is watched."""
+        chosen = self._whole.get(tracker_id)
         tracker = self._trackers.get(tracker_id)
-        return tracker is not None and tracker.needs_whole_torrent
+        return chosen if chosen is not None else tracker is not None and tracker.needs_whole_torrent
 
-    async def owed_seeds(self, tracker_id: str) -> set[str]:
-        """The torrents that still have to be seeded according to the tracker."""
+    async def use_whole_torrents(self, tracker_id: str, wanted: bool) -> None:
+        """Applies to a torrent from the next time it is opened. Nothing is deleted if it is turned off."""
+
+        def work(session: Session) -> None:
+            row = session.get(TrackerAccountRow, tracker_id)
+            if row is None:
+                raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
+            row.whole_torrents = wanted
+
+        await self._db.run(work)
+        self._whole[tracker_id] = wanted
+
+    async def owed_seeds(self, tracker_id: str) -> dict[str, str | None]:
+        """What still has to be seeded according to the tracker, and for how long if it tells."""
         tracker = self._trackers.get(tracker_id)
         if tracker is None:
             raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)

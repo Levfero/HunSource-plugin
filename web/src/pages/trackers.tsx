@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { t } from "../language";
-import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+import { Card, Check, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
 
 type Tracker = Schemas["TrackerView"];
 
@@ -63,7 +63,28 @@ function TrackerCard({ tracker }: { tracker: Tracker }) {
         </div>
       )}
       <Result error={remove.error} />
+      {tracker.username && <WholeTorrents tracker={tracker} />}
     </Card>
+  );
+}
+
+function WholeTorrents({ tracker }: { tracker: Tracker }) {
+  const change = api.useMutation("put", "/web/trackers/{tracker_id}/whole");
+  return (
+    <>
+      <Check
+        label={t("Mindig a teljes torrentet töltse le")}
+        hint={t(
+          "Kikapcsolva csak azt a részt tölti le, amelyet néztek. A meglévő torrentekre a következő megnyitásuktól érvényes.",
+        )}
+        checked={tracker.whole_torrents}
+        onChange={(is_on) => change.mutate({ params: { path: { tracker_id: tracker.id } }, body: { is_on } })}
+      />
+      {tracker.must_be_whole && !tracker.whole_torrents && (
+        <p className="error">{t("Ennek a trackernek a szabályzata a teljes letöltést kéri.")}</p>
+      )}
+      <Result error={change.error} />
+    </>
   );
 }
 

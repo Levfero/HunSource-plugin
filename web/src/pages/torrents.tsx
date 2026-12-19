@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, api, type Schemas } from "../api";
-import { ago, size } from "../format";
-import { t } from "../language";
-import { Card, Check, ConfirmButton, Loaded, Page, Result } from "../ui";
+import { ago, duration, percent, size, until } from "../format";
+import { locale, t } from "../language";
+import { Card, Check, ConfirmButton, Elsewhere, Fact, Loaded, Page, Result } from "../ui";
 
 type Torrent = Schemas["TorrentView"];
 
@@ -39,42 +39,148 @@ function sum(torrents: Torrent[], key: "size" | "download_rate" | "upload_rate")
   return torrents.reduce((total, torrent) => total + torrent[key], 0);
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
 function TorrentCard({ torrent }: { torrent: Torrent }) {
-  const isComplete = torrent.size >= torrent.full_size;
+  const [isOpen, setOpen] = useState(false);
   const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
+  const isComplete = torrent.size >= torrent.full_size;
   return (
-    <Card title={torrent.name}>
+    <Card title={torrent.page ? <Elsewhere href={torrent.page}>{torrent.name}</Elsewhere> : torrent.name}>
       <p className="facts">
-        <span>{isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`}</span>
+        <span>
+          {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`} (
+          {percent(torrent.size, torrent.full_size)})
+        </span>
         <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
         <span>{t("{count} kapcsolat", { count: torrent.peers })}</span>
-        {torrent.tracker_id && <span>{torrent.tracker_id}</span>}
+        {torrent.tracker && <span>{torrent.tracker}</span>}
         <span>
           {torrent.in_use
             ? t("most nézik")
             : torrent.watched_at && t("nézve {when}", { when: ago(torrent.watched_at) })}
         </span>
       </p>
+      <p>
+        {seeding(torrent)} {deletion(torrent)}
+      </p>
       <Check
-        label={t("Ne törlődjön magától")}
+        label={t("Megtartom")}
+        hint={t("Kivétel az automatikus törlés alól.")}
         checked={torrent.is_kept}
         onChange={(is_kept) =>
           keep.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_kept } })
         }
       />
       <Result error={keep.error} />
+      <details
+        onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
+      >
+        <summary>{t("Részletek")}</summary>
+        {isOpen && <Details torrent={torrent} />}
+      </details>
       <DeleteTorrent torrent={torrent} />
     </Card>
   );
+}
+
+function seeding({ is_owed, time_left }: Torrent): string {
+  if (is_owed) {
+    return time_left
+      ? t("Seedelni kell még: {time}.", { time: time_left })
+      : t("A tracker szerint még seedelni kell.");
+  }
+  return is_owed === false ? t("Már nem kell seedelni.") : t("Még nem tudni, hogy meddig kell seedelni.");
+}
+
+function deletion({ is_kept, is_owed, due_at }: Torrent): string {
+  if (is_kept) {
+    return t("Megtartod, ezért magától nem törlődik.");
+  }
+  if (!due_at) {
+    return t("Nincs kitűzve, hogy mikor törlődjön.");
+  }
+  const isDue = Date.parse(due_at) <= Date.now();
+  if (is_owed === false) {
+    return isDue ? t("Hamarosan törlődik.") : t("Törlődik: {when}.", { when: until(due_at) });
+  }
+  return isDue ? t("Utána törlődik.") : t("Utána törlődik, de legkorábban {when}.", { when: until(due_at) });
+}
+
+function Details({ torrent }: { torrent: Torrent }) {
+  const details = api.useQuery(
+    "get",
+    "/web/torrents/{info_hash}",
+    { params: { path: { info_hash: torrent.info_hash } } },
+    { refetchInterval: 3000 },
+  );
+  return (
+    <Loaded query={details}>
+      {(now) => (
+        <>
+          <dl className="numbers">
+            <Fact label={t("Letöltve összesen")} value={size(now.downloaded)} />
+            <Fact label={t("Feltöltve összesen")} value={size(now.uploaded)} />
+            <Fact label={t("Arány")} value={ratio(now.uploaded, now.downloaded)} />
+            <Fact label={t("Ennyi ideje seedel")} value={duration(now.seeding_seconds)} />
+            <Fact label={t("Hozzáadva")} value={ago(now.added_at)} />
+            <Fact
+              label={t("Darabok")}
+              value={`${now.pieces_done} / ${now.pieces} × ${size(now.piece_size)}`}
+            />
+            <Fact label={t("Seederek")} value={connected(now.connected_seeders, now.all_seeders)} />
+            <Fact label={t("Letöltők")} value={connected(now.connected_downloaders, now.all_downloaders)} />
+            <Fact label={t("Következő bejelentkezés")} value={duration(now.next_announce_seconds)} />
+          </dl>
+          <ul className="list">
+            {now.trackers.map((tracker) => (
+              <li key={tracker.host}>
+                <div>
+                  {tracker.host}
+                  <small className={tracker.state === "fails" ? "error" : "hint"}>
+                    {ANNOUNCING[tracker.state]} {tracker.message}
+                  </small>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">{t("Azonosító: {hash}", { hash: torrent.info_hash })}</p>
+          <details>
+            <summary>{t("Fájlok ({count})", { count: now.files.length })}</summary>
+            <ul className="list">
+              {now.files.map((file) => (
+                <li key={file.path}>
+                  <div>
+                    {file.path.replace(`${torrent.name}/`, "")}
+                    <small className="hint">
+                      {percent(file.done, file.size)}, {size(file.done)} / {size(file.size)}
+                    </small>
+                    <progress
+                      max={file.size || 1}
+                      value={file.size ? file.done : 1}
+                      aria-label={t("Letöltve")}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+const ANNOUNCING: Record<Schemas["Announcing"]["state"], string> = {
+  works: t("A tracker válaszol."),
+  fails: t("A tracker nem válaszol."),
+  waits: t("Még nem jelentkezett be."),
+};
+
+function ratio(uploaded: number, downloaded: number): string {
+  return downloaded > 0 ? (uploaded / downloaded).toLocaleString(locale, { maximumFractionDigits: 2 }) : "–";
+}
+
+function connected(count: number, all: number | null): string {
+  return all === null ? String(count) : t("{count} (összesen {all})", { count, all });
 }
 
 function DeleteTorrent({ torrent }: { torrent: Torrent }) {

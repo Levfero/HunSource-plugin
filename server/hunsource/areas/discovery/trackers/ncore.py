@@ -17,11 +17,14 @@ _CATEGORIES = [
     *("xvidser_hun", "xvidser", "dvdser_hun", "dvdser", "hdser_hun", "hdser"),
 ]
 
+_DETAILS = 'a[href*="action=details"]'
+
 
 class Ncore(Tracker):
     id = "ncore"
     name = "nCore"
     base_url = "https://ncore.pro"
+    page = "/torrents.php?action=details&id={id}"
     has_two_factor = True
     has_details = True
 
@@ -83,9 +86,14 @@ class Ncore(Tracker):
             raise Unavailable("Az nCore adatlapja most nem érhető el.")
         return "\n".join(page.text for page in pages)
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         page = await self._get_list("/hitnrun.php", params={"showall": "false"})
         content = page.css_first("#main_tartalom")
         if content is None:
             raise Unavailable("Az nCore hit and run listája nem olvasható.")
-        return url_parameters(content, 'a[href*="action=details"]', "id")
+        owed: dict[str, str | None] = dict.fromkeys(url_parameters(content, _DETAILS, "id"))
+        for time_left in content.css(".hnr_ttimespent"):
+            row = url_parameters(time_left.parent, _DETAILS, "id") if time_left.parent else set()
+            if len(row) == 1:  # otherwise it is not clear which torrent it belongs to
+                owed[row.pop()] = time_left.text(strip=True) or None
+        return owed

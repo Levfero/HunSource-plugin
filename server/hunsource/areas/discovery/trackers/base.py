@@ -5,6 +5,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
 from typing import Any, ClassVar
+from urllib.parse import quote
 
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
@@ -32,6 +33,7 @@ class Tracker(ABC):
     id: ClassVar[str]
     name: ClassVar[str]
     base_url: ClassVar[str]
+    page: ClassVar[str]  # of a torrent, with `{id}` in it
     login_page: ClassVar[str] = "/login.php"  # where the tracker sends visitors who are not logged in
     login_advice: ClassVar[Text | None] = None  # shown after a rejected login
     max_parallel: ClassVar[int] = 4
@@ -72,8 +74,9 @@ class Tracker(ABC):
         """One page of results (counted from 1), and whether there is a next page."""
 
     @abstractmethod
-    async def owed_seeds(self) -> set[str]:
-        """The torrents that still have to be seeded according to the tracker (hit and run).
+    async def owed_seeds(self) -> dict[str, str | None]:
+        """The torrents that still have to be seeded according to the tracker (hit and run), and for how long,
+        in the tracker's own words if it tells.
 
         Anything not in this set may be deleted. If the response is not clear, raise an error.
         """
@@ -133,6 +136,11 @@ class Tracker(ABC):
 
     async def close(self) -> None:
         await self._http.aclose()
+
+    @classmethod
+    def page_of(cls, torrent_id: str) -> str:
+        """Where the user can look at the torrent on the tracker's site."""
+        return cls.base_url + cls.page.format(id=quote(torrent_id, safe=""))
 
     @property
     def username(self) -> str:

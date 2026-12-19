@@ -8,7 +8,7 @@ const CLOCK = new Intl.DateTimeFormat(locale, {
   minute: "2-digit",
   second: "2-digit",
 });
-const PERIODS: [Intl.RelativeTimeFormatUnit, number][] = [
+const PERIODS: ["day" | "hour" | "minute", number][] = [
   ["day", 24 * 3600],
   ["hour", 3600],
   ["minute", 60],
@@ -30,6 +30,35 @@ export function ago(time: string, now = Date.now()): string {
   const seconds = (now - new Date(time).getTime()) / 1000;
   const period = PERIODS.find(([, length]) => seconds >= length);
   return period ? RELATIVE.format(-Math.floor(seconds / period[1]), period[0]) : t("az imént");
+}
+
+/** E.g. `5 nap múlva`. */
+export function until(time: string, now = Date.now()): string {
+  const seconds = (new Date(time).getTime() - now) / 1000;
+  const period = PERIODS.find(([, length]) => seconds >= 2 * length);
+  return period
+    ? RELATIVE.format(Math.round(seconds / period[1]), period[0])
+    : RELATIVE.format(Math.max(Math.ceil(seconds / 60), 1), "minute");
+}
+
+/** E.g. `2 nap 3 óra`; the two largest units are enough. */
+export function duration(seconds: number): string {
+  let rest = Math.max(seconds, 60);
+  const found: string[] = [];
+  for (const [unit, length] of PERIODS) {
+    const count = Math.floor(rest / length);
+    rest -= count * length;
+    if (count > 0 && found.length < 2) {
+      found.push(new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(count));
+    }
+  }
+  return found.join(" ");
+}
+
+/** Only says 100% if nothing is missing. */
+export function percent(done: number, size: number): string {
+  const part = size > 0 ? Math.floor((done / size) * 100) / 100 : 1;
+  return part.toLocaleString(locale, { style: "percent" });
 }
 
 export function clock(time: string): string {

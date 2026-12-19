@@ -46,9 +46,10 @@ async def test_rejected_login_is_not_repeated_until_the_pause_ends(tracker: Trac
 
 async def test_owed_seeds_are_read_from_the_hit_and_run_page(tracker: Tracker, ncore):
     ncore.owed = ["12", "345"]
-    assert await tracker.owed_seeds() == {"12", "345"}
+    ncore.time_left = {"345": "1 nap 2 óra"}
+    assert await tracker.owed_seeds() == {"12": None, "345": "1 nap 2 óra"}
     ncore.owed = []
-    assert await tracker.owed_seeds() == set()
+    assert await tracker.owed_seeds() == {}
 
 
 async def test_unreadable_hit_and_run_page_is_an_error_not_an_empty_list(tracker: Tracker, ncore):

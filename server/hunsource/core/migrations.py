@@ -20,4 +20,8 @@ MIGRATIONS: list[list[str]] = [
         "INSERT INTO watched_files SELECT user_id, info_hash, -1, '', '', watched_at FROM watched",
         "DROP TABLE watched",
     ],
+    [
+        "ALTER TABLE tracker_accounts ADD COLUMN whole_torrents BOOLEAN",
+        "ALTER TABLE watched_torrents ADD COLUMN was_owed BOOLEAN NOT NULL DEFAULT 0",
+    ],
 ]

@@ -29,6 +29,7 @@ class IpTorrents(Tracker):
     id = "iptorrents"
     name = "IPTorrents"
     base_url = "https://iptorrents.com"
+    page = "/t/{id}"
     # Strict limits: more requests at once are refused, so searches by name are left out too.
     max_parallel = 1
     searches_names = False
@@ -71,8 +72,8 @@ class IpTorrents(Tracker):
             resolution=next((value for pattern, value in _RESOLUTIONS if pattern.search(category)), None),
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         """Torrents with neither a 1:1 ratio nor 336 hours of seeding yet."""
         page = await self._get_list("/seeding_required.php")
         ids = {(row.attributes.get("id") or "").removeprefix("line") for row in page.css('tr[id^="line"]')}
-        return {torrent_id for torrent_id in ids if torrent_id.isdigit()}
+        return dict.fromkeys(torrent_id for torrent_id in ids if torrent_id.isdigit())

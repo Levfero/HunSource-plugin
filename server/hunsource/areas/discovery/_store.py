@@ -10,6 +10,7 @@ class TrackerAccountRow(Table):
     username: Mapped[str]
     password: Mapped[str]
     totp_secret: Mapped[str | None]
+    whole_torrents: Mapped[bool | None]  # none: as the tracker's rules say
 
 
 class TracksRow(Table):

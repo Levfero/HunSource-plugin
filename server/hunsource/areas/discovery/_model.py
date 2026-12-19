@@ -80,6 +80,8 @@ class TrackerState:
     has_two_factor: bool
     username: str | None  # none if there is no account
     problem: Text | None  # why the last search failed
+    whole_torrents: bool  # downloads everything, not only what is watched
+    must_be_whole: bool  # the tracker's rules require it
 
 
 @dataclass(frozen=True, slots=True)

@@ -22,6 +22,7 @@ class Bithumen(Tracker):
     id = "bithumen"
     name = "BitHUmen"
     base_url = "https://bithumen.be"
+    page = "/details.php?id={id}"
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         data = {"username": credentials.username, "password": credentials.password, "returnto": "/"}
@@ -55,8 +56,8 @@ class Bithumen(Tracker):
             resolution=720 if category in _HD else 480,
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         home = await self._get_list("/index.php")
         user_id = url_parameter(attribute(home, '#status a[href*="/userdetails.php?"]'), "id")
         page = await self._get_list("/hitnrun.php", params={"id": user_id, "hnr": "1"})
-        return url_parameters(page, 'td a[href*="/details.php?id="]', "id")
+        return dict.fromkeys(url_parameters(page, 'td a[href*="/details.php?id="]', "id"))

@@ -48,8 +48,11 @@ is libtorrent's own, self-contained format, and damage to it affects a single to
 ## Deleting takes the tracker's word
 
 The tracker keeps the record of what has to be seeded, so its list decides, not our own measurements. If the list cannot be
-read, nothing is deleted. For three days nothing is deleted even if the tracker requires nothing: a new download may show
-up on the list late. The storage limit cannot override any of this; a full disk is the lesser problem.
+read, nothing is deleted. The storage limit cannot override any of this; a full disk is the lesser problem.
+
+A new download may show up on the list late, so a torrent that is not there may only be too new. If it has been on the list
+since it was last watched, its absence means that it is settled, and it may go a day after watching. If it has never been
+there, three days have to pass. Watching it again starts this over, because something new may be downloaded from it.
 
 ## A wrong episode is worse than a missing one
 
