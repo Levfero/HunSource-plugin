@@ -39,4 +39,6 @@ sudo chown -R 1000:1000 /volume1/docker/hunsource/data
 | TrueNAS | Apps → Discover Apps → Install via YAML |
 | Unraid | the Compose Manager plugin, Add New Stack |
 
+We have not tried it on a NAS yet, and the names of the menus may differ between versions. What matters is the same everywhere: the contents of `compose.yaml`.
+
 It does not run on an older NAS with a 32-bit ARM processor. If port 7070 is taken, see [troubleshooting](../troubleshooting/#the-port-is-taken).

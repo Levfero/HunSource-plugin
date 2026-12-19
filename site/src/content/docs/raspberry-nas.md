@@ -39,4 +39,6 @@ sudo chown -R 1000:1000 /volume1/docker/hunsource/data
 | TrueNAS | Apps → Discover Apps → Install via YAML |
 | Unraid | a Compose Manager bővítmény, Add New Stack |
 
+A NAS-okon mi még nem próbáltuk, a menük neve változatonként eltérhet. A lényeg mindenhol ugyanaz: a `compose.yaml` tartalma.
+
 Régebbi, 32 bites ARM-os NAS-on nem fut. Ha a 7070-es port foglalt, a [hibaelhárításnál](../troubleshooting/#foglalt-a-port) megtalálod a megoldást.
