@@ -117,7 +117,7 @@ class Playback:
         viewing: Viewing | None,
     ) -> AsyncGenerator[bytes]:
         await self._retention.watched(torrent.info_hash, target.tracker_id, target.torrent_id)
-        whole = self._discovery.needs_whole_torrent(target.tracker_id)
+        whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
         chunks = self._engine.read(torrent, file.index, requested.start, requested.end, whole=whole)
         position, total = requested.start, 0
         if viewing:

@@ -40,6 +40,8 @@ const TORRENT = {
   name: "Egy.Film.2024",
   tracker: "nCore",
   page: "https://ncore.pro/torrents.php?action=details&id=1",
+  is_whole: false,
+  heeds_owed: true,
   is_owed: null as boolean | null,
   time_left: null as string | null,
   due_at: null as string | null,
@@ -226,6 +228,11 @@ test.each([
   [{ is_owed: false }, 5, "Már nem kell seedelni. Törlődik: 5 nap múlva."],
   [{ is_owed: false }, -1, "Már nem kell seedelni. Hamarosan törlődik."],
   [{ is_owed: false }, null, "Már nem kell seedelni. Nincs kitűzve, hogy mikor törlődjön."],
+  [
+    { heeds_owed: false },
+    5,
+    "A hit and run figyelése ki van kapcsolva ennél a trackernél. Törlődik: 5 nap múlva.",
+  ],
   [{ is_kept: true }, 5, "Még nem tudni, hogy meddig kell seedelni. Megtartod, ezért magától nem törlődik."],
 ])("the page tells what will happen to a torrent: %j, %s", async (change, days, expected) => {
   const due_at = days === null ? null : new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
@@ -285,6 +292,7 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
     body: {
       retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
     },
   });
@@ -321,6 +329,7 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
     problem: null,
     whole_torrents: false,
     must_be_whole: false,
+    heeds_owed: true,
     needs_cookie: false,
     site: "https://ncore.pro",
   };
@@ -350,6 +359,7 @@ test("where only a person can log in, the cookie of the browser is asked for", a
     problem: "Csak böngészőben lehet belépni.",
     whole_torrents: false,
     must_be_whole: false,
+    heeds_owed: true,
     needs_cookie: true,
     site: "https://huntorrent.org",
   };
@@ -411,6 +421,7 @@ test("a VPN server can be added from its file", async () => {
 const SERVER_SETTINGS = {
   retention: { keep_days: 14, max_storage_gb: null },
   limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+  connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
   has_tmdb_key: false,
 };
 
@@ -595,6 +606,7 @@ test("backups can be made and downloaded", async () => {
     body: {
       retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
     },
   });
@@ -631,4 +643,71 @@ test("a criterion has a list of its own only while it decides the order", async 
   click("Mentés");
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]?.body).toMatchObject({ order: ["tracker"], trackers: ["ncore"], hide_3d: true });
+});
+
+test("a single torrent can be downloaded as a whole", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
+  answers["PUT /web/torrents/abc/whole"] = () => ({});
+  open("/torrentek");
+  fireEvent.click(await screen.findByLabelText(/^Teljes letöltés/));
+  await waitFor(() =>
+    expect(requests).toEqual([{ what: "PUT /web/torrents/abc/whole", body: { is_on: true } }]),
+  );
+});
+
+test("ignoring what has to be seeded needs a second thought, and stays visible", async () => {
+  const tracker = {
+    id: "ncore",
+    name: "nCore",
+    has_two_factor: true,
+    username: "anna",
+    problem: null,
+    whole_torrents: false,
+    must_be_whole: false,
+    heeds_owed: true,
+    needs_cookie: false,
+    site: "https://ncore.pro",
+  };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/trackers"] = () => ({ body: [tracker] });
+  answers["PUT /web/trackers/ncore/owed"] = (body) => {
+    tracker.heeds_owed = (body as { count: boolean }).count;
+    return {};
+  };
+  open("/trackerek");
+  fireEvent.click(await screen.findByText("Hit and run"));
+  click("Figyelés kikapcsolása");
+  expect(requests).toEqual([]);
+  expect(screen.getByText(/büntetést adhat/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Kikapcsolás" }));
+  expect(await screen.findByText(/még seedelned kellene\.$/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Figyelés bekapcsolása" }));
+  await waitFor(() => expect(requests.map(({ body }) => body)).toEqual([{ count: false }, { count: true }]));
+});
+
+test("the connection of the torrents can be changed", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: {
+      retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
+      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
+      has_tmdb_key: false,
+    },
+  });
+  answers["PUT /web/settings/connection"] = () => ({});
+  open("/szerver");
+  const form = (await screen.findByLabelText("Port")).closest("form") as HTMLElement;
+  fireEvent.change(within(form).getByLabelText("Port"), { target: { value: "50000" } });
+  fireEvent.change(within(form).getByLabelText("Titkosítás"), { target: { value: "required" } });
+  fireEvent.click(within(form).getByLabelText(/^uTP/));
+  fireEvent.click(within(form).getByRole("button", { name: "Mentés" }));
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]?.body).toEqual({
+    port: 50000,
+    forwards_port: false,
+    encryption: "required",
+    utp: false,
+  });
 });

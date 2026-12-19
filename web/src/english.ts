@@ -463,4 +463,33 @@ export const ENGLISH = {
   "Sima (SDR)": "Ordinary (SDR)",
   "Sima képernyőn kettőzött vagy összenyomott a képe.":
     "On an ordinary screen its picture is doubled or squeezed.",
+  "Teljes letöltés": "Download everything",
+  "Az egészet letölti, nem csak azt, amit néztek. Így többet tudsz visszatölteni.":
+    "Downloads all of it, not only what you watch. This way you can upload more.",
+  "A hit and run figyelése ki van kapcsolva ennél a trackernél.":
+    "Hit and run is not watched on this tracker.",
+  "A szerver azt is törölheti, amit ennél a trackernél még seedelned kellene.":
+    "The server may also delete what you would still have to seed on this tracker.",
+  "Törlés előtt a szerver megnézi a tracker listáján, hogy mit kell még seedelned, és azt megtartja.":
+    "Before deleting, the server looks at the list of the tracker for what you still have to seed, and keeps that.",
+  "Figyelés kikapcsolása": "Stop watching it",
+  "Figyelés bekapcsolása": "Watch it again",
+  "Ezután azt is törölheti, amit még seedelned kellene. Ezért a tracker büntetést adhat, akár a fiókodat is letilthatja. Biztosan kikapcsolod?":
+    "After this it may also delete what you would still have to seed. The tracker may punish you for that, and even disable your account. Are you sure?",
+  "Kapcsolódás a többi letöltőhöz": "Connecting to the other downloaders",
+  "Alapból a legtöbb hálózaton ez a leggyorsabb. Csak akkor állítsd át, ha tudod, miért kell.":
+    "The defaults are the fastest on most networks. Only change them if you know why.",
+  Port: "Port",
+  "Üresen az indításkor megadott, általában a 6881. Dockerben a compose.yaml fájlban is át kell írni.":
+    "If empty, the one given at the start, usually 6881. In Docker it has to be changed in compose.yaml too.",
+  "Port megnyitása a routeren (UPnP)": "Open the port on the router (UPnP)",
+  "Megkéri a routert, hogy engedje be a letöltőket. Dockerben általában nem működik.":
+    "Asks the router to let downloaders in. It usually does not work in Docker.",
+  Titkosítás: "Encryption",
+  "Engedélyezve (ajánlott)": "Allowed (recommended)",
+  "Kötelező, kevesebb kapcsolattal": "Required, with fewer connections",
+  "Előreengedi a hálózat többi forgalmát. Kikapcsolva csak TCP-t használ.":
+    "Lets the other traffic of the network go first. Without it only TCP is used.",
+  "Bekapcsolt VPN mellett a port, a UPnP és az uTP nem számít: minden az alagúton megy át.":
+    "While the VPN is on, the port, UPnP and uTP do not count: everything goes through the tunnel.",
 };

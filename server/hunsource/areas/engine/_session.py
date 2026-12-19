@@ -10,6 +10,7 @@ import libtorrent as lt
 
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._settings import (
+    Connection,
     Limits,
     Network,
     limit_settings,
@@ -40,8 +41,9 @@ class TorrentSession:
         self._signing_off: set[str] = set()  # the tracker has not confirmed yet that they signed off
         self._quiet = asyncio.Event()  # both sets are empty
 
-    async def start(self, network: Network) -> None:
-        self._session = lt.session(session_settings(self._listen, network))
+    async def start(self, network: Network, connection: Connection) -> None:
+        self._network, self._connection = network, connection
+        self._session = lt.session(session_settings(self._listen, network, connection))
         # libtorrent writes one byte when there are events to process. It cannot be given a Python
         # function, because it would call that on its own thread, waiting for the GIL.
         self._wakeup, self._signal = socket.socketpair()
@@ -56,8 +58,13 @@ class TorrentSession:
     async def use_network(self, network: Network) -> None:
         """Switches every torrent over. Nothing of the old connections remains."""
         await self._say_goodbye()
-        self._session.apply_settings(network_settings(self._listen, network))
+        self._network = network
+        self._session.apply_settings(network_settings(self._listen, network, self._connection))
         self._session.resume()
+
+    def use_connection(self, connection: Connection) -> None:
+        self._connection = connection
+        self._session.apply_settings(network_settings(self._listen, self._network, connection))
 
     def announce(self, handle: "lt.torrent_handle") -> None:
         """Calls the trackers now; after a failure libtorrent would wait longer and longer."""

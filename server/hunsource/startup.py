@@ -19,7 +19,7 @@ from hunsource.adapters.torznab import torznab_router
 from hunsource.adapters.web import web_router
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
-from hunsource.areas.engine import Engine, Limits
+from hunsource.areas.engine import Connection, Engine, Limits
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore
@@ -67,7 +67,7 @@ class Services:
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
         self.log.start()
-        await self.engine.start(await self.vpn.network())
+        await self.engine.start(await self.vpn.network(), await self.settings.load(Connection))
         self.engine.use_limits(await self.settings.load(Limits))
         try:
             await self.vpn.start()

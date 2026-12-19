@@ -5,14 +5,16 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from hunsource.areas.engine import Proxy
+from hunsource.areas.engine import Connection, Direct, Proxy
+from hunsource.areas.engine._settings import network_settings
 from hunsource.areas.vpn._config import parse, render
 from hunsource.core.errors import InvalidRequest, NotFound
 from tests.fake_wireproxy import FAR_END
-from tests.swarm import PIECE, Swarm
+from tests.swarm import PIECE, Swarm, listen_address
 
 MOVIE = "tt1234567"
 HERE = "127.0.0.1"
@@ -284,3 +286,27 @@ def test_wrong_configuration_names_the_field_without_its_value(old, new, named):
         parse(config().replace(old, new))
     assert named in str(error.value)
     assert KEY not in str(error.value)
+
+
+def test_connection_settings_never_open_a_way_around_the_tunnel(run, movie):
+    wishes = Connection(port=45678, forwards_port=True, encryption="required", utp=True)
+    names = ("listen_interfaces", "enable_upnp", "enable_natpmp", "enable_outgoing_utp", "out_enc_policy")
+    listen = "0.0.0.0:6881,[::]:6881s"
+    direct: dict[str, Any] = dict(network_settings(listen, Direct(), wishes))
+    assert [direct[name] for name in names] == ["0.0.0.0:45678,[::]:45678s", True, True, True, 0]
+    tunnelled: dict[str, Any] = dict(network_settings(listen, Proxy(1, "a", "b"), wishes))
+    assert [tunnelled[name] for name in names] == ["127.0.0.1:0", False, False, False, 0]
+    assert direct.keys() <= tunnelled.keys()  # nothing of the direct one is left when they change
+    usual: dict[str, Any] = dict(network_settings(listen, Direct(), Connection()))
+    assert [usual[name] for name in names] == [listen, False, False, True, 1]
+
+    port = int(listen_address().rpartition(":")[2])
+    with run() as server:
+        turn_on(server, "budapest")
+        engine = server.services.engine
+        used = lambda: dict[str, Any](engine._session._session.get_settings())  # noqa: E731
+        # Without asking a real router for anything.
+        server.client.portal.call(engine.use_connection, Connection(port=port, encryption="required"))
+        assert (used()["listen_interfaces"], used()["out_enc_policy"]) == ("127.0.0.1:0", 0)
+        server.call(server.services.vpn.turn_off)
+        assert (used()["listen_interfaces"], used()["out_enc_policy"]) == (f"127.0.0.1:{port}", 0)

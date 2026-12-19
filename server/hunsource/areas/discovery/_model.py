@@ -91,6 +91,7 @@ class TrackerState:
     problem: Text | None  # why the last search failed
     whole_torrents: bool  # downloads everything, not only what is watched
     must_be_whole: bool  # the tracker's rules require it
+    heeds_owed: bool  # what has to be seeded is not deleted
     needs_cookie: bool  # instead of a password
     site: str
 

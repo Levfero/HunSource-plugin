@@ -169,10 +169,12 @@ ADMIN_ONLY = [
     ("PUT", "/trackers/ncore"),
     ("DELETE", "/trackers/ncore"),
     ("PUT", "/trackers/ncore/whole"),
+    ("PUT", "/trackers/ncore/owed"),
     ("GET", "/torrents"),
     ("GET", "/torrents/abc"),
     ("DELETE", "/torrents/abc"),
     ("PUT", "/torrents/abc/kept"),
+    ("PUT", "/torrents/abc/whole"),
     ("GET", "/settings"),
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
@@ -182,6 +184,7 @@ ADMIN_ONLY = [
     ("GET", "/backups/abc"),
     ("GET", "/playbacks"),
     ("PUT", "/settings/limits"),
+    ("PUT", "/settings/connection"),
     ("GET", "/https"),
     ("PUT", "/https"),
     ("PUT", "/https/certificate"),
@@ -303,6 +306,7 @@ def test_tracker_accounts_change_while_the_server_is_running(server, admin, ncor
         "problem": None,
         "whole_torrents": False,
         "must_be_whole": False,
+        "heeds_owed": True,
         "needs_cookie": False,
         "site": "https://ncore.pro",
     }
@@ -467,6 +471,7 @@ def test_settings_survive_a_restart(run_server, catalogs):
         assert browser("GET", "/settings") == {
             "retention": {"keep_days": 14, "max_storage_gb": None, "cleanup_hour": 4},
             "limits": {"download_mbps": None, "upload_mbps": None, "max_connections": 300},
+            "connection": {"port": None, "forwards_port": False, "encryption": "allowed", "utp": True},
             "has_tmdb_key": False,
         }
         browser("PUT", "/settings/retention", 422, {"keep_days": -1, "max_storage_gb": None})

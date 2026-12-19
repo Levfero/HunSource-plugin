@@ -87,6 +87,7 @@ function TrackerCard({ tracker }: { tracker: Tracker }) {
       )}
       <Result error={remove.error} />
       {tracker.username && <WholeTorrents tracker={tracker} />}
+      {tracker.username && <HitAndRun tracker={tracker} />}
     </Card>
   );
 }
@@ -106,6 +107,47 @@ function WholeTorrents({ tracker }: { tracker: Tracker }) {
       {tracker.must_be_whole && !tracker.whole_torrents && (
         <p className="error">{t("Ennek a trackernek a szabályzata a teljes letöltést kéri.")}</p>
       )}
+      <Result error={change.error} />
+    </>
+  );
+}
+
+function HitAndRun({ tracker }: { tracker: Tracker }) {
+  const change = api.useMutation("put", "/web/trackers/{tracker_id}/owed");
+  const heed = (count: boolean) =>
+    change.mutate({ params: { path: { tracker_id: tracker.id } }, body: { count } });
+  return (
+    <>
+      {!tracker.heeds_owed && (
+        <p className="error">
+          {t("A szerver azt is törölheti, amit ennél a trackernél még seedelned kellene.")}
+        </p>
+      )}
+      <details open={!tracker.heeds_owed}>
+        <summary>Hit and run</summary>
+        <div className="stack">
+          <p className="hint">
+            {t(
+              "Törlés előtt a szerver megnézi a tracker listáján, hogy mit kell még seedelned, és azt megtartja.",
+            )}
+          </p>
+          {tracker.heeds_owed ? (
+            <ConfirmButton
+              label={t("Figyelés kikapcsolása")}
+              confirm={t("Kikapcsolás")}
+              disabled={change.isPending}
+              question={t(
+                "Ezután azt is törölheti, amit még seedelned kellene. Ezért a tracker büntetést adhat, akár a fiókodat is letilthatja. Biztosan kikapcsolod?",
+              )}
+              onConfirm={() => heed(false)}
+            />
+          ) : (
+            <button type="button" className="primary" disabled={change.isPending} onClick={() => heed(true)}>
+              {t("Figyelés bekapcsolása")}
+            </button>
+          )}
+        </div>
+      </details>
       <Result error={change.error} />
     </>
   );

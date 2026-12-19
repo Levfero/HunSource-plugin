@@ -167,6 +167,46 @@
         "title": "CardPreview",
         "type": "object"
       },
+      "Connection": {
+        "description": "How to connect to other peers. The defaults are the best for nearly everybody.",
+        "properties": {
+          "encryption": {
+            "default": "allowed",
+            "enum": [
+              "allowed",
+              "required",
+              "off"
+            ],
+            "title": "Encryption",
+            "type": "string"
+          },
+          "forwards_port": {
+            "default": false,
+            "title": "Forwards Port",
+            "type": "boolean"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1024.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "utp": {
+            "default": true,
+            "title": "Utp",
+            "type": "boolean"
+          }
+        },
+        "title": "Connection",
+        "type": "object"
+      },
       "Criterion": {
         "enum": [
           "language",
@@ -465,6 +505,19 @@
           "config"
         ],
         "title": "NewVpnServer",
+        "type": "object"
+      },
+      "OwedSeeds": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "OwedSeeds",
         "type": "object"
       },
       "OwnCertificate": {
@@ -907,6 +960,9 @@
       },
       "SettingsView": {
         "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/Connection"
+          },
           "has_tmdb_key": {
             "title": "Has Tmdb Key",
             "type": "boolean"
@@ -921,6 +977,7 @@
         "required": [
           "retention",
           "limits",
+          "connection",
           "has_tmdb_key"
         ],
         "title": "SettingsView",
@@ -1121,6 +1178,10 @@
             "title": "Full Size",
             "type": "integer"
           },
+          "heeds_owed": {
+            "title": "Heeds Owed",
+            "type": "boolean"
+          },
           "in_use": {
             "title": "In Use",
             "type": "boolean"
@@ -1143,6 +1204,10 @@
               }
             ],
             "title": "Is Owed"
+          },
+          "is_whole": {
+            "title": "Is Whole",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -1217,6 +1282,8 @@
           "page",
           "watched_at",
           "is_kept",
+          "is_whole",
+          "heeds_owed",
           "is_owed",
           "time_left",
           "due_at",
@@ -1297,6 +1364,10 @@
             "title": "Has Two Factor",
             "type": "boolean"
           },
+          "heeds_owed": {
+            "title": "Heeds Owed",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1352,6 +1423,7 @@
           "problem",
           "whole_torrents",
           "must_be_whole",
+          "heeds_owed",
           "needs_cookie",
           "site"
         ],
@@ -1560,6 +1632,19 @@
           "watched_at"
         ],
         "title": "WatchedView",
+        "type": "object"
+      },
+      "WholeTorrent": {
+        "properties": {
+          "is_on": {
+            "title": "Is On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_on"
+        ],
+        "title": "WholeTorrent",
         "type": "object"
       },
       "WholeTorrents": {
@@ -1998,6 +2083,37 @@
         "summary": "Read Settings"
       }
     },
+    "/web/settings/connection": {
+      "put": {
+        "operationId": "set_connection_web_settings_connection_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Connection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Connection"
+      }
+    },
     "/web/settings/limits": {
       "put": {
         "operationId": "set_limits_web_settings_limits_put",
@@ -2231,6 +2347,49 @@
         "summary": "Keep Torrent"
       }
     },
+    "/web/torrents/{info_hash}/whole": {
+      "put": {
+        "description": "Takes effect at once. The setting of the tracker does not count for this torrent any more.",
+        "operationId": "use_whole_torrent_web_torrents__info_hash__whole_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "info_hash",
+            "required": true,
+            "schema": {
+              "title": "Info Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WholeTorrent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Whole Torrent"
+      }
+    },
     "/web/tracker-names": {
       "get": {
         "operationId": "names_web_tracker_names_get",
@@ -2346,6 +2505,49 @@
           }
         },
         "summary": "Set Account"
+      }
+    },
+    "/web/trackers/{tracker_id}/owed": {
+      "put": {
+        "description": "Whether the hit and run list of the tracker counts when something is going to be deleted.",
+        "operationId": "heed_owed_seeds_web_trackers__tracker_id__owed_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tracker_id",
+            "required": true,
+            "schema": {
+              "title": "Tracker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwedSeeds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Heed Owed Seeds"
       }
     },
     "/web/trackers/{tracker_id}/whole": {

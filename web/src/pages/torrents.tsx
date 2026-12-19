@@ -42,6 +42,7 @@ function sum(torrents: Torrent[], key: "size" | "download_rate" | "upload_rate")
 function TorrentCard({ torrent }: { torrent: Torrent }) {
   const [isOpen, setOpen] = useState(false);
   const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
+  const whole = api.useMutation("put", "/web/torrents/{info_hash}/whole");
   const isComplete = torrent.size >= torrent.full_size;
   return (
     <Card title={torrent.page ? <Elsewhere href={torrent.page}>{torrent.name}</Elsewhere> : torrent.name}>
@@ -70,7 +71,15 @@ function TorrentCard({ torrent }: { torrent: Torrent }) {
           keep.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_kept } })
         }
       />
-      <Result error={keep.error} />
+      <Check
+        label={t("Teljes letöltés")}
+        hint={t("Az egészet letölti, nem csak azt, amit néztek. Így többet tudsz visszatölteni.")}
+        checked={torrent.is_whole}
+        onChange={(is_on) =>
+          whole.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_on } })
+        }
+      />
+      <Result error={keep.error ?? whole.error} />
       <details
         onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
       >
@@ -82,7 +91,10 @@ function TorrentCard({ torrent }: { torrent: Torrent }) {
   );
 }
 
-function seeding({ is_owed, time_left }: Torrent): string {
+function seeding({ heeds_owed, is_owed, time_left }: Torrent): string {
+  if (!heeds_owed) {
+    return t("A hit and run figyelése ki van kapcsolva ennél a trackernél.");
+  }
   if (is_owed) {
     return time_left
       ? t("Seedelni kell még: {time}.", { time: time_left })
@@ -91,7 +103,7 @@ function seeding({ is_owed, time_left }: Torrent): string {
   return is_owed === false ? t("Már nem kell seedelni.") : t("Még nem tudni, hogy meddig kell seedelni.");
 }
 
-function deletion({ is_kept, is_owed, due_at }: Torrent): string {
+function deletion({ is_kept, heeds_owed, is_owed, due_at }: Torrent): string {
   if (is_kept) {
     return t("Megtartod, ezért magától nem törlődik.");
   }
@@ -99,7 +111,7 @@ function deletion({ is_kept, is_owed, due_at }: Torrent): string {
     return t("Nincs kitűzve, hogy mikor törlődjön.");
   }
   const isDue = Date.parse(due_at) <= Date.now();
-  if (is_owed === false) {
+  if (is_owed === false || !heeds_owed) {
     return isDue ? t("Hamarosan törlődik.") : t("Törlődik: {when}.", { when: until(due_at) });
   }
   return isDue ? t("Utána törlődik.") : t("Utána törlődik, de legkorábban {when}.", { when: until(due_at) });

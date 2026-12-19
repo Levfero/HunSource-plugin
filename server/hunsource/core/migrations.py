@@ -34,4 +34,8 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE torrent_files ADD COLUMN used_at DATETIME NOT NULL DEFAULT '2000-01-01 00:00:00.000000'",
         "UPDATE torrent_files SET used_at = strftime('%Y-%m-%d %H:%M:%f000', 'now')",
     ],
+    [
+        "ALTER TABLE tracker_accounts ADD COLUMN heeds_owed BOOLEAN NOT NULL DEFAULT 1",
+        "ALTER TABLE watched_torrents ADD COLUMN is_whole BOOLEAN",
+    ],
 ]
