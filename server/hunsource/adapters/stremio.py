@@ -7,6 +7,7 @@ from typing import Any, Literal
 from urllib.parse import parse_qsl, quote
 
 from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.catalog import CATALOGS, TORRENT_PREFIXES, parse_torrent_id
@@ -97,8 +98,13 @@ def stremio_router(
                 {"name": "meta", "types": ["movie", "series"], "idPrefixes": TORRENT_PREFIXES},
             ],
             "catalogs": CATALOGS,
-            "behaviorHints": {"configurable": False},
+            "behaviorHints": {"configurable": True},
         }
+
+    @router.get("/configure")
+    async def configure() -> RedirectResponse:
+        """Players open this address from the settings button of the add-on."""
+        return RedirectResponse("/#/lista")
 
     @router.get("/stream/{media_type}/{media_id}.json")
     async def streams(
