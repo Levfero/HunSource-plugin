@@ -6,8 +6,8 @@ from dataclasses import dataclass
 _EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9]{1,4}$")
 _TEAM_IN_FRONT = re.compile(r"^\s*\[([^\]]+)\]\s*")
 _GROUP_AT_THE_END = re.compile(r"-\s?([A-Za-z0-9]{2,20})$")
-# The second half of words like WEB-DL, not a group.
-_NOT_A_GROUP = {"dl", "rip", "hd", "ray", "ma", "hra", "x"}
+# An episode, or the second half of a word like WEB-DL.
+_NOT_A_GROUP = re.compile(r"e?\d+|dl|rip|hd|ray|ma|hra|x", re.IGNORECASE)
 _YEAR = re.compile(r"(?<=[ (\[])(?:19|20)\d{2}(?=$|[ )\]])")
 # The title ends where any of these starts.
 _AFTER_THE_TITLE = re.compile(
@@ -46,8 +46,10 @@ class Release:
 def read_release(file_name: str, torrent_name: str) -> Release:
     """The file's name comes first; the torrent's name fills in what is missing from it."""
     file, torrent = _read(file_name), _read(torrent_name)
+    # Release groups often abbreviate the name of the file, e.g. `group-tmov.2024.720p.mkv`.
+    is_short = file.title is not None and file.title.islower() and " " not in file.title
     return Release(
-        title=file.title or torrent.title,
+        title=(torrent.title if is_short else None) or file.title or torrent.title,
         year=file.year or torrent.year,
         group=file.group or torrent.group,
         network=file.network or torrent.network,
@@ -60,7 +62,7 @@ def _read(name: str) -> Release:
     team = _TEAM_IN_FRONT.match(text)
     text = text[team.end() :] if team else text
     group = _GROUP_AT_THE_END.search(text)
-    if group and group[1].lower() in _NOT_A_GROUP:
+    if group and _NOT_A_GROUP.fullmatch(group[1]):
         group = None
     text = re.sub(r"[._]+", " ", text)
     end = _AFTER_THE_TITLE.search(text)

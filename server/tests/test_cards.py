@@ -156,6 +156,15 @@ def test_no_template_can_keep_the_server_busy(template):
         ("2012.2009.720p.mkv", "", ("2012", "2009", None, None, ())),
         ("Mad.Max.1979.1080p.WEB-DL.mkv", "", ("Mad Max", "1979", None, None, ())),
         ("Mozi (2019).avi", "", ("Mozi", "2019", None, None, ())),
+        # an episode is not a group
+        ("Egy Anime - E029.mkv", "", ("Egy Anime", None, None, None, ())),
+        ("Egy Anime 203-205.avi", "[Team] Egy Anime", ("Egy Anime 203-205", None, "Team", None, ())),
+        # the abbreviated names of release groups
+        (
+            "csapat-ef.2023.720p.web.mkv",
+            "Egy.Film.2023.720p-CSAPAT",
+            ("Egy Film", "2023", "CSAPAT", None, ()),
+        ),
     ],
 )
 def test_release_names(file, torrent, expected):
