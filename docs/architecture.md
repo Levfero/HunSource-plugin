@@ -130,6 +130,7 @@ seeds, it keeps just the downloaders. Switching re-adds the torrent, keeping the
 | Place in the data folder | Contents |
 | :--- | :--- |
 | `hunsource.db` | users, tracker accounts, downloaded `.torrent` files, languages of torrents, what was watched |
+| `backups/` | a copy of the database, the signing key and the certificates for each of the last days |
 | `torrents/<id>.resume` | the state of one torrent, used to continue after a restart |
 | `downloads/<id>/` | the files of one torrent |
 

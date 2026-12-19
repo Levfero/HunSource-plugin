@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hunsource.core.db import Table
@@ -27,10 +29,11 @@ class TracksRow(Table):
 
 
 class TorrentFileRow(Table):
-    """A downloaded .torrent file. Playback links refer to it, so it must not expire on its own."""
+    """A downloaded .torrent file. Playback links refer to it, so it has to outlive the search by far."""
 
     __tablename__ = "torrent_files"
 
     tracker_id: Mapped[str] = mapped_column(primary_key=True)
     torrent_id: Mapped[str] = mapped_column(primary_key=True)
     data: Mapped[bytes]
+    used_at: Mapped[datetime]  # last found or played, to the day

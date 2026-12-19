@@ -1,4 +1,4 @@
-"""Command line: `python -m hunsource serve | reset-password NAME | import-stremhu | forget-stremhu`."""
+"""Command line: `python -m hunsource serve | reset-password | restore | import-stremhu | forget-stremhu`."""
 
 import argparse
 import asyncio
@@ -11,6 +11,7 @@ import uvicorn
 from hunsource.adapters.https import GOODBYE_SECONDS
 from hunsource.adapters.stremhu import OldServer, forget, give_to_user, take_over
 from hunsource.areas.accounts import Accounts
+from hunsource.core.backup import restore
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.errors import AppError, InvalidRequest
@@ -26,6 +27,10 @@ def main() -> int:
     commands.add_parser("serve", help="a szerver indítása")
     reset = commands.add_parser("reset-password", help="új jelszó, ha a régi elveszett; futás közben is")
     reset.add_argument("name")
+    put_back = commands.add_parser(
+        "restore", help="egy biztonsági mentés visszaállítása; a szerver nem futhat"
+    )
+    put_back.add_argument("file", type=Path, help="a mentés neve vagy elérési útja")
     import_old = commands.add_parser("import-stremhu", help="átköltözés a StremHU Source adataival")
     forget_old = commands.add_parser("forget-stremhu", help="a régi szerver adatainak végleges törlése")
     for command in (import_old, forget_old):
@@ -49,6 +54,8 @@ def main() -> int:
         match arguments.command:
             case "reset-password":
                 asyncio.run(_reset_password(config, arguments.name))
+            case "restore":
+                _restore(config, arguments.file)
             case "import-stremhu":
                 asyncio.run(_import(config, arguments.folder or config.data_dir))
             case "forget-stremhu":
@@ -69,6 +76,11 @@ async def _reset_password(config: Config, name: str) -> None:
         print("Az új jelszó elmentve.")
     finally:
         db.close()
+
+
+def _restore(config: Config, file: Path) -> None:
+    restore(file if file.is_file() else config.data_dir / "backups" / file.name, config.data_dir)
+    print("A mentés visszaállítva. Az eddigi állapotról is készült mentés. Most elindíthatod a szervert.")
 
 
 async def _import(config: Config, folder: Path) -> None:

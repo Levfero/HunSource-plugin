@@ -55,6 +55,7 @@ A change is done when `python scripts/check.py` passes.
 | New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |
 | A text that the user sees | an error or a `Text` on the server, `t("...")` on the pages; a test tells if it has no translation |
 | Another language | `core/texts.py` and a file like `core/english.py`; `web/src/language.ts` and a file like `web/src/english.ts` |
+| Backups, and what they contain | `core/backup.py` |
 | Change to an existing table | a new step at the end of `core/migrations.py` |
 
 ## Rules

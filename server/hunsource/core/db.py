@@ -21,6 +21,17 @@ class Database:
         self._engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
         event.listen(self._engine, "connect", _configure_connection)
 
+    def is_outdated(self) -> bool:
+        """Whether `prepare` is going to change the tables of an earlier version."""
+        with self._engine.connect() as connection:
+            version = connection.exec_driver_sql("PRAGMA user_version").scalar_one()
+            return bool(inspect(connection).get_table_names()) and version < len(MIGRATIONS)
+
+    def copy_to(self, path: Path) -> None:
+        """Writes a whole and compact copy, even while others are writing."""
+        with self._engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+            connection.exec_driver_sql("VACUUM INTO ?", (str(path),))
+
     def prepare(self) -> None:
         """Creates the tables, or brings those of an earlier version up to date."""
         with self._engine.begin() as connection:

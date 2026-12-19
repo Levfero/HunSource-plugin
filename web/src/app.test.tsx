@@ -582,3 +582,27 @@ test("only the groups with a page for the user are in the menu", async () => {
   expect(menu.queryByRole("heading")).toBeNull(); // a single group needs no title
   expect(menu.getByRole("link", { name: "Streamlista" }).getAttribute("aria-current")).toBe("page");
 });
+
+test("backups can be made and downloaded", async () => {
+  const backups = [{ name: "hunsource-1.zip", at: "2026-01-01T10:00:00Z", size: 2 * 1024 ** 2 }];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: {
+      retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
+      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      has_tmdb_key: false,
+    },
+  });
+  answers["GET /web/backups"] = () => ({ body: backups });
+  answers["POST /web/backups"] = () => {
+    backups.unshift({ name: "hunsource-2.zip", at: new Date().toISOString(), size: 1024 ** 2 });
+    return { status: 201, body: backups[0] };
+  };
+  open("/szerver");
+  fireEvent.click(await screen.findByRole("button", { name: "Mentés most" }));
+  expect(await screen.findByText("az imént")).toBeTruthy();
+  const addresses = screen
+    .getAllByRole("link", { name: "Letöltés" })
+    .map((link) => link.getAttribute("href"));
+  expect(addresses).toEqual(["/web/backups/hunsource-2.zip", "/web/backups/hunsource-1.zip"]);
+});

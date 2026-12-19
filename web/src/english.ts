@@ -444,4 +444,19 @@ export const ENGLISH = {
     "While you watch, the server only downloads what you are watching. Of a season, only the episode you have started.",
   "Kapcsold be a teljes letöltést, ha a tracker szabályzata ezt kéri, vagy ha az arányodat szeretnéd javítani: aki mindent letöltött, az többet tud feltölteni.":
     "Turn on downloading everything if the rules of the tracker ask for it, or to improve your ratio: whoever has everything can upload more.",
+  "Biztonsági mentés": "Backup",
+  "Mi van a mentésben?": "What is in the backup?",
+  "Minden, amit nem lehet újra letölteni: a felhasználók, a beállítások, a trackerek fiókjai, az előzmények és a lejátszó címei. A letöltött filmek nincsenek benne.":
+    "Everything that cannot be downloaded again: the users, the settings, the accounts of the trackers, the history and the addresses of the player. The downloaded films are not in it.",
+  "A szerver naponta készít egyet, és frissítés előtt is. Az utolsó hét napét tartja meg. Néha tölts le egyet más gépre is, mert a lemez hibája a mentéseket is elviheti.":
+    "The server makes one every day, and before an update as well. It keeps those of the last seven days. Download one to another computer now and then, because a broken disk can take the backups with it.",
+  "Visszaállítani a README leírása szerint lehet, leállított szerverrel.":
+    "The README tells how to put one back, with the server stopped.",
+  "A jelszavaid is benne vannak, ezért ne oszd meg senkivel.":
+    "It contains your passwords too, so do not share it with anybody.",
+  "Még nincs mentés. Az első indulás után öt perccel készül el.":
+    "There is no backup yet. The first one is made five minutes after the start.",
+  "Mentés most": "Back up now",
+  "Mentés…": "Saving…",
+  "Elkészült.": "Done.",
 };
