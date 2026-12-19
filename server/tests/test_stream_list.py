@@ -201,3 +201,33 @@ async def test_failed_refresh_keeps_the_old_value():
         await asyncio.sleep(0.01)
     with pytest.raises(httpx.ConnectError):
         await cache.get("a", fail, fresh=True)
+
+
+def test_one_bad_torrent_does_not_take_the_others_with_it(run_server, ncore, monkeypatch, caplog):
+    ncore.add("1", torrent_file("Jo.Film.1080p", ["jo.mkv"]), imdb_id=MOVIE)
+    ncore.add("2", torrent_file("Rossz.Film.1080p", ["rossz.mkv"]), imdb_id=MOVIE)
+
+    def find(torrent, *_args, **_options):
+        if torrent.name.startswith("Rossz"):
+            raise IndexError("valami váratlan")
+        return ()
+
+    monkeypatch.setattr("hunsource.areas.discovery._service.find_subtitles", find)
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        assert "jo.mkv" in stream["description"]
+    assert "ncore/2" in caplog.text
+
+
+def test_result_is_listed_even_if_its_card_cannot_be_drawn(run_server, ncore, monkeypatch, caplog):
+    ncore.add("1", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=MOVIE)
+
+    def fail(*_args, **_options):
+        raise TypeError("valami váratlan")
+
+    monkeypatch.setattr("hunsource.areas.cards._cards.values_of", fail)
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        assert (stream["name"], stream["description"]) == ("HunSource", "film.mkv")
+        assert stream["url"]
+    assert "TypeError" in caplog.text

@@ -37,12 +37,12 @@ def listen_address() -> str:
 
 
 def torrent_file(name: str, paths: list[str]) -> bytes:
-    """A .torrent file that nobody seeds, for tests that only look at the names."""
+    """A .torrent file that nobody seeds, for tests that only look at the names. Like most real ones, it
+    tells when it was made."""
     files = [{b"length": 1000, b"path": [part.encode() for part in path.split("/")]} for path in paths]
     pieces = hashlib.sha1(name.encode()).digest() * (1 + 1000 * len(paths) // PIECE)
-    return lt.bencode(
-        {b"info": {b"name": name.encode(), b"piece length": PIECE, b"pieces": pieces, b"files": files}}
-    )
+    info = {b"name": name.encode(), b"piece length": PIECE, b"pieces": pieces, b"files": files}
+    return lt.bencode({b"creation date": 1_700_000_000, b"info": info})
 
 
 def port_of(address: str) -> int:

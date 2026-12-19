@@ -9,6 +9,7 @@ from hunsource.areas.cards._presets import PRESETS, Card
 from hunsource.areas.cards._samples import NOW, SAMPLES
 from hunsource.areas.playback import Choice
 from hunsource.core.errors import InvalidRequest
+from hunsource.core.log import describe
 from hunsource.core.texts import Language
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,10 @@ def draw(card: Card | None, choice: Choice, *, language: Language, favourites: C
         # It was good when it was saved, but the list has to appear even if the language has changed.
         logger.warning("Olvashatatlan kártyasablon, az alap kinézet érvényes: %s", error)
         return _draw(_DEFAULT, choice, language, favourites)
+    except Exception as error:
+        # A mistake of ours in a card must not leave the user without the whole list.
+        logger.error("Nem rajzolható meg egy kártya: %s", describe(error))
+        return Drawing("HunSource", choice.source.file.name)
 
 
 def preview(

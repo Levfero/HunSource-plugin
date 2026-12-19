@@ -47,7 +47,7 @@ def _belonging_to(torrent: Torrent, video: TorrentFile, media: Media) -> list[To
     files = [f for f in torrent.files if f.size > 0 and f.name.lower().endswith(SUBTITLE_EXTENSIONS)]
     if not (media.episodes and media.episodes[0].season == 0):
         files = [file for file in files if not is_extra(file.path.split("/")[:-1], file.name)]
-    if sum(is_video(file.name) and not is_sample(file.name) for file in torrent.files) == 1:
+    if sum(is_video(file.name) and not is_sample(file.path) for file in torrent.files) == 1:
         return files
     stem = _stem(video)
     named_after_video = [

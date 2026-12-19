@@ -75,7 +75,7 @@ class Source:
     embedded_subtitles: tuple[str, ...] = ()  # languages inside the video, if the tracker tells
     torrent_name: str = ""
     torrent_size: int = 0  # of all of its files
-    created_at: datetime | None = None  # the torrent, if its maker has told
+    created_at: datetime | None = None  # the torrent, if its maker has told; with a time zone
 
 
 @dataclass(frozen=True, slots=True)
