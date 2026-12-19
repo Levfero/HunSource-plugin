@@ -2,8 +2,9 @@
 
 import logging
 from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -82,9 +83,11 @@ def server_router(
         return FileResponse(backups.file(backup), filename=backup)
 
     @router.get("/log")
-    async def read_log() -> list[LogLine]:
-        """The last lines since the start, the newest last."""
-        return log.lines()
+    async def read_log(
+        limit: Annotated[int, Query(ge=1, le=5000)] = 200, only_problems: bool = False, search: str = ""
+    ) -> list[LogLine]:
+        """The last lines that match, also from before the last start; the newest last."""
+        return log.lines(limit, only_problems=only_problems, search=search)
 
     @router.post("/restart", status_code=202)
     async def restart_server() -> None:

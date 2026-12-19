@@ -761,3 +761,23 @@ test("the age limit of a user is saved at once", async () => {
   fireEvent.change(limit, { target: { value: "12" } });
   await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ name: "bela", max_age: 12 }));
 });
+
+test("the log can be searched, and tells the place of an unexpected error", async () => {
+  const at = "2026-01-01T10:00:00Z";
+  const old = { at, level: "INFO", origin: "hunsource", text: "A HunSource elindult." };
+  const crash = {
+    at,
+    level: "ERROR",
+    origin: "uvicorn.error",
+    text: "Exception in ASGI application\na.py:5",
+  };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/log?only_problems=false&search=&limit=200"] = () => ({ body: [old, crash] });
+  answers["GET /web/log?only_problems=false&search=asgi&limit=200"] = () => ({ body: [crash] });
+  open("/naplo");
+  const [first] = within(await screen.findByRole("list", { name: "Napló" })).getAllByRole("listitem");
+  expect(first?.textContent).toContain("Exception in ASGI application");
+  expect(screen.getByText("a.py:5").tagName).toBe("PRE");
+  fireEvent.change(screen.getByLabelText("Keresés a naplóban"), { target: { value: "asgi " } });
+  await waitFor(() => expect(screen.queryByText(/elindult/)).toBeNull());
+});
