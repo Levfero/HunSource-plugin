@@ -9,6 +9,39 @@
         ],
         "type": "string"
       },
+      "DynamicNameChoice": {
+        "properties": {
+          "host": {
+            "maxLength": 100,
+            "title": "Host",
+            "type": "string"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "token",
+          "ip"
+        ],
+        "title": "DynamicNameChoice",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -41,7 +74,7 @@
       },
       "HttpsView": {
         "properties": {
-          "local_address": {
+          "address": {
             "anyOf": [
               {
                 "type": "string"
@@ -50,7 +83,11 @@
                 "type": "null"
               }
             ],
-            "title": "Local Address"
+            "title": "Address"
+          },
+          "is_waiting": {
+            "title": "Is Waiting",
+            "type": "boolean"
           },
           "port": {
             "title": "Port",
@@ -75,7 +112,8 @@
           "source",
           "port",
           "problem",
-          "local_address"
+          "is_waiting",
+          "address"
         ],
         "title": "HttpsView",
         "type": "object"
@@ -572,6 +610,7 @@
         "enum": [
           "off",
           "local",
+          "name",
           "own"
         ],
         "type": "string"
@@ -1068,6 +1107,37 @@
           }
         },
         "summary": "Set Certificate"
+      }
+    },
+    "/web/https/name": {
+      "put": {
+        "operationId": "set_name_web_https_name_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DynamicNameChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Name"
       }
     },
     "/web/log": {

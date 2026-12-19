@@ -1,58 +1,18 @@
 """The encrypted entrance, with real connections and certificates made for the test."""
 
 import socket
-import ssl
 from typing import Any
 
 import httpx2 as httpx
 import pytest
-import trustme
 
 from hunsource.adapters.https import HttpsServer
-from tests.swarm import listen_address, torrent_file
+from tests.authority import NAME, pem
+from tests.swarm import torrent_file
 
 MOVIE = "tt1234567"
-NAME = "192-168-1-2.local-ip.medicmobile.org"
 SERVICE = "local-ip.medicmobile.org/keys"
 PASSWORD = "hosszú jelszó"
-
-
-def pem(certificate: trustme.LeafCert) -> tuple[str, str]:
-    chain = "".join(blob.bytes().decode() for blob in certificate.cert_chain_pems)
-    return chain, certificate.private_key_pem.bytes().decode()
-
-
-class Authority:
-    """Issues the certificates, and is trusted by the visitor."""
-
-    def __init__(self) -> None:
-        self.ca = trustme.CA()
-
-    def issue(self, name: str = "*.local-ip.medicmobile.org") -> dict[str, str]:
-        certificate, key = pem(self.ca.issue_cert(name))
-        return {"fullchain": certificate, "privkey": key}
-
-    def get(self, port: int, path: str, name: str = NAME, **options: Any) -> httpx.Response:
-        context = ssl.create_default_context()
-        self.ca.configure_trust(context)
-        with httpx.Client(verify=context, trust_env=False) as visitor:
-            return visitor.request(
-                options.pop("method", "GET"),
-                f"https://127.0.0.1:{port}{path}",
-                headers={"Host": f"{name}:{port}", "X-HunSource": "1"},
-                extensions={"sni_hostname": name},
-                **options,
-            )
-
-
-@pytest.fixture
-def authority() -> Authority:
-    return Authority()
-
-
-@pytest.fixture
-def port() -> int:
-    return int(listen_address().partition(":")[2])
 
 
 class Admin:
@@ -79,11 +39,12 @@ def test_everything_works_on_the_encrypted_address(run_server, catalogs, ncore, 
         with pytest.raises(httpx.ConnectError):
             authority.get(port, "/api/health")
         admin("PUT", "/https", 204, {"source": "local"})
-        assert admin("GET", "/https") | {"local_address": None} == {
+        assert admin("GET", "/https") == {
             "source": "local",
             "port": port,
             "problem": None,
-            "local_address": None,
+            "is_waiting": False,
+            "address": None,  # the test does not use an IP address
         }
         # A player that uses the encrypted address gets encrypted links.
         streams = authority.get(port, f"/api/{server.api_key}/stremio/stream/movie/{MOVIE}.json").json()

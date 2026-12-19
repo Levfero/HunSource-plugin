@@ -38,6 +38,7 @@ A change is done when `python scripts/check.py` passes.
 | Downloading, seeding, peers, pieces | `areas/engine` |
 | VPN | `areas/vpn`; what libtorrent may use is in `areas/engine/_settings.py` |
 | HTTPS, addresses of the server | `adapters/https.py`, `adapters/address.py` |
+| Free name with its certificate | `adapters/ddns.py`, `adapters/acme.py` |
 | Moving in from StremHU Source | `adapters/stremhu.py` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | Search by name from the player | `adapters/catalog.py`, `Discovery.search`, `list_episodes` in `discovery/_picking.py` |

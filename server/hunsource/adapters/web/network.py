@@ -1,6 +1,7 @@
 """How players reach the server, and how the server reaches the torrents."""
 
 from datetime import UTC, datetime
+from ipaddress import IPv4Address
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -15,12 +16,19 @@ class HttpsView(BaseModel):
     source: Source
     port: int
     problem: str | None
-    # With the certificate for local addresses; none if the page was not opened at such an address.
-    local_address: str | None
+    is_waiting: bool  # for a certificate; the name does not work until it arrives
+    # Where this page can be opened over HTTPS, if the server can tell.
+    address: str | None
 
 
 class HttpsChoice(BaseModel):
     source: Literal["off", "local"]
+
+
+class DynamicNameChoice(BaseModel):
+    host: str = Field(max_length=100)  # from DuckDNS or myaddr
+    token: str = Field(repr=False, max_length=200)
+    ip: IPv4Address | None  # none: the address of the server on the internet
 
 
 class OwnCertificate(BaseModel):
@@ -54,12 +62,18 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
             source=state.source,
             port=state.port,
             problem=state.problem,
-            local_address=https.local_address(request.url.hostname),
+            is_waiting=state.is_waiting,
+            address=https.address(request.url.hostname),
         )
 
     @router.put("/https", status_code=204)
     async def set_https(choice: HttpsChoice) -> None:
         await (https.use_local() if choice.source == "local" else https.turn_off())
+
+    @router.put("/https/name", status_code=204)
+    async def set_name(choice: DynamicNameChoice) -> None:
+        ip = str(choice.ip) if choice.ip else None
+        await https.use_name(choice.host.strip().lower(), choice.token.strip(), ip)
 
     @router.put("/https/certificate", status_code=204)
     async def set_certificate(own: OwnCertificate) -> None:

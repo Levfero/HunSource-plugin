@@ -11,6 +11,7 @@ from hunsource.areas.discovery import Credentials
 from hunsource.areas.preferences import Preferences
 from hunsource.core.config import Config
 from hunsource.startup import Services, create_app
+from tests.authority import Authority
 from tests.fake_catalogs import FakeCatalogs
 from tests.fake_ncore import FakeNcore
 from tests.swarm import listen_address
@@ -31,6 +32,17 @@ def ncore() -> FakeNcore:
 @pytest.fixture
 def catalogs() -> FakeCatalogs:
     return FakeCatalogs()
+
+
+@pytest.fixture
+def authority() -> Authority:
+    return Authority()
+
+
+@pytest.fixture
+def port() -> int:
+    """A free one, for HTTPS."""
+    return int(listen_address().partition(":")[2])
 
 
 class Server:

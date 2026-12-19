@@ -1,10 +1,11 @@
 # Migration plan
 
 How the features of the [StremHU Source fork](https://github.com/Levfero/stremhu-source-VibeCodedEdition) (`30f55760`) move
-into this project. This is the single list of what is done, what comes next, and what is left behind on purpose.
+into this project. This is the single list of what is done, and what is left behind on purpose.
 
-> [!WARNING]
-> Not ready for everyday use. The old server stays in use until milestone 8.
+> [!NOTE]
+> Everything has moved, but not everything has been tried for real; see the end of this page. [switching.md](switching.md)
+> tells how to replace the old server, and how to go back.
 
 ## How we migrate
 
@@ -52,14 +53,9 @@ into this project. This is the single list of what is done, what comes next, and
   stream list, and showing only the best few results of each resolution
 - Torznab, so that Prowlarr, Sonarr and Radarr can search the trackers and get the `.torrent` files
 - the Kodi add-on of StremHU (`plugin.video.stremhu`), with pairing by a short code
+- a free name from DuckDNS or myaddr that follows the address of the server, with a certificate that renews itself
 
-## Milestones
-
-The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### Later, if needed
-
-Automatic certificates with dynamic DNS.
+All milestones are finished.
 
 ## Left behind on purpose
 
@@ -87,8 +83,12 @@ The packets were captured, and nothing got past the tunnel, not even a name look
 
 - the other six trackers; their pages are only known from the old project's code
 - two-factor login
-- the web interface with real accounts; so far only with a pretended tracker
+- the newer pages of the web interface with real accounts; so far only with a pretended tracker
 - moving in with a real data folder of the old server; so far only with one made for the tests
 - the VPN with a real provider, and HTTPS with Stremio and Nuvio
+- a free name with the real DuckDNS, myaddr and Let's Encrypt; the certificate part has only been tried with the official
+  test server of the latter
+- Kodi, Prowlarr, Sonarr and Radarr; their side is only known from their code and documentation
+- searching from the player with real trackers
 - deleting torrents that no longer have to be seeded
 - Stremio, and Nuvio on phones and TVs

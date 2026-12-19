@@ -1,5 +1,6 @@
 """Stands in for the public catalogues: answers from a table, and notes what was asked."""
 
+from collections.abc import Callable
 from typing import Any
 
 import httpx2 as httpx
@@ -9,8 +10,11 @@ class FakeCatalogs:
     def __init__(self) -> None:
         self.answers: dict[str, Any] = {}  # part of the address → JSON answer, or a status code
         self.requests: list[str] = []
+        self.sites: dict[str, Callable[[httpx.Request], httpx.Response]] = {}  # other sites, by host
 
     def handle(self, request: httpx.Request) -> httpx.Response:
+        if request.url.host in self.sites:
+            return self.sites[request.url.host](request)
         address = httpx.QueryParams(request.url.params)
         text = f"{request.url.host}{request.url.path}?{'&'.join(f'{k}={v}' for k, v in address.items())}"
         self.requests.append(text)

@@ -122,7 +122,15 @@ server cannot know its own address from inside a container, but whoever asks doe
 
 Nobody issues a certificate for 192.168.1.10. A free service has one for names that lead to local addresses, and gives its key
 to everybody. It does not prove who the server is, but it satisfies players that insist on HTTPS, and needs no setup. Whoever
-wants more can use their own certificate or a reverse proxy.
+wants more can use a free name, their own certificate or a reverse proxy.
+
+## The certificate client is our own
+
+Let's Encrypt's library brings four more packages, and is synchronous. What we need from the protocol fits in one short file:
+one name, proved with a DNS record, so the server does not have to be reachable from the internet. It was tried against
+Pebble, the test server of Let's Encrypt, which refuses requests at random to find careless clients.
+
+Signing needs `cryptography`, because Python itself cannot do it.
 
 ## The VPN is an ordinary program, and the torrents do not know another way
 

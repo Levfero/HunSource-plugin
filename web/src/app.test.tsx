@@ -245,23 +245,51 @@ test("a VPN server can be added from its file", async () => {
   expect((screen.getByLabelText("Vagy illeszd be a tartalmát") as HTMLTextAreaElement).value).toBe("");
 });
 
+const SERVER_SETTINGS = {
+  retention: { keep_days: 14, max_storage_gb: null },
+  limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+  has_tmdb_key: false,
+};
+
 test("turning HTTPS on shows the new address", async () => {
-  const local_address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
+  const address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
   let source = "off";
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
-  answers["GET /web/settings"] = () => ({
-    body: {
-      retention: { keep_days: 14, max_storage_gb: null },
-      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
-      has_tmdb_key: false,
-    },
+  answers["GET /web/settings"] = () => ({ body: SERVER_SETTINGS });
+  answers["GET /web/https"] = () => ({
+    body: { source, port: 7443, problem: null, is_waiting: false, address },
   });
-  answers["GET /web/https"] = () => ({ body: { source, port: 7443, problem: null, local_address } });
   answers["PUT /web/https"] = (body) => {
     source = (body as { source: string }).source;
     return {};
   };
   open("/szerver");
   fireEvent.click(await screen.findByRole("button", { name: "Bekapcsolás az otthoni hálózaton" }));
-  expect(await screen.findByRole("link", { name: local_address })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: address })).toBeTruthy();
+});
+
+test("a free name is set up in the background", async () => {
+  let is_waiting = false;
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({ body: SERVER_SETTINGS });
+  answers["GET /web/https"] = () => ({
+    body: { source: is_waiting ? "name" : "off", port: 7443, problem: null, is_waiting, address: null },
+  });
+  answers["PUT /web/https/name"] = () => {
+    is_waiting = true;
+    return {};
+  };
+  open("/szerver");
+  fireEvent.click(await screen.findByText("Saját név, ingyen"));
+  fireEvent.change(screen.getByLabelText("Név"), { target: { value: "nevem.duckdns.org" } });
+  fireEvent.change(screen.getByLabelText("Kulcs (token)"), { target: { value: "titok" } });
+  fireEvent.change(screen.getByLabelText("A szerver helyi IP-címe"), { target: { value: "192.168.1.10" } });
+  click("Név használata");
+  await screen.findByText(/igénylése folyamatban/);
+  expect(requests).toEqual([
+    {
+      what: "PUT /web/https/name",
+      body: { host: "nevem.duckdns.org", token: "titok", ip: "192.168.1.10" },
+    },
+  ]);
 });

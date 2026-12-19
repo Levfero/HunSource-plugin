@@ -99,6 +99,14 @@ def test_manifest_offers_the_search(run_server):
         assert "hunsource:" in manifest["resources"][0]["idPrefixes"]
 
 
+def test_settings_button_of_the_player_opens_the_web_page(run_server):
+    with run_server() as server:
+        addon = f"/api/{server.api_key}/stremio"
+        assert server.client.get(f"{addon}/manifest.json").json()["behaviorHints"]["configurable"]
+        answer = server.client.get(f"{addon}/configure", follow_redirects=False)
+        assert answer.headers["location"] == "/#/lista"
+
+
 @pytest.mark.parametrize(
     ("contents", "expected"),
     [

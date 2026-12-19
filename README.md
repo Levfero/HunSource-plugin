@@ -10,7 +10,7 @@ extend. The original program, and the knowledge of how the trackers work, is the
 [Sappi (s4pp1)](https://github.com/s4pp1).
 
 > [!WARNING]
-> Early stage, not ready for everyday use. What is missing: [docs/migration.md](docs/migration.md).
+> Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
 
 Moving from StremHU Source: [docs/switching.md](docs/switching.md).
 
@@ -30,8 +30,8 @@ same address that you use here, so `localhost` is only good for players on the s
 Other people get their own address, stream list and history under *Felhasználók*.
 
 **HTTPS.** Some players only accept the add-on this way. It can be turned on under *Szerver*, with a free certificate for local
-addresses or with your own, and uses port 7443. Behind a reverse proxy that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL`
-to the address that the outside world sees.
+addresses, with a free name from DuckDNS or myaddr, or with your own certificate, and uses port 7443. Behind a reverse proxy
+that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL` to the address that the outside world sees.
 
 **VPN.** Under *VPN* you can add the WireGuard file of your provider. Only the torrent traffic goes through it, and while it is
 on, the torrents never use the direct connection: if the tunnel breaks, they wait. Peers cannot connect to you through it,
