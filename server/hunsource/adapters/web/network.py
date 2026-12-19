@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from hunsource.adapters.https import HttpsServer, Source
 from hunsource.adapters.language import ShownLanguage
 from hunsource.adapters.web.access import Access
-from hunsource.areas.vpn import ServerState, Vpn
+from hunsource.areas.vpn import Probe, ServerState, Vpn
 
 
 class HttpsView(BaseModel):
@@ -94,6 +94,10 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
     @router.put("/vpn", status_code=204)
     async def switch_vpn(switch: VpnSwitch) -> None:
         await (vpn.turn_on() if switch.is_on else vpn.turn_off())
+
+    @router.post("/vpn/test")
+    async def test_vpn() -> Probe:
+        return await vpn.test()
 
     @router.post("/vpn/servers", status_code=204)
     async def add_vpn_server(new: NewVpnServer) -> None:

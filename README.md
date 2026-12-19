@@ -38,7 +38,7 @@ that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL` to the address that the out
 
 **VPN.** Under *VPN* you can add the WireGuard file of your provider. Only the torrent traffic goes through it, and while it is
 on, the torrents never use the direct connection: if the tunnel breaks, they wait. Peers cannot connect to you through it,
-so uploading may be slower. No extra rights or other containers are needed.
+so uploading may be slower. No extra rights or other containers are needed. *VPN ellenőrzése* shows which address the others see.
 
 If you lose the password: `docker compose exec hunsource python -m hunsource reset-password NAME`
 

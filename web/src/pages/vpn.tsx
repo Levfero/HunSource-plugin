@@ -3,7 +3,7 @@ import { api, type Schemas } from "../api";
 import { ago } from "../format";
 import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+import { Card, ConfirmButton, Fact, Field, Loaded, Page, Result } from "../ui";
 
 type Vpn = Schemas["VpnView"];
 
@@ -90,8 +90,40 @@ function Switch({ vpn }: { vpn: Vpn }) {
           {t("Bekapcsolás")}
         </button>
       )}
+      {vpn.is_on && <Test />}
       <Result error={change.error} />
     </Card>
+  );
+}
+
+function Test() {
+  const test = api.useMutation("post", "/web/vpn/test");
+  const found = test.data;
+  const isHidden = found && found.own_address !== null && found.address !== found.own_address;
+  return (
+    <>
+      {found && (
+        <dl className="numbers">
+          <Fact
+            label={t("Mások ezt a címet látják")}
+            value={[found.address, found.country].filter(Boolean).join(", ")}
+          />
+          <Fact label={t("A saját címed")} value={found.own_address ?? "?"} />
+          <Fact label={t("Válaszidő")} value={`${found.milliseconds} ms`} />
+        </dl>
+      )}
+      <Result
+        error={
+          found && found.address === found.own_address
+            ? new Error(t("A két cím egyforma, a VPN nem rejti el a tiédet."))
+            : test.error
+        }
+        done={isHidden && t("Működik: a VPN elrejti a saját címedet.")}
+      />
+      <button type="button" disabled={test.isPending} onClick={() => test.mutate({})}>
+        {test.isPending ? t("Ellenőrzés…") : t("VPN ellenőrzése")}
+      </button>
+    </>
   );
 }
 

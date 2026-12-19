@@ -51,6 +51,9 @@ ENGLISH: dict[str, str] = {
     ),
     "Add meg a jelszót is.": "Enter the password too.",
     "Nincs ilyen mentés.": "There is no such backup.",
+    "Előbb kapcsold be a VPN-t.": "Turn the VPN on first.",
+    "A VPN most nem kapcsolódik.": "The VPN is not connected now.",
+    "A VPN-en át most nem érhető el az internet.": "The internet cannot be reached through the VPN now.",
     "Ez nem a HunSource mentése.": "This is not a backup of HunSource.",
     "A mentés sérült, nem olvasható.": "The backup is damaged, it cannot be read.",
     "Ezt a mentést a HunSource egy újabb változata készítette. Előbb frissíts.": (

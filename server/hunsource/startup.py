@@ -1,6 +1,6 @@
 """Puts the program together: every object is created here and passed to its users as a parameter."""
 
-from collections.abc import AsyncGenerator, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 
 import httpx2 as httpx
@@ -90,7 +90,8 @@ class Services:
             self.log.stop()
 
 
-def create_app(config: Config, services: Services) -> FastAPI:
+def create_app(config: Config, services: Services, restart: Callable[[], None] = lambda: None) -> FastAPI:
+    """`restart` stops the server in an orderly way, and starts it again."""
     https = HttpsServer(services.settings, config.data_dir / "tls", config.https_port, services.transport)
     addresses = Addresses(config.base_url)
 
@@ -147,6 +148,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             https,
             services.backups,
             services.log,
+            restart,
             addresses,
             VERSION,
         )

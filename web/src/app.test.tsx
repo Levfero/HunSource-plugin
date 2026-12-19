@@ -711,3 +711,22 @@ test("the connection of the torrents can be changed", async () => {
     utp: false,
   });
 });
+
+test("the VPN test compares the two addresses", async () => {
+  let address = "198.51.100.7";
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/vpn"] = () => ({
+    body: { is_on: true, connected_since: "2026-01-01T10:00:00Z", problem: null, servers: [] },
+  });
+  answers["POST /web/vpn/test"] = () => ({
+    body: { address, country: "HU", own_address: "203.0.113.9", milliseconds: 42 },
+  });
+  open("/vpn");
+  fireEvent.click(await screen.findByRole("button", { name: "VPN ellenőrzése" }));
+  expect((await screen.findByRole("status")).textContent).toContain("Működik");
+  expect(screen.getByText("198.51.100.7, HU")).toBeTruthy();
+  address = "203.0.113.9";
+  click("VPN ellenőrzése");
+  expect((await screen.findByRole("alert")).textContent).toContain("nem rejti el");
+  expect(screen.queryByRole("status")).toBeNull();
+});

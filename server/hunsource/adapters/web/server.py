@@ -1,5 +1,8 @@
 """The settings, the backups and the log of the server."""
 
+import logging
+from collections.abc import Callable
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -11,6 +14,8 @@ from hunsource.areas.retention import Policy, Retention
 from hunsource.core.backup import Backup, Backups
 from hunsource.core.log import LogLine, RecentLog
 from hunsource.core.settings import SettingsStore
+
+logger = logging.getLogger(__name__)
 
 
 class SettingsView(BaseModel):
@@ -31,6 +36,7 @@ def server_router(
     metadata: Metadata,
     backups: Backups,
     log: RecentLog,
+    restart: Callable[[], None],
     access: Access,
 ) -> APIRouter:
     router = APIRouter(dependencies=[Depends(access.admin)])
@@ -79,5 +85,11 @@ def server_router(
     async def read_log() -> list[LogLine]:
         """The last lines since the start, the newest last."""
         return log.lines()
+
+    @router.post("/restart", status_code=202)
+    async def restart_server() -> None:
+        """Running playbacks are interrupted for a few seconds."""
+        logger.info("Újraindítás a felületről.")
+        restart()
 
     return router

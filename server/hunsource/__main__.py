@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import getpass
+import os
 import sys
 from pathlib import Path
 
@@ -40,16 +41,7 @@ def main() -> int:
     configure_logging()
     config = Config()
     if arguments.command == "serve":
-        app = create_app(config, Services(config))
-        # A player keeps its connection open for hours; without a limit the server would wait for it to leave.
-        uvicorn.run(
-            app,
-            host="0.0.0.0",
-            port=config.port,
-            access_log=False,
-            timeout_graceful_shutdown=GOODBYE_SECONDS,
-        )
-        return 0
+        return _serve(config)
     try:
         match arguments.command:
             case "reset-password":
@@ -64,6 +56,26 @@ def main() -> int:
         print(error, file=sys.stderr)
         return 1
     return 0
+
+
+def _serve(config: Config) -> int:
+    starts_again = False
+
+    def restart() -> None:
+        nonlocal starts_again
+        starts_again = server.should_exit = True
+
+    app = create_app(config, Services(config), restart)
+    # A player keeps its connection open for hours; without a limit the server would wait for it to leave.
+    options = uvicorn.Config(
+        app, host="0.0.0.0", port=config.port, access_log=False, timeout_graceful_shutdown=GOODBYE_SECONDS
+    )
+    server = uvicorn.Server(options)
+    server.run()
+    if starts_again:
+        # The same process goes on as a new program, so a container does not even notice it.
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
+    return 0 if server.started else 1
 
 
 async def _reset_password(config: Config, name: str) -> None:

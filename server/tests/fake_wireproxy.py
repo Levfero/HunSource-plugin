@@ -69,7 +69,12 @@ def serve(client: socket.socket, config: dict[str, str], server: str, folder: Pa
         if not is_known or command != 1 or server == "silent":
             client.sendall(b"\x05\x04\x00\x01" + bytes(6))
             return
-        with socket.create_connection((host, port), source_address=(FAR_END, 0)) as target:
+        try:
+            target = socket.create_connection((host, port), source_address=(FAR_END, 0))
+        except OSError:
+            client.sendall(b"\x05\x05\x00\x01" + bytes(6))  # refused
+            return
+        with target:
             client.sendall(b"\x05\x00\x00\x01" + bytes(6))
             threading.Thread(target=pump, args=(target, client), daemon=True).start()
             pump(client, target)

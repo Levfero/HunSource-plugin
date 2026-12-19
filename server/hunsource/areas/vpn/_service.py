@@ -10,9 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from hunsource.areas.engine import Direct, Engine, Network, Proxy
 from hunsource.areas.vpn._config import parse, render
+from hunsource.areas.vpn._probe import Probe, probe
 from hunsource.areas.vpn._tunnel import new_proxy, tunnel
 from hunsource.core.clock import utc_now
-from hunsource.core.errors import AppError, InvalidRequest, NotFound
+from hunsource.core.errors import AppError, InvalidRequest, NotFound, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
 from hunsource.core.texts import Text
@@ -111,6 +112,14 @@ class Vpn:
     def blocks_traffic(self) -> bool:
         """Whether nothing can be downloaded now because the tunnel does not work."""
         return self._saved.is_on and self._connected_since is None
+
+    async def test(self) -> Probe:
+        """Whether others really see the address of the VPN. Asks a server on the internet."""
+        if not self._saved.is_on:
+            raise InvalidRequest("Előbb kapcsold be a VPN-t.")
+        if self._connected_since is None:
+            raise Unavailable("A VPN most nem kapcsolódik.")
+        return await probe(self._entrance)
 
     async def turn_on(self) -> None:
         async with self._changing:

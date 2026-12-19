@@ -891,6 +891,48 @@
         "title": "PresetView",
         "type": "object"
       },
+      "Probe": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "milliseconds": {
+            "title": "Milliseconds",
+            "type": "integer"
+          },
+          "own_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Address"
+          }
+        },
+        "required": [
+          "address",
+          "country",
+          "own_address",
+          "milliseconds"
+        ],
+        "title": "Probe",
+        "type": "object"
+      },
       "Resolution": {
         "enum": [
           2160,
@@ -1978,6 +2020,23 @@
         "summary": "List Playbacks"
       }
     },
+    "/web/restart": {
+      "post": {
+        "description": "Running playbacks are interrupted for a few seconds.",
+        "operationId": "restart_server_web_restart_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Restart Server"
+      }
+    },
     "/web/session": {
       "delete": {
         "operationId": "log_out_web_session_delete",
@@ -3036,6 +3095,24 @@
           }
         },
         "summary": "Use Vpn Server"
+      }
+    },
+    "/web/vpn/test": {
+      "post": {
+        "operationId": "test_vpn_web_vpn_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Test Vpn"
       }
     }
   }

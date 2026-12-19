@@ -1,5 +1,7 @@
 """The API of the web interface. Its description for the TypeScript code is in `web/openapi.json`."""
 
+from collections.abc import Callable
+
 from fastapi import APIRouter, Depends
 
 from hunsource.adapters.address import Addresses
@@ -39,6 +41,7 @@ def web_router(
     https: HttpsServer,
     backups: Backups,
     log: RecentLog,
+    restart: Callable[[], None],
     addresses: Addresses,
     version: str,
 ) -> APIRouter:
@@ -53,5 +56,5 @@ def web_router(
     router.include_router(torrents_router(retention, engine, access))
     router.include_router(playbacks_router(playback, accounts, access))
     router.include_router(network_router(https, vpn, access))
-    router.include_router(server_router(settings, retention, engine, metadata, backups, log, access))
+    router.include_router(server_router(settings, retention, engine, metadata, backups, log, restart, access))
     return router

@@ -1,10 +1,13 @@
 """The torrents go through the tunnel, or nowhere. The tunnel is a stand-in, the torrents are real."""
 
 import base64
+import gc
 import sys
 import time
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -12,7 +15,7 @@ import pytest
 from hunsource.areas.engine import Connection, Direct, Proxy
 from hunsource.areas.engine._settings import network_settings
 from hunsource.areas.vpn._config import parse, render
-from hunsource.core.errors import InvalidRequest, NotFound
+from hunsource.core.errors import InvalidRequest, NotFound, Unavailable
 from tests.fake_wireproxy import FAR_END
 from tests.swarm import PIECE, Swarm, listen_address
 
@@ -310,3 +313,46 @@ def test_connection_settings_never_open_a_way_around_the_tunnel(run, movie):
         assert (used()["listen_interfaces"], used()["out_enc_policy"]) == ("127.0.0.1:0", 0)
         server.call(server.services.vpn.turn_off)
         assert (used()["listen_interfaces"], used()["out_enc_policy"]) == (f"127.0.0.1:{port}", 0)
+
+
+class Trace(BaseHTTPRequestHandler):
+    """Tells the caller which address it comes from."""
+
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(f"fl=1\nip={self.client_address[0]}\nloc=HU\n".encode())
+
+    def log_message(self, format, *args):
+        pass
+
+
+def test_test_tells_which_address_others_see(run, monkeypatch):
+    with ThreadingHTTPServer(("0.0.0.0", 0), Trace) as site, run() as server:
+        Thread(target=site.serve_forever, daemon=True).start()
+        monkeypatch.setattr("hunsource.areas.vpn._probe._TRACE", f"http://127.0.0.1:{site.server_port}/trace")
+        vpn = server.services.vpn
+        with pytest.raises(InvalidRequest, match="kapcsold be"):
+            server.call(vpn.test)
+        turn_on(server, "budapest")
+        found = server.call(vpn.test)
+        assert (found.address, found.country, found.own_address) == (FAR_END, "HU", "127.0.0.1")
+        site.shutdown()
+
+
+# After a refusal of the proxy, httpx2 leaves closing its own connection to the garbage collector.
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
+def test_test_fails_if_nothing_gets_through(run, monkeypatch):
+    with run() as server:
+        turn_on(server, "budapest")
+        monkeypatch.setattr("hunsource.areas.vpn._probe._TRACE", "http://127.0.0.1:1/")
+        with pytest.raises(Unavailable, match="nem érhető el az internet"):
+            server.call(server.services.vpn.test)
+        gc.collect()
+    with run() as server:
+        server.call(server.services.vpn.turn_off)
+        for old in server.services.vpn.state.servers:
+            server.call(server.services.vpn.remove_server, old.id)
+        turn_on(server, "silent", wait=False)
+        with pytest.raises(Unavailable, match="nem kapcsolódik"):
+            server.call(server.services.vpn.test)
