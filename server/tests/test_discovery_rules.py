@@ -1,7 +1,7 @@
 import pytest
 
 from hunsource.areas.discovery import Quality, Source
-from hunsource.areas.discovery._names import parse_quality
+from hunsource.areas.discovery._names import names_hungarian_subtitles, parse_quality
 from hunsource.areas.discovery._steps import merge_duplicates, rank
 from hunsource.areas.engine import TorrentFile
 
@@ -24,10 +24,33 @@ from hunsource.areas.engine import TorrentFile
         (["Anime 640x480"], Quality(480, False, None)),
         (["Film.1080p.1280x720.mkv"], Quality(1080, False, None)),
         (["Huncutka.mkv"], Quality(None, False, None)),
+        # The language of the subtitles is not that of the sound.
+        (["Anime.1080p.Hun.Sub.mkv"], Quality(1080, False, None)),
+        (["Film 1080p magyar felirattal"], Quality(1080, False, None)),
+        (["Anime.JAP.1080p.EngSub.HUN.mkv"], Quality(1080, False, None, ("hun", "jpn"))),
     ],
 )
 def test_quality(names, expected):
     assert parse_quality(*names) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Naruto.Shippuden.Bonds.2008.1080p.Bluray.x264.DTS-HD.MA.HunSub-PluSUltra.mkv", True),
+        ("Anime_HUN_Subs_1080p", True),
+        ("Anime [Hun-Sub]", True),
+        ("Film (magyar felirattal)", True),
+        ("Film.magyar.feliratos.avi", True),
+        ("[HorribleSubs] Naruto Shippuuden - 454 [720p].mkv", False),
+        ("[Erai-raws] Boruto - 219 [720p][Multiple Subtitle].mkv", False),
+        ("Film.HUN.Submarine.2010.mkv", False),
+        ("Film.HUN.1080p.EngSub.mkv", False),
+        ("Film.HUN.1080p.mkv", False),
+    ],
+)
+def test_hungarian_subtitles_in_the_name(name, expected):
+    assert names_hungarian_subtitles(name) is expected
 
 
 def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungarian: bool) -> Source:

@@ -79,6 +79,16 @@ def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, nco
         assert "🇯🇵 Japán | 💬 Magyar felirat" in second["description"]
 
 
+def test_name_tells_the_subtitles_until_the_details_do(run_server, ncore):
+    ncore.add("1", torrent_file("A.Film.1080p.HunSub", ["a.mkv"]), imdb_id=MOVIE, seeders=9)
+    ncore.add("2", torrent_file("B.Film.1080p.HunSub", ["b.mkv"]), imdb_id=MOVIE, seeders=5)
+    ncore.add("3", torrent_file("C.Film.1080p.HunSub", ["c.mkv"]), imdb_id=MOVIE, seeders=1)
+    ncore.details = {"2": "Hangsáv: Japán 2.0", "3": "Hangsáv: Japán 2.0<br>Felirat: angol"}
+    with run_server() as server:
+        marks = ["💬 Magyar felirat" in stream["description"] for stream in server.streams("movie", MOVIE)]
+        assert marks == [True, True, False]
+
+
 def test_texts_are_in_the_language_of_the_user(run_server, ncore):
     ncore.add("1", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=MOVIE)
     ncore.details = {"1": MEDIAINFO_HU}
