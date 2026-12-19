@@ -26,6 +26,7 @@ class Preferences(BaseModel):
     max_size_gb: int | None = Field(default=None, ge=1, le=1000)
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
+    player_search: bool = True  # typing a title in the player also searches the trackers
 
     @field_validator("languages", "resolutions", "order", "hidden_sources")
     @classmethod

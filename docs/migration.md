@@ -47,6 +47,7 @@ into this project. This is the single list of what is done, what comes next, and
 - switching over (milestone 8): users with their add-on addresses and preferences, tracker accounts, torrents and the key of
   the playback links are taken over from the old database, without copying the downloads, and with a way back:
   [switching.md](switching.md); torrents can be marked to be kept for good; an image is published from every state of `main`
+- search by name from the player: the torrents of the trackers as movies and series, with a list of episodes for packs
 
 ## Milestones
 
@@ -54,7 +55,7 @@ The order follows what is needed to replace the old server: first find everythin
 
 ### Later, if needed
 
-Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search by name from the player.
+Automatic certificates with dynamic DNS, Torznab, and Kodi with pairing.
 
 ## Left behind on purpose
 

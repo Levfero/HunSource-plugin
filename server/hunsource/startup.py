@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.catalog import catalog_router
 from hunsource.adapters.errors import register_error_handlers
 from hunsource.adapters.https import HttpsServer
 from hunsource.adapters.media import media_router
@@ -119,6 +120,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             VERSION,
         )
     )
+    app.include_router(catalog_router(services.accounts, services.preferences, services.discovery, addresses))
     app.include_router(media_router(services.accounts, services.playback, services.subtitles))
     app.include_router(
         web_router(

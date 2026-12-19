@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from hunsource.areas.discovery._model import ListedEpisode
 from hunsource.areas.discovery._names import is_video
 from hunsource.areas.discovery._numbering import (
     FINAL_SEASON,
@@ -18,8 +19,39 @@ from hunsource.areas.metadata import Episode, Media
 _NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
 
 
+def list_episodes(torrent: Torrent) -> tuple[ListedEpisode, ...]:
+    """Every episode in order, for choosing one without knowing the series. Empty if it is a movie."""
+    nothing_known = Media(())
+    by_name = parse_numbering(torrent.name)
+    found: dict[tuple[int, int], TorrentFile] = {}
+    for file in _videos(torrent):
+        if is_extra(_folders(file), file.name):
+            continue
+        own = parse_file_numbering(file.name)
+        numbers = own.episodes or _folder_episodes(file)
+        if not numbers:
+            continue
+        seasons = (own.season, _folder_season(file, nothing_known), by_name.season, 1)
+        season = next(season for season in seasons if season is not None)
+        key = (max(season, 1), numbers[0])
+        if key not in found or file.size > found[key].size:
+            found[key] = file
+    # A number in the name of a single video may be part of the title, e.g. "Ocean's 8".
+    if len(found) < 2 and by_name.season is None:
+        return ()
+    return tuple(ListedEpisode(*key, file) for key, file in sorted(found.items(), key=lambda item: item[0]))
+
+
+def largest_video(torrent: Torrent) -> TorrentFile | None:
+    return max(_videos(torrent), key=lambda file: file.size, default=None)
+
+
+def _videos(torrent: Torrent) -> list[TorrentFile]:
+    return [f for f in torrent.files if f.size > 0 and is_video(f.name) and not is_sample(f.name)]
+
+
 def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
-    videos = [f for f in torrent.files if f.size > 0 and is_video(f.name) and not is_sample(f.name)]
+    videos = _videos(torrent)
     if not media.episodes:
         return max(videos, key=lambda file: file.size, default=None)
     wants_special = media.episodes[0].season == 0

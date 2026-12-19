@@ -324,6 +324,11 @@
             "title": "Order",
             "type": "array"
           },
+          "player_search": {
+            "default": true,
+            "title": "Player Search",
+            "type": "boolean"
+          },
           "resolutions": {
             "default": [
               2160,
