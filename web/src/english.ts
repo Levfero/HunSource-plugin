@@ -105,8 +105,6 @@ export const ENGLISH = {
   Forrás: "Source",
   Kódolás: "Encoding",
   "Ennél kevesebb seeder": "Fewer seeders than this",
-  "Felbontásonként ennyi után a többi": "The rest after this many of each resolution",
-  "mindet mutatja": "shows all",
   "Ennél nagyobb fájl (GiB)": "Files larger than this (GiB)",
   Feliratok: "Subtitles",
   "Magyar felirat másik torrentből, ha a nézettben nincs":
@@ -389,8 +387,6 @@ export const ENGLISH = {
     "A Remux is a copy of the disc without any compression: the best picture, but a film can be 50-80 GB. A CAM was made with a camera in a cinema.",
   "Az AV1 és az x265 kisebb fájlt ad, de régebbi tévék nem tudják lejátszani. Ha akadozik vagy fekete a kép, próbáld meg elrejteni őket.":
     "AV1 and x265 make smaller files, but older TVs cannot play them. If the picture stutters or stays black, try hiding these.",
-  "Ha hármat írsz a „Felbontásonként ennyi után a többi” mezőbe, minden felbontásból csak az első három találat marad.":
-    "If you write three in “The rest after this many of each resolution”, only the first three results of each resolution stay.",
   "Mikor segít a másik torrent?": "When does another torrent help?",
   "Ha a nézett torrentben nincs külön magyar feliratfájl, a lejátszó feliratmenüjében megjelenik egy másik torrenté is.":
     "If the torrent you watch has no separate Hungarian subtitle file, that of another torrent appears in the subtitle menu of the player.",
@@ -507,4 +503,10 @@ export const ENGLISH = {
   "Szerver újraindítása": "Restart the server",
   "A futó lejátszások pár másodpercre megszakadnak. Újraindítod?":
     "Running playbacks stop for a few seconds. Restart it?",
+  "Alapból a seederek száma az első, mert ami sokaknál megvan, az indul a leggyorsabban és akad a legkevésbé. Két torrentnek ritkán van ugyanannyi seedere, ezért a mögötte álló szempontok alig számítanak. Ha neked a nyelv vagy a felbontás fontosabb, tedd elé.":
+    "By default the number of seeders comes first, because what many people have starts the fastest and stutters the least. Two torrents rarely have the same number of seeders, so whatever stands behind it hardly matters. If the language or the resolution is more important to you, put it first.",
+  "Felbontásonként csak a legjobbak": "Only the best of each resolution",
+  "Minden felbontásból csak az első néhány találat marad, a fenti sorrend szerint.":
+    "Only the first few results of each resolution stay, in the order above.",
+  "Ennyi maradjon felbontásonként": "How many of each resolution",
 };

@@ -48,17 +48,3 @@ def merge_duplicates(sources: Iterable[Source]) -> list[Source]:
                 known, trackers=known.trackers + source.trackers, seeders=known.seeders + source.seeders
             )
     return list(merged.values())
-
-
-def rank(sources: Iterable[Source]) -> list[Source]:
-    """Results without seeders go last; otherwise Hungarian first, then by resolution and seeders."""
-    return sorted(
-        sources,
-        key=lambda source: (
-            source.seeders > 0,
-            source.quality.hungarian,
-            source.quality.resolution or 0,
-            source.seeders,
-        ),
-        reverse=True,
-    )

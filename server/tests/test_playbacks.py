@@ -8,8 +8,8 @@ import pytest
 from hunsource.areas.discovery import Findings, Quality, Source
 from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.engine import Limits, TorrentFile
-from hunsource.areas.playback import Playback
-from hunsource.areas.preferences import Preferences, arrange
+from hunsource.areas.playback import Choice, Playback
+from hunsource.areas.preferences import Preferences, arrange, best_few
 from hunsource.core.db import Database
 from tests.swarm import PIECE, Swarm
 from tests.test_https import Admin
@@ -128,6 +128,10 @@ def test_watched_torrents_of_an_earlier_version_still_count(tmp_path):
         CREATE TABLE watched_torrents (info_hash VARCHAR NOT NULL PRIMARY KEY, tracker_id VARCHAR NOT NULL,
                                        torrent_id VARCHAR NOT NULL, watched_at DATETIME NOT NULL,
                                        is_kept BOOLEAN NOT NULL DEFAULT 0);
+        CREATE TABLE preferences (user_id VARCHAR NOT NULL PRIMARY KEY, value VARCHAR NOT NULL);
+        INSERT INTO preferences VALUES
+            ('default', '{"order":["language","resolution","seeders"],"hide_hdr":true}'),
+            ('chosen', '{"order":["language","seeders"]}'), ('damaged', '{');
         PRAGMA user_version = 2;
         """
     )
@@ -142,6 +146,12 @@ def test_watched_torrents_of_an_earlier_version_still_count(tmp_path):
 
     assert asyncio.run(ask()) == ("abc", 0)
     db.close()
+    with sqlite3.connect(path) as new:
+        wanted = dict(new.execute("SELECT user_id, value FROM preferences").fetchall())
+    new.close()
+    # The default order has changed, and whoever had the earlier one gets the new one.
+    assert Preferences.model_validate_json(wanted["default"]) == Preferences(hide_hdr=True)
+    assert Preferences.model_validate_json(wanted["chosen"]).order == ("language", "seeders")
 
 
 @pytest.mark.parametrize(
@@ -188,6 +198,14 @@ def test_codecs_can_be_hidden_and_only_the_best_shown():
         source(3, 720, "x264"),
         source(4, 1080, "AV1"),
     )
-    findings = Findings(sources, ())
-    best = arrange(findings, Preferences(max_per_resolution=1, hidden_codecs=("AV1",)))
-    assert [item.torrent_id for item in best.sources] == ["2", "3"]
+    wanted = Preferences(max_per_resolution=1, hidden_codecs=("AV1",))
+
+    def best(downloaded: str | None) -> list[str]:
+        shown = arrange(Findings(sources, ()), wanted).sources
+        choices = [Choice(item, item.torrent_id == downloaded, last_used=False) for item in shown]
+        choices.sort(key=lambda choice: not choice.downloaded)
+        return [choice.source.torrent_id for choice in best_few(choices, wanted)]
+
+    assert best(downloaded=None) == ["3", "2"]
+    # What is already here must not be left out because others have more seeders.
+    assert best(downloaded="1") == ["1", "3"]

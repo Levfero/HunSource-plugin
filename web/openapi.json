@@ -774,9 +774,9 @@
           },
           "order": {
             "default": [
+              "seeders",
               "language",
-              "resolution",
-              "seeders"
+              "resolution"
             ],
             "items": {
               "$ref": "#/components/schemas/Criterion"

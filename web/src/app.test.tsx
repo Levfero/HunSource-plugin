@@ -730,3 +730,21 @@ test("the VPN test compares the two addresses", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("nem rejti el");
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+test("only the best of each resolution can be kept", async () => {
+  answers["GET /web/session"] = () => session(USER);
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  open("/lista");
+  const limit = await screen.findByLabelText(/^Felbontásonként csak a legjobbak/);
+  expect(screen.queryByLabelText("Ennyi maradjon felbontásonként")).toBeNull();
+  fireEvent.click(limit);
+  const count = screen.getByLabelText<HTMLSelectElement>("Ennyi maradjon felbontásonként");
+  expect(count.value).toBe("2");
+  fireEvent.change(count, { target: { value: "3" } });
+  click("Mentés");
+  await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ max_per_resolution: 3 }));
+  fireEvent.click(limit);
+  click("Mentés");
+  await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ max_per_resolution: null }));
+});

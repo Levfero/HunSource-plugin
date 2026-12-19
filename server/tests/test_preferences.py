@@ -33,12 +33,18 @@ EVERYTHING = {item.torrent_id for item in SOURCES}
 @pytest.mark.parametrize(
     ("preferences", "expected"),
     [
-        ({}, ["1080 hun", "dvd", "4k", "1080 jpn", "ismeretlen", "halott"]),
-        ({"languages": ["jpn", "hun"]}, ["1080 jpn", "1080 hun", "dvd", "4k", "ismeretlen", "halott"]),
-        ({"languages": []}, ["4k", "1080 jpn", "1080 hun", "dvd", "ismeretlen", "halott"]),
+        ({}, ["4k", "dvd", "1080 jpn", "ismeretlen", "1080 hun", "halott"]),
         (
-            {"order": ["seeders", "language", "resolution"]},
-            ["4k", "dvd", "1080 jpn", "ismeretlen", "1080 hun", "halott"],
+            {"order": ["language", "resolution", "seeders"]},
+            ["1080 hun", "dvd", "4k", "1080 jpn", "ismeretlen", "halott"],
+        ),
+        (
+            {"order": ["language", "resolution"], "languages": ["jpn", "hun"]},
+            ["1080 jpn", "1080 hun", "dvd", "4k", "ismeretlen", "halott"],
+        ),
+        (
+            {"order": ["language", "resolution"], "languages": []},
+            ["4k", "1080 hun", "1080 jpn", "dvd", "ismeretlen", "halott"],
         ),
         (
             {"order": ["resolution", "seeders", "language"], "resolutions": [1080, 2160, 480]},
@@ -119,16 +125,16 @@ def test_list_follows_the_preferences_of_the_user(run_server, ncore):
         def names() -> list[str]:
             return [stream["name"] for stream in server.streams("movie", MOVIE)]
 
-        assert names() == ["1080p", "720p"]
-        server.prefer(order=("seeders", "language", "resolution"))
         assert names() == ["720p", "1080p"]
+        server.prefer(order=("language", "resolution", "seeders"))
+        assert names() == ["1080p", "720p"]
         server.prefer(resolutions=(720,))
         assert names() == ["720p"]
         server.prefer(resolutions=(480,))
         (notice,) = server.streams("movie", MOVIE)
         assert "2 találatot elrejtik" in notice["description"]
         server.api_key = server.call(server.services.accounts.create, "bela").api_key
-        assert names() == ["1080p", "720p"]
+        assert names() == ["720p", "1080p"]
 
 
 def test_unreadable_stored_preferences_fall_back_to_the_defaults(run_server, ncore):

@@ -38,4 +38,11 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE tracker_accounts ADD COLUMN heeds_owed BOOLEAN NOT NULL DEFAULT 1",
         "ALTER TABLE watched_torrents ADD COLUMN is_whole BOOLEAN",
     ],
+    [
+        # The most seeders come first by default. Who still has the earlier default has not chosen it.
+        """UPDATE preferences
+        SET value = json_set(value, '$.order', json('["seeders","language","resolution"]'))
+        WHERE CASE WHEN json_valid(value) THEN json_extract(value, '$.order') END
+            = '["language","resolution","seeders"]'""",
+    ],
 ]

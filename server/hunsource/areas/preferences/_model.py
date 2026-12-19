@@ -32,7 +32,8 @@ class Preferences(BaseModel):
         default=("Atmos", "DTS:X", "TrueHD", "DTS-HD", "FLAC", "DTS", "DD+", "DD", "AAC"), max_length=20
     )
     trackers: tuple[str, ...] = Field(default=(), max_length=20)  # their identifiers
-    order: tuple[Criterion, ...] = Field(default=("language", "resolution", "seeders"), min_length=1)
+    # What most people have plays the most reliably, so without a choice that comes first.
+    order: tuple[Criterion, ...] = Field(default=("seeders", "language", "resolution"), min_length=1)
     hidden_sources: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "DVD"
     hidden_codecs: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "AV1"
     hide_hdr: bool = False

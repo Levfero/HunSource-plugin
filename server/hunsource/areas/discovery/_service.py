@@ -304,9 +304,12 @@ class Discovery:
         return Findings(tuple(await self._with_tracks(_steps.merge_duplicates(sources))), problems)
 
     async def _with_tracks(self, sources: list[Source]) -> list[Source]:
-        """Ranks the sources, with the actual languages where the tracker tells them."""
+        """The sources with the most seeders first, with the actual languages where the tracker tells them."""
         known = await self._known_tracks(sources)
-        ranked = _steps.rank(_steps.apply_tracks(source, known.get(_key(source))) for source in sources)
+        ranked = [
+            _steps.apply_tracks(source, known.get(_key(source)))
+            for source in sorted(sources, key=lambda source: source.seeders, reverse=True)
+        ]
         detailed = {tracker.id for tracker in self._trackers.values() if tracker.has_details}
         unknown = [source for source in ranked if _key(source) not in known and source.tracker_id in detailed]
         asked = unknown[:_DESCRIBED_SOURCES]
@@ -321,7 +324,7 @@ class Discovery:
         found = {
             _key(source): task.result() for source, task in zip(asked, loading, strict=True) if task in done
         }
-        return _steps.rank(_steps.apply_tracks(source, found.get(_key(source))) for source in ranked)
+        return [_steps.apply_tracks(source, found.get(_key(source))) for source in ranked]
 
     async def _known_tracks(self, sources: list[Source]) -> dict[tuple[str, str], Tracks]:
         keys = {_key(source) for source in sources}
