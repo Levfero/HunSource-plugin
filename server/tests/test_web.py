@@ -116,6 +116,17 @@ def test_session_is_stored_and_expires(run_server, monkeypatch):
         assert browser.user is None
 
 
+def test_errors_are_in_the_language_of_the_pages(server, admin):
+    def answer(**headers: str) -> str:
+        login = {"name": "anna", "password": "wrong"}
+        response = server.client.post("/web/session", json=login, headers={"X-HunSource": "1", **headers})
+        return response.json()["detail"]
+
+    assert answer(**{"X-Language": "en"}) == "Wrong user name or password."
+    # The language of the browser was not chosen for this program.
+    assert answer(**{"Accept-Language": "en"}) == "Hibás felhasználónév vagy jelszó."
+
+
 def test_cookie_is_protected(server, admin):
     response = server.client.post(
         "/web/session", json={"name": "anna", "password": PASSWORD}, headers={"X-HunSource": "1"}

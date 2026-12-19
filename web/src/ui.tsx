@@ -1,6 +1,7 @@
 // The small pieces that the pages are made of.
 
 import { type ReactNode, useId, useRef, useState } from "react";
+import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
 export function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
@@ -62,6 +63,49 @@ export function Check(props: {
   );
 }
 
+/** A link to another site. */
+export function Elsewhere({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  );
+}
+
+/** For the pages only; what the player shows is one of the user's preferences. */
+export function LanguageChoice() {
+  return (
+    <Select
+      aria-label={t("Nyelv")}
+      className="small"
+      options={LANGUAGE_OPTIONS}
+      value={language}
+      onChange={chooseLanguage}
+    />
+  );
+}
+
+export function Select<T extends string>(props: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  id?: string;
+  className?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+}) {
+  const { options, onChange, ...rest } = props;
+  return (
+    <select {...rest} onChange={(event) => onChange(event.target.value as T)}>
+      {options.map(({ value, label }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Something is turned on and works. */
 export function Badge({ children }: { children: ReactNode }) {
   return <span className="badge">{children}</span>;
@@ -88,7 +132,7 @@ export function Loaded<T>(props: { query: { data?: T; error: unknown }; children
   if (props.query.data !== undefined) {
     return props.children(props.query.data);
   }
-  return props.query.error ? <Result error={props.query.error} /> : <p className="hint">Betöltés…</p>;
+  return props.query.error ? <Result error={props.query.error} /> : <p className="hint">{t("Betöltés…")}</p>;
 }
 
 export function CopyField({ label, value }: { label: string; value: string }) {
@@ -113,7 +157,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
         <div className="row">
           <input {...field} ref={input} readOnly value={value} onFocus={(event) => event.target.select()} />
           <button type="button" onClick={copy}>
-            {copied ? "Kimásolva" : "Másolás"}
+            {copied ? t("Kimásolva") : t("Másolás")}
           </button>
         </div>
       )}
@@ -144,7 +188,7 @@ export function ConfirmButton(props: {
         <p>{props.question}</p>
         <div className="row end">
           <button type="button" onClick={() => dialog.current?.close()}>
-            Mégse
+            {t("Mégse")}
           </button>
           <button
             type="button"
@@ -189,7 +233,7 @@ export function OrderedChoice<T extends string | number>(props: {
               type="button"
               className="small"
               disabled={index === 0}
-              aria-label={`${label(item)} előrébb`}
+              aria-label={t("{item} előrébb", { item: label(item) })}
               onClick={() => swapWithPrevious(index)}
             >
               ↑
@@ -198,7 +242,7 @@ export function OrderedChoice<T extends string | number>(props: {
               type="button"
               className="small"
               disabled={index === value.length - 1}
-              aria-label={`${label(item)} hátrébb`}
+              aria-label={t("{item} hátrébb", { item: label(item) })}
               onClick={() => swapWithPrevious(index + 1)}
             >
               ↓
@@ -207,7 +251,7 @@ export function OrderedChoice<T extends string | number>(props: {
               <button
                 type="button"
                 className="small"
-                aria-label={`${label(item)} elvétele`}
+                aria-label={t("{item} elvétele", { item: label(item) })}
                 onClick={() => onChange(value.filter((other) => other !== item))}
               >
                 ✕

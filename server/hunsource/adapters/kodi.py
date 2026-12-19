@@ -61,14 +61,15 @@ def kodi_router(
         media_id = MediaId("imdb", imdb_id)
         if season is not None and episode is not None:
             media_id = MediaId("imdb", imdb_id, season, episode)
-        findings = arrange(await discovery.find(media_id), await preferences.of(user.id))
+        wanted = await preferences.of(user.id)
+        findings = arrange(await discovery.find(media_id), wanted)
         address = f"{addresses.of(request)}/api/{user.api_key}/stream"
         return {
             "streams": [
                 _stream(choice.source, f"{address}/{playback.token(choice.source, choice.source.file)}")
                 for choice in await playback.choices(user.id, findings.sources)
             ],
-            "errors": list(findings.problems),
+            "errors": [problem.to(wanted.text_language) for problem in findings.problems],
         }
 
     return router

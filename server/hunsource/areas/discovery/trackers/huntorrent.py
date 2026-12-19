@@ -13,6 +13,7 @@ from hunsource.areas.discovery.trackers._pages import (
     path_part,
 )
 from hunsource.areas.discovery.trackers.base import Tracker
+from hunsource.core.texts import Text
 
 _LOGIN_API = "/login/api/login"
 
@@ -23,7 +24,7 @@ class HunTorrent(Tracker):
     base_url = "https://huntorrent.org"
     login_page = "/login/"
     # After a failed attempt the site asks for a captcha until someone logs in by hand.
-    login_advice = "Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet."
+    login_advice = Text("Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet.")
     max_parallel = 3
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:

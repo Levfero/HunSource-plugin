@@ -19,18 +19,19 @@ from hunsource.areas.preferences import Preferences, PreferenceStore, arrange
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
+from hunsource.core.texts import Language, Text
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
 _LANGUAGES = {
-    "hun": "🇭🇺 Magyar",
-    "eng": "🇬🇧 Angol",
-    "jpn": "🇯🇵 Japán",
-    "kor": "🇰🇷 Koreai",
-    "ger": "🇩🇪 Német",
-    "fre": "🇫🇷 Francia",
-    "spa": "🇪🇸 Spanyol",
-    "ita": "🇮🇹 Olasz",
+    "hun": Text("🇭🇺 Magyar"),
+    "eng": Text("🇬🇧 Angol"),
+    "jpn": Text("🇯🇵 Japán"),
+    "kor": Text("🇰🇷 Koreai"),
+    "ger": Text("🇩🇪 Német"),
+    "fre": Text("🇫🇷 Francia"),
+    "spa": Text("🇪🇸 Spanyol"),
+    "ita": Text("🇮🇹 Olasz"),
 }
 type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]
@@ -74,20 +75,26 @@ def stremio_router(
             # Others may show the identifier on screen, and the address contains the user's key.
             short_id = f"{offer.source.torrent_id}-{offer.subtitle.file.index}-{offer.file_name[-3:]}"
             found.append(
-                {"id": url if largest_styled else short_id, "url": url, "lang": "hun", "label": offer.label}
+                {
+                    "id": url if largest_styled else short_id,
+                    "url": url,
+                    "lang": "hun",
+                    "label": offer.label.to(wanted.text_language),
+                }
             )
         return found
 
     @router.get("/manifest.json")
     async def manifest(request: Request, api_key: str) -> dict[str, Any]:
-        await accounts.by_api_key(api_key)
-        # Players store this on installation, so it must not contain anything that depends on the user.
+        user = await accounts.by_api_key(api_key)
+        language = (await preferences.of(user.id)).text_language
+        # Players store this on installation, so it must not contain anything whose change would matter.
         return {
             "id": "hu.hunsource-nuvio.addon",
             "name": "HunSource",
             "version": version,
             "logo": f"{addresses.of(request)}/icon.png",
-            "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
+            "description": Text("Saját trackereid torrentjei, letöltés közben lejátszva.").to(language),
             "types": _TYPES,
             "resources": [
                 {"name": name, "types": _TYPES, "idPrefixes": _ID_PREFIXES}
@@ -118,15 +125,23 @@ def stremio_router(
         findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted)
         problems = findings.problems
         if vpn.blocks_traffic:
-            problems += ("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.",)
+            problems += (Text("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött."),)
         return {
             "streams": [
-                _stream(choice, f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}")
+                _stream(
+                    choice,
+                    f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}",
+                    wanted.text_language,
+                )
                 | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
                 for choice in await playback.choices(user.id, findings.sources)
             ]
             + [
-                {"name": "⚠️ HunSource", "description": problem, "externalUrl": base_url}
+                {
+                    "name": "⚠️ HunSource",
+                    "description": problem.to(wanted.text_language),
+                    "externalUrl": base_url,
+                }
                 for problem in problems
             ]
         }
@@ -196,17 +211,23 @@ def _token(playback: Playback, source: Source) -> str:
     return playback.token(source, source.file)
 
 
-def _stream(choice: Choice, url: str) -> dict[str, Any]:
+def _stream(choice: Choice, url: str, language: Language) -> dict[str, Any]:
     source = choice.source
     quality = source.quality
-    state = "⚡ Letöltve" if choice.downloaded else "🕒 Legutóbb használt" if choice.last_used else None
+    state = (
+        Text("⚡ Letöltve")
+        if choice.downloaded
+        else Text("🕒 Legutóbb használt")
+        if choice.last_used
+        else None
+    )
     picture = "DV" if quality.dolby_vision else "HDR" if quality.hdr else None
-    title = [f"{quality.resolution}p" if quality.resolution else "?", picture, state]
+    title = [f"{quality.resolution}p" if quality.resolution else "?", picture, state and state.to(language)]
     origin = [f"🧲 {', '.join(source.trackers)}", f"👥 {source.seeders}", f"💾 {_size(source.file.size)}"]
     has_subtitle = source.subtitles or "hun" in source.embedded_subtitles
-    languages = ", ".join(_LANGUAGES.get(code, code) for code in quality.audio)
+    languages = ", ".join(_LANGUAGES.get(code, Text(code)).to(language) for code in quality.audio)
     sound = " ".join(part for part in (quality.sound, quality.channels) if part)
-    details = [languages or None, "💬 Magyar felirat" if has_subtitle else None]
+    details = [languages or None, Text("💬 Magyar felirat").to(language) if has_subtitle else None]
     details += [quality.source, quality.codec, sound or None]
     lines = [_joined(origin), _joined(details), f"📁 {source.file.name}"]
     return {

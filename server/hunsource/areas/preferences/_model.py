@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from hunsource.core.texts import Language
+
 type Criterion = Literal["language", "resolution", "seeders"]
 type Resolution = Literal[2160, 1080, 720, 576, 480]
 
@@ -29,6 +31,7 @@ class Preferences(BaseModel):
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
     player_search: bool = True  # typing a title in the player also searches the trackers
+    text_language: Language = "hu"  # of what we write in the player; `languages` is about the sound
 
     @field_validator("languages", "resolutions", "order", "hidden_sources", "hidden_codecs")
     @classmethod

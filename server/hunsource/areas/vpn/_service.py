@@ -15,6 +15,7 @@ from hunsource.core.clock import utc_now
 from hunsource.core.errors import AppError, InvalidRequest, NotFound
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class ServerState:
 class VpnState:
     is_on: bool
     connected_since: datetime | None
-    problem: str | None
+    problem: Text | None
     servers: tuple[ServerState, ...]
 
 
@@ -73,7 +74,7 @@ class Vpn:
         self._saved = VpnSettings()
         self._entrance = new_proxy()
         self._connected_since: datetime | None = None
-        self._problem: str | None = None
+        self._problem: Text | None = None
         self._changing = asyncio.Lock()
         self._keeper: asyncio.Task[None] | None = None
 
@@ -129,7 +130,7 @@ class Vpn:
         server = VpnServer(id=str(uuid.uuid4()), name=name.strip() or "Névtelen", config=config)
         async with self._changing:
             if len(self._saved.servers) >= _MAX_SERVERS:
-                raise InvalidRequest(f"Legfeljebb {_MAX_SERVERS} szerver adható meg.")
+                raise InvalidRequest("Legfeljebb {count} szerver adható meg.", count=_MAX_SERVERS)
             servers = (*self._saved.servers, server)
             if self._saved.is_on and not self._saved.servers:
                 await self._apply(servers=servers)  # it was only waiting for a server
@@ -204,12 +205,12 @@ class Vpn:
             except Exception as error:
                 failures += 1
                 is_expected = isinstance(error, AppError)
-                self._problem = str(error) if is_expected else "A VPN váratlan hibával leállt."
+                self._problem = error.text if is_expected else Text("A VPN váratlan hibával leállt.")
                 logger.error("VPN-hiba: %s", describe(error))
             self._connected_since = None
             await asyncio.sleep(min(2**failures, _MAX_PAUSE_SECONDS))
             await self._close_direct_way()  # another program may have taken the port
-        self._problem = "Nincs megadva VPN-szerver, a torrentforgalom áll."
+        self._problem = Text("Nincs megadva VPN-szerver, a torrentforgalom áll.")
 
     async def _run(self, server: VpnServer, entrance: Proxy) -> bool:
         """Runs the tunnel until it stops (`False`) or stays silent for too long (`True`)."""
@@ -225,7 +226,7 @@ class Vpn:
                 if silence > _SWITCH_AFTER_SECONDS:
                     return True
                 await running.wait(_CHECK_SECONDS)
-        self._problem = "A VPN programja leállt, újraindítom."
+        self._problem = Text("A VPN programja leállt, újraindítom.")
         return False
 
     def _connected(self, server: VpnServer) -> None:
@@ -239,7 +240,7 @@ class Vpn:
         if self._connected_since is not None or self._problem is None:
             logger.warning("A VPN-szerver nem válaszol, a torrentforgalom áll: %s", server.name)
         self._connected_since = None
-        self._problem = f"A VPN-szerver nem válaszol: {server.name}."
+        self._problem = Text("A VPN-szerver nem válaszol: {server}.", server=server.name)
 
     async def _switch_from(self, server: VpnServer) -> None:
         servers = self._saved.servers

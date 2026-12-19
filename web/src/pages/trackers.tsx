@@ -1,15 +1,16 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
+import { t } from "../language";
 import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
 
-type Tracker = Schemas["TrackerState"];
+type Tracker = Schemas["TrackerView"];
 
 export function TrackersPage() {
   const trackers = api.useQuery("get", "/web/trackers");
   return (
     <Page
-      title="Trackerek"
-      intro="Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak."
+      title={t("Trackerek")}
+      intro={t("Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak.")}
     >
       <Loaded query={trackers}>
         {(list) =>
@@ -36,21 +37,26 @@ function TrackerCard({ tracker }: { tracker: Tracker }) {
         </>
       }
     >
-      <p className="hint">{tracker.username ? `Fiók: ${tracker.username}` : "Nincs beállítva."}</p>
+      <p className="hint">
+        {tracker.username ? t("Fiók: {name}", { name: tracker.username }) : t("Nincs beállítva.")}
+      </p>
       {tracker.problem && <p className="error">{tracker.problem}</p>}
       {isOpen ? (
         <TrackerForm tracker={tracker} onClose={() => setOpen(false)} />
       ) : (
         <div className="row wrap">
           <button type="button" onClick={() => setOpen(true)}>
-            {tracker.username ? "Fiók módosítása" : "Fiók megadása"}
+            {tracker.username ? t("Fiók módosítása") : t("Fiók megadása")}
           </button>
           {tracker.username && (
             <ConfirmButton
-              label="Eltávolítás"
-              confirm="Eltávolítás"
+              label={t("Eltávolítás")}
+              confirm={t("Eltávolítás")}
               disabled={remove.isPending}
-              question={`Többet nem keres itt: ${tracker.name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.`}
+              question={t(
+                "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.",
+                { name: tracker.name },
+              )}
               onConfirm={() => remove.mutate({ params: { path: { tracker_id: tracker.id } } })}
             />
           )}
@@ -77,7 +83,7 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
 
   return (
     <form onSubmit={submit} autoComplete="off">
-      <Field label="Felhasználónév">
+      <Field label={t("Felhasználónév")}>
         {(field) => (
           <input
             {...field}
@@ -88,7 +94,7 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
           />
         )}
       </Field>
-      <Field label="Jelszó">
+      <Field label={t("Jelszó")}>
         {(field) => (
           <input
             {...field}
@@ -102,8 +108,10 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
       </Field>
       {tracker.has_two_factor && (
         <Field
-          label="A kétlépcsős azonosítás titkos kulcsa"
-          hint="Csak akkor kell, ha be van kapcsolva. Nem a hatjegyű kód, hanem a bekapcsoláskor kapott hosszú kulcs."
+          label={t("A kétlépcsős azonosítás titkos kulcsa")}
+          hint={t(
+            "Csak akkor kell, ha be van kapcsolva. Nem a hatjegyű kód, hanem a bekapcsoláskor kapott hosszú kulcs.",
+          )}
         >
           {(field) => (
             <input
@@ -119,10 +127,10 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
       <Result error={save.error} />
       <div className="row">
         <button type="submit" className="primary" disabled={save.isPending}>
-          {save.isPending ? "Belépés…" : "Belépés és mentés"}
+          {save.isPending ? t("Belépés…") : t("Belépés és mentés")}
         </button>
         <button type="button" onClick={onClose}>
-          Mégse
+          {t("Mégse")}
         </button>
       </div>
     </form>

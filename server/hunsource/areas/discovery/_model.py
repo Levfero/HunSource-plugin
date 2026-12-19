@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from hunsource.areas.engine import TorrentFile
+from hunsource.core.texts import Text
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +79,7 @@ class TrackerState:
     name: str
     has_two_factor: bool
     username: str | None  # none if there is no account
-    problem: str | None  # why the last search failed
+    problem: Text | None  # why the last search failed
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,4 +113,4 @@ class Listing:
 @dataclass(frozen=True, slots=True)
 class Findings:
     sources: tuple[Source, ...]
-    problems: tuple[str, ...]  # messages for the user, e.g. a tracker that did not respond
+    problems: tuple[Text, ...]  # messages for the user, e.g. a tracker that did not respond

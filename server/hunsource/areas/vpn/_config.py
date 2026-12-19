@@ -98,7 +98,7 @@ def _sections(text: str) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def _wrong(name: str) -> InvalidRequest:
-    return InvalidRequest(f"A WireGuard-konfigurációban hiányzik vagy hibás ez a mező: {name}.")
+    return InvalidRequest("A WireGuard-konfigurációban hiányzik vagy hibás ez a mező: {name}.", name=name)
 
 
 def _key(section: dict[str, str], name: str) -> str:

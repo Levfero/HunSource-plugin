@@ -30,6 +30,7 @@ from hunsource.core.cache import Cache
 from hunsource.core.db import Database, Table
 from hunsource.core.errors import AppError, NotFound, Unavailable
 from hunsource.core.log import describe
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,7 @@ class Discovery:
         self._metadata = metadata
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
-        self._problems: dict[str, str] = {}  # by tracker: why the last search failed
+        self._problems: dict[str, Text] = {}  # by tracker: why the last search failed
         self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
             max_entries=1000, ttl_seconds=1800, stale_seconds=24 * 3600
@@ -86,13 +87,13 @@ class Discovery:
         kinds = available_trackers()
         kind = kinds.get(tracker_id)
         if kind is None:
-            raise NotFound(f"Ismeretlen tracker: {tracker_id}. Választható: {', '.join(sorted(kinds))}")
+            raise NotFound("Ismeretlen tracker: {tracker}", tracker=tracker_id)
         tracker = kind(credentials, self._transport)
         try:
             try:
                 await tracker.log_in()
             except httpx.HTTPError:
-                raise Unavailable(f"A(z) {kind.name} most nem érhető el.") from None
+                raise Unavailable("A(z) {tracker} most nem érhető el.", tracker=kind.name) from None
             await self.save_account(tracker_id, credentials)
         except BaseException:
             await tracker.close()
@@ -118,7 +119,7 @@ class Discovery:
         """Forgets the account. What was downloaded from there stays, because it has to be seeded."""
         tracker = self._trackers.pop(tracker_id, None)
         if tracker is None:
-            raise NotFound(f"Nincs beállított fiók: {tracker_id}")
+            raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
         self._problems.pop(tracker_id, None)
 
         def work(session: Session) -> None:
@@ -231,7 +232,7 @@ class Discovery:
     async def _listed_torrent(self, tracker_id: str, torrent_id: str) -> tuple[TrackerHit, Torrent]:
         torrent = read_torrent(await self.torrent_file(tracker_id, torrent_id))
         if tracker_id not in available_trackers():
-            raise NotFound(f"Ismeretlen tracker: {tracker_id}")
+            raise NotFound("Ismeretlen tracker: {tracker}", tracker=tracker_id)
         unknown = TrackerHit(tracker_id, torrent_id, "", None, 0, hungarian=False, resolution=None)
         return self._listed.get((tracker_id, torrent_id), unknown), torrent
 
@@ -244,14 +245,14 @@ class Discovery:
 
     async def _find(self, media_id: MediaId) -> Findings:
         if not self._trackers:
-            return Findings((), ("Nincs beállított tracker.",))
+            return Findings((), (Text("Nincs beállított tracker."),))
         try:
             async with asyncio.timeout(_IDENTIFY_TIMEOUT_SECONDS):
                 media = await self._metadata.identify(media_id)
         except NotFound as error:
-            return Findings((), (str(error),))
+            return Findings((), (error.text,))
         except TimeoutError:
-            return Findings((), ("A katalógusok most nem válaszolnak, próbáld újra.",))
+            return Findings((), (Text("A katalógusok most nem válaszolnak, próbáld újra."),))
         searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in self._trackers.values()]
         expired = [(t, query) for t, query in searches if self._hits.is_expired((t.id, query))]
         (hits, problems), media = await asyncio.gather(self._search(searches), self._with_numbers(media))
@@ -339,7 +340,7 @@ class Discovery:
 
     async def _search(
         self, searches: list[tuple[Tracker, Query]], *, fresh: bool = False
-    ) -> tuple[list[TrackerHit], tuple[str, ...]]:
+    ) -> tuple[list[TrackerHit], tuple[Text, ...]]:
         """Asks every tracker at once; a failing tracker only loses its own results."""
         results = await asyncio.gather(
             *(self._search_on(tracker, query, fresh) for tracker, query in searches)
@@ -349,7 +350,7 @@ class Discovery:
 
     async def _search_on(
         self, tracker: Tracker, query: Query, fresh: bool
-    ) -> tuple[list[TrackerHit], str | None]:
+    ) -> tuple[list[TrackerHit], Text | None]:
         hits, problem = await self._try_search(tracker, query, fresh)
         if problem:
             self._problems[tracker.id] = problem
@@ -359,17 +360,17 @@ class Discovery:
 
     async def _try_search(
         self, tracker: Tracker, query: Query, fresh: bool
-    ) -> tuple[list[TrackerHit], str | None]:
+    ) -> tuple[list[TrackerHit], Text | None]:
         try:
             async with asyncio.timeout(_SEARCH_TIMEOUT_SECONDS):
                 hits = await self._hits.get((tracker.id, query), lambda: tracker.search(query), fresh=fresh)
         except TimeoutError:
-            return [], f"A(z) {tracker.name} nem válaszolt időben."
+            return [], Text("A(z) {tracker} nem válaszolt időben.", tracker=tracker.name)
         except AppError as error:
-            return [], str(error)
+            return [], error.text
         except Exception as error:
             logger.warning("A keresés sikertelen: %s %s", tracker.id, describe(error))
-            return [], f"A(z) {tracker.name} most nem érhető el."
+            return [], Text("A(z) {tracker} most nem érhető el.", tracker=tracker.name)
         return hits[:_MAX_HITS_PER_TRACKER], None
 
     async def _sources(
@@ -440,7 +441,7 @@ class Discovery:
         """The torrents that still have to be seeded according to the tracker."""
         tracker = self._trackers.get(tracker_id)
         if tracker is None:
-            raise NotFound(f"Nincs beállított fiók: {tracker_id}")
+            raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
         async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
             return await tracker.owed_seeds()
 

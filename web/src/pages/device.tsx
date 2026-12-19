@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
+import { t } from "../language";
 import { Card, CopyField, Field, Page, Result } from "../ui";
 
 export function DevicePage() {
@@ -12,15 +13,20 @@ export function DevicePage() {
   }
 
   return (
-    <Page title="Eszköz párosítása" intro="Olyan lejátszóhoz, amely kódot mutat, például Kodihoz a tévén.">
-      <Card title="1. A lejátszón">
-        <p>A StremHU Kodi-kiegészítőjében ezt a címet add meg:</p>
-        <CopyField label="A szerver címe" value={window.location.origin} />
+    <Page
+      title={t("Eszköz párosítása")}
+      intro={t("Olyan lejátszóhoz, amely kódot mutat, például Kodihoz a tévén.")}
+    >
+      <Card title={t("1. A lejátszón")}>
+        <p>{t("A StremHU Kodi-kiegészítőjében ezt a címet add meg:")}</p>
+        <CopyField label={t("A szerver címe")} value={window.location.origin} />
       </Card>
-      <Card title="2. Itt">
-        <p>A lejátszó mutat egy négyjegyű kódot. Ha beírod, a te nevedben fogja használni a szervert.</p>
+      <Card title={t("2. Itt")}>
+        <p>
+          {t("A lejátszó mutat egy négyjegyű kódot. Ha beírod, a te nevedben fogja használni a szervert.")}
+        </p>
         <form onSubmit={submit} onChange={() => approve.reset()}>
-          <Field label="Kód">
+          <Field label={t("Kód")}>
             {(field) => (
               <input
                 {...field}
@@ -33,9 +39,12 @@ export function DevicePage() {
               />
             )}
           </Field>
-          <Result error={approve.error} done={approve.isSuccess && "Kész, az eszköz be van jelentkezve."} />
+          <Result
+            error={approve.error}
+            done={approve.isSuccess && t("Kész, az eszköz be van jelentkezve.")}
+          />
           <button type="submit" className="primary" disabled={approve.isPending}>
-            Párosítás
+            {t("Párosítás")}
           </button>
         </form>
       </Card>

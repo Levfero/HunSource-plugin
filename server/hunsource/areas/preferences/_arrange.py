@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from hunsource.areas.discovery import Findings, Source
 from hunsource.areas.preferences._model import Criterion, Preferences
+from hunsource.core.texts import Text
 
 
 def arrange(findings: Findings, preferences: Preferences) -> Findings:
@@ -17,7 +18,9 @@ def arrange(findings: Findings, preferences: Preferences) -> Findings:
     problems = findings.problems
     if findings.sources and not shown:
         # An empty list would look as if nothing had been found.
-        problems += (f"A beállításaid mind a(z) {len(findings.sources)} találatot elrejtik.",)
+        problems += (
+            Text("A beállításaid mind a(z) {count} találatot elrejtik.", count=len(findings.sources)),
+        )
     return replace(findings, sources=tuple(shown), problems=problems)
 
 

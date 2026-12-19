@@ -142,7 +142,8 @@ class Metadata:
         async def load() -> Description:
             if description := await self._cinemeta.describe(key[0], series=key[1]):
                 return description
-            raise NotFound(key[0])  # not stored, so a temporary failure does not last for a day
+            # Not stored, so a temporary failure does not last for a day.
+            raise NotFound("Ehhez az azonosítóhoz egyik katalógus sem ad címet.")
 
         try:
             return await self._descriptions.get(key, load)

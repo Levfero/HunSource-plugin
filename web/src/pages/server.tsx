@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
-import { Badge, Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+import { t } from "../language";
+import { Badge, Card, ConfirmButton, Elsewhere, Field, Loaded, Page, Result } from "../ui";
 import { HttpsCard } from "./https";
 
 type Policy = Schemas["Policy"];
@@ -8,7 +9,7 @@ type Policy = Schemas["Policy"];
 export function ServerPage() {
   const settings = api.useQuery("get", "/web/settings");
   return (
-    <Page title="Szerver">
+    <Page title={t("Szerver")}>
       <Loaded query={settings}>
         {({ retention, limits, has_tmdb_key }) => (
           <>
@@ -34,13 +35,14 @@ function StorageForm({ saved }: { saved: Policy }) {
   }
 
   return (
-    <Card title="Tárhely">
+    <Card title={t("Tárhely")}>
       <p>
-        A szerver semmiképp nem törli, amit a tracker szerint még seedelni kell, és azt sem, amit három napon
-        belül néztetek.
+        {t(
+          "A szerver semmiképp nem törli, amit a tracker szerint még seedelni kell, és azt sem, amit három napon belül néztetek.",
+        )}
       </p>
       <form onSubmit={submit} onChange={() => save.reset()}>
-        <Field label="Ennyi napig maradjon meg, amit megnéztetek">
+        <Field label={t("Ennyi napig maradjon meg, amit megnéztetek")}>
           {(field) => (
             <input
               {...field}
@@ -54,8 +56,8 @@ function StorageForm({ saved }: { saved: Policy }) {
           )}
         </Field>
         <Field
-          label="Legfeljebb ennyi helyet foglaljon (GiB)"
-          hint="Üresen nincs korlát. Fölötte a legrégebben nézettek hamarabb törlődnek."
+          label={t("Legfeljebb ennyi helyet foglaljon (GiB)")}
+          hint={t("Üresen nincs korlát. Fölötte a legrégebben nézettek hamarabb törlődnek.")}
         >
           {(field) => (
             <input
@@ -68,9 +70,9 @@ function StorageForm({ saved }: { saved: Policy }) {
             />
           )}
         </Field>
-        <Result error={save.error} done={save.isSuccess && "Elmentve."} />
+        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <button type="submit" className="primary" disabled={save.isPending}>
-          Mentés
+          {t("Mentés")}
         </button>
       </form>
     </Card>
@@ -95,13 +97,15 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
   }
 
   return (
-    <Card title="Torrentforgalom">
+    <Card title={t("Torrentforgalom")}>
       <p>
-        Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.
+        {t(
+          "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.",
+        )}
       </p>
       <form onSubmit={submit} onChange={() => save.reset()}>
         <div className="row wrap">
-          <Field label="Letöltés (Mbit/s)">
+          <Field label={t("Letöltés (Mbit/s)")}>
             {(field) => (
               <input
                 {...field}
@@ -113,7 +117,7 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
               />
             )}
           </Field>
-          <Field label="Feltöltés (Mbit/s)">
+          <Field label={t("Feltöltés (Mbit/s)")}>
             {(field) => (
               <input
                 {...field}
@@ -125,7 +129,7 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
               />
             )}
           </Field>
-          <Field label="Kapcsolatok száma">
+          <Field label={t("Kapcsolatok száma")}>
             {(field) => (
               <input
                 {...field}
@@ -139,9 +143,9 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
             )}
           </Field>
         </div>
-        <Result error={save.error} done={save.isSuccess && "Elmentve."} />
+        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <button type="submit" className="primary" disabled={save.isPending}>
-          Mentés
+          {t("Mentés")}
         </button>
       </form>
     </Card>
@@ -160,14 +164,12 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
   return (
     <Card title="TMDb">
       <p>
-        Ingyenes kulccsal több magyar sorozatot talál meg.{" "}
-        <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">
-          Itt kérhetsz egyet.
-        </a>
+        {t("Ingyenes kulccsal több magyar sorozatot talál meg.")}{" "}
+        <Elsewhere href="https://www.themoviedb.org/settings/api">{t("Itt kérhetsz egyet.")}</Elsewhere>
       </p>
-      {isOn ? <Badge>Aktív</Badge> : <p className="hint">Nincs bekapcsolva.</p>}
+      {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
       <form onSubmit={submit}>
-        <Field label={isOn ? "Másik kulcs" : "API-kulcs"}>
+        <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
           {(field) => (
             <input
               {...field}
@@ -179,16 +181,16 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
             />
           )}
         </Field>
-        <Result error={save.error} done={save.isSuccess && "Elmentve."} />
+        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <div className="row">
           <button type="submit" className="primary" disabled={save.isPending}>
-            Mentés
+            {t("Mentés")}
           </button>
           {isOn && (
             <ConfirmButton
-              label="Kikapcsolás"
-              confirm="Kikapcsolás"
-              question="A szerver elfelejti a kulcsot."
+              label={t("Kikapcsolás")}
+              confirm={t("Kikapcsolás")}
+              question={t("A szerver elfelejti a kulcsot.")}
               onConfirm={() => save.mutate({ body: { api_key: null } })}
             />
           )}
