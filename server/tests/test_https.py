@@ -96,7 +96,7 @@ def test_everything_works_on_the_encrypted_address(run_server, catalogs, ncore, 
     catalogs.answers[SERVICE] = 500  # after a restart the stored certificate is enough
     with run_server(https_port=port, public_url=None) as server:
         admin = Admin(server)
-        assert authority.get(port, "/api/health").json() == {"ok": True}
+        assert authority.get(port, "/api/health").json() == {"success": True}
         assert "nem érhető el" in admin("GET", "/https")["problem"]
         admin("PUT", "/https", 204, {"source": "off"})
         with pytest.raises(httpx.ConnectError):

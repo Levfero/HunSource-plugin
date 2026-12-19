@@ -115,7 +115,7 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               />
             )}
           </Field>
-          <Field label="Felbontásonként a többi, ennyi után" hint="Üresen mindet mutatja.">
+          <Field label="Felbontásonként ennyi után a többi" hint="Üresen mindet mutatja.">
             {(field) => (
               <input
                 {...field}

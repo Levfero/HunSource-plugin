@@ -8,7 +8,7 @@ from hunsource.adapters.web.access import Access, never_store, refuse_other_site
 from hunsource.adapters.web.network import network_router
 from hunsource.adapters.web.playbacks import playbacks_router
 from hunsource.adapters.web.server import server_router
-from hunsource.adapters.web.session import session_router
+from hunsource.adapters.web.session import pairing_router, session_router
 from hunsource.adapters.web.torrents import torrents_router
 from hunsource.adapters.web.trackers import trackers_router
 from hunsource.adapters.web.users import users_router
@@ -42,6 +42,7 @@ def web_router(
     access = Access(accounts)
     router = APIRouter(prefix="/web", dependencies=[Depends(refuse_other_sites), Depends(never_store)])
     router.include_router(session_router(accounts, addresses, version))
+    router.include_router(pairing_router(accounts, access))
     router.include_router(users_router(accounts, preferences, access, addresses))
     router.include_router(trackers_router(discovery, access))
     router.include_router(torrents_router(retention, engine, access))

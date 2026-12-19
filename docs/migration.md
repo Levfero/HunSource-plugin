@@ -51,6 +51,7 @@ into this project. This is the single list of what is done, what comes next, and
 - who watches what, a limit on parallel streams for each user, limits for the torrent traffic, the codec and the sound in the
   stream list, and showing only the best few results of each resolution
 - Torznab, so that Prowlarr, Sonarr and Radarr can search the trackers and get the `.torrent` files
+- the Kodi add-on of StremHU (`plugin.video.stremhu`), with pairing by a short code
 
 ## Milestones
 
@@ -58,7 +59,7 @@ The order follows what is needed to replace the old server: first find everythin
 
 ### Later, if needed
 
-Automatic certificates with dynamic DNS, and Kodi with pairing.
+Automatic certificates with dynamic DNS.
 
 ## Left behind on purpose
 

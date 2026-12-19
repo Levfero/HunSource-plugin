@@ -11,6 +11,7 @@ from hunsource.adapters.address import Addresses
 from hunsource.adapters.catalog import catalog_router
 from hunsource.adapters.errors import register_error_handlers
 from hunsource.adapters.https import HttpsServer
+from hunsource.adapters.kodi import kodi_router
 from hunsource.adapters.media import media_router
 from hunsource.adapters.pages import add_pages
 from hunsource.adapters.stremio import stremio_router
@@ -108,7 +109,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
 
     @app.get("/api/health", include_in_schema=False)
     async def health() -> dict[str, bool]:
-        return {"ok": True}
+        return {"success": True}
 
     app.include_router(
         stremio_router(
@@ -123,6 +124,9 @@ def create_app(config: Config, services: Services) -> FastAPI:
         )
     )
     app.include_router(catalog_router(services.accounts, services.preferences, services.discovery, addresses))
+    app.include_router(
+        kodi_router(services.accounts, services.discovery, services.playback, services.preferences, addresses)
+    )
     app.include_router(torznab_router(services.accounts, services.discovery, addresses))
     app.include_router(media_router(services.accounts, services.playback, services.subtitles))
     app.include_router(

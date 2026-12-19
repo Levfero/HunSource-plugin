@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import { type ComponentType, useEffect } from "react";
 import { api, type Schemas } from "./api";
 import { AccountPage } from "./pages/account";
+import { DevicePage } from "./pages/device";
 import { LogPage } from "./pages/log";
 import { LoginPage } from "./pages/login";
 import { PlaybacksPage } from "./pages/playbacks";
@@ -21,6 +22,7 @@ export type PageProps = { user: User };
 const PAGES: { path: string; title: string; admin?: boolean; view: ComponentType<PageProps> }[] = [
   { path: "/", title: "Lejátszó", view: PlayerPage },
   { path: "/lista", title: "Streamlista", view: PreferencesPage },
+  { path: "/eszkoz", title: "Eszköz párosítása", view: DevicePage },
   { path: "/fiok", title: "Fiókom", view: AccountPage },
   { path: "/lejatszasok", title: "Lejátszások", admin: true, view: PlaybacksPage },
   { path: "/trackerek", title: "Trackerek", admin: true, view: TrackersPage },
@@ -44,6 +46,8 @@ export function App() {
 
 function Layout({ user, version }: { user: User; version: string }) {
   const path = usePath();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top
+  useEffect(() => window.scrollTo(0, 0), [path]);
   const logOut = api.useMutation("delete", "/web/session", {
     // A fresh start, so that nothing of this user stays in the memory of the page.
     onSuccess: () => window.location.replace("/"),

@@ -63,7 +63,8 @@ beforeEach(() => {
     const status = answer.status ?? (answer.body === undefined ? 204 : 200);
     return new Response(status === 204 ? null : JSON.stringify(answer.body), { status });
   });
-  // jsdom does not know modal dialogs.
+  vi.stubGlobal("scrollTo", () => {}); // jsdom has no layout
+  // Nor does it know modal dialogs.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
