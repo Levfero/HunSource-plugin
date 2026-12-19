@@ -1,0 +1,82 @@
+---
+title: Mit tud a HunSource?
+description: A HunSource funkciói részletesen, a kereséstől a seedelésig.
+---
+
+## Lejátszás letöltés közben
+
+- **Pár másodperc után indul.** Nem kell megvárni a letöltést: mindig az a rész jön le először, amelyiket éppen nézed.
+- **Tekerhetsz és szüneteltethetsz.** Ha előretekersz, a letöltés onnan folytatódik.
+- **Csak azt tölti le, amit nézel.** Egy évadcsomagból csak a kiválasztott részt. Ha az egész kell, azt is kérheted, trackerenként vagy torrentenként.
+- **Előre készül a következő részre.** Ha egy epizód letöltődött, ugyanabból a csomagból már jön a következő eleje és a felirata.
+- **Nem alakít át semmit.** Az eredeti fájlt kapod, veszteség nélkül. Ezért fut el egy Raspberry Pi-n is.
+- **Többen is nézhetitek** egyszerre, akár ugyanazt a filmet.
+
+## Keresés a trackereken
+
+- **Hét tracker:** nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList és IPTorrents, a saját fiókoddal.
+- **Egyszerre keres mindegyiken.** Ha ugyanaz a torrent több helyen is fent van, egy találat lesz belőle, összeadott seederszámmal. Ha az egyik tracker lassú vagy áll, a többi találatát akkor is megkapod.
+- **Filmek, sorozatok, animék.** Az IMDb, TMDb, TVDB, Kitsu és MyAnimeList azonosítóit is érti. Az animéknél akkor is megtalálja a részt, ha azt a sorozat elejétől számozzák.
+- **Név szerint is keres,** ha az azonosító alapján nincs találat, vagy ha a lejátszód keresőjébe írsz.
+- **Felismeri a minőséget:** felbontás, forrás, HDR és Dolby Vision, kódolás, hangformátum és nyelv. Az nCore-nál a torrent adatlapjáról olvassa ki a hangsávok és a feliratok nyelvét.
+
+## Streamlista, ahogy te szereted
+
+- **Saját sorrend:** seederek száma, nyelv, felbontás, forrás, HDR, hangformátum vagy tracker szerint.
+- **Elrejtheted, ami nem kell:** CAM, 3D, HDR, AV1 vagy x265, túl nagy fájlok, kevés seeder.
+- **Felbontásonként csak a legjobbak,** ha túl hosszú a lista.
+- **Ami már megvan, az elöl áll.** Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
+- **Saját kinézet:** három kész kártya, vagy saját sablon élő előnézettel. Az AIOStreams sablonjait is ismeri.
+
+Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) oldalon.
+
+## Magyar feliratok
+
+- **A torrent magyar feliratai megjelennek a lejátszóban,** a megfelelő részhez párosítva.
+- **A régi kódolású feliratokat kijavítja,** így nem lesz hibás az ő és az ű.
+- **A formázott (ASS) feliratokat** eredetiben és egyszerűsítve is felkínálja, azoknak a lejátszóknak, amelyek nem ismerik.
+- **Kölcsönözhet másik torrentből,** ha a nézettben nincs magyar felirat. Ez alapból ki van kapcsolva, mert elcsúszhat a képhez képest.
+
+## Seedelés és tárhely
+
+- **Magától seedel tovább,** újraindítás után is.
+- **Figyeli a hit and run listát.** Amit a tracker szerint még seedelned kell, azt magától nem törli. Ha a tracker nem ad választ, inkább semmit sem töröl onnan.
+- **Naponta takarít,** az általad választott órában. Megadhatod, hány napig maradjon meg egy film, és legfeljebb mennyi helyet foglaljon.
+- **Átlátható a [Torrentek](../usage/#torrentek) oldal:** mennyi van meg, mennyit töltöttél vissza, meddig kell még seedelni, és mikor törlődik. Több száz torrentnél is kereshető és rendezhető.
+- **Sebességkorlát** a le- és feltöltésre, hogy ne vegye el a többiek elől a hálózatot.
+
+## Család
+
+- **Külön felhasználó mindenkinek,** saját címmel, streamlistával és előzménnyel.
+- **[Korhatár](../family/) gyereknek:** 6, 12, 16 vagy 18 év, a magyar besorolás szerint. Aminek nem ismert a besorolása, azt nem adja.
+- **Látszik, ki mit néz,** és korlátozhatod, hány lejátszás mehet egyszerre.
+
+## Biztonság
+
+- **[HTTPS](../https-vpn/) egy kattintással** az otthoni hálózaton, vagy ingyenes saját névvel, magától megújuló tanúsítvánnyal.
+- **WireGuard-VPN a torrentekhez.** Ha megszakad, a torrentek megállnak, és nem folytatják a saját IP-címeddel. Több szervert is megadhatsz tartaléknak, és egy gombbal ellenőrizheted, hogy működik-e.
+- **Nálad marad minden.** A jelszavaid a saját szervereden vannak, a program nem küld statisztikát.
+- **Napi [biztonsági mentés](../usage/#biztonsági-mentés),** és minden olyan frissítés előtt is, amely átalakítja az adatbázist.
+
+## Kényelem
+
+- **Minden böngészőből állítható,** gépről és telefonról is, magyarul vagy angolul. A beállítások újraindítás nélkül érvénybe lépnek.
+- **Részletes napló,** kereséssel és letöltéssel, jelszavak és kulcsok nélkül.
+- **Segít a puli:** a kérdőjelekre kattintva elmagyarázza a beállításokat.
+
+## Mivel működik együtt?
+
+| Program | Hogyan |
+| :--- | :--- |
+| [Nuvio](../nuvio/) és Stremio | kiegészítőként |
+| Kodi | a StremHU Kodi-kiegészítőjével, párosító kóddal |
+| Prowlarr, Sonarr, Radarr | Torznab-indexerként |
+| StremHU Source | a [beállításaid, a fiókjaid és a letöltéseid átvihetők](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) (a leírás angol nyelvű) |
+
+## Amit nem tud
+
+- **Nem ad katalógust, borítót és leírást.** Ehhez [AIOMetadata](../catalogue/) vagy hasonló kiegészítő kell.
+- **Nem alakít át videót.** Ha a tévéd nem ismeri a formátumot, másik változatot kell választanod.
+- **Nem ad trackerfiókot.** Csak azzal dolgozik, ami neked már van.
+
+Jöhet a [telepítés](../install/)?

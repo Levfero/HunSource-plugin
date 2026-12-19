@@ -23,6 +23,8 @@ Optional, but recommended: it finds more Hungarian series, and the [age limit](.
 2. In the settings of your account, ask for a key under **API**.
 3. Paste it under **Server → TMDb**.
 
+HunSource uses the TMDb API, but is not endorsed or certified by TMDb.
+
 ## 3. The player
 
 On the **Player** page copy the **Address of the add-on**, and paste it into your player:
