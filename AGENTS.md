@@ -46,6 +46,7 @@ A change is done when `python scripts/check.py` passes.
 | What a result looks like in the player | `areas/cards`: data in `_fields.py`, our own cards in `_presets.py`, and `web/src/pages/cards.tsx` |
 | Kodi | `adapters/kodi.py`, `accounts/_pairing.py` |
 | Prowlarr, Sonarr, Radarr | `adapters/torznab.py`, `Discovery.releases` |
+| Age ratings and limits | `metadata/_ages.py`, `Metadata.check_age`, `max_age` of the user |
 | Who is watching what | `playback/_history.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `GROUPS` in `web/src/app.tsx`, with an icon from `icons.tsx` |

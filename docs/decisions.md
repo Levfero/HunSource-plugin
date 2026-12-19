@@ -221,3 +221,13 @@ the cookie at any time, so the latest one is saved, but only after a page that a
 
 The same goes for the keys of the VPN. Logging in takes the original password, and encrypting it with a key stored next to it would only look like protection. The
 data folder is what has to be protected.
+
+## What has no known age rating is refused
+
+A user with an age limit is usually a child, so a missing rating, a failing catalogue and a missing TMDb key all mean no.
+`Discovery.find` asks for the limit as a required parameter: an adapter for a new player does not work until it passes it on.
+Where only the name of a torrent is known (the search from the player, Torznab, the .torrent files), nothing can be rated, so
+those are closed.
+
+TMDb is the only source. Wikidata was tried as well, and has no ratings for series. The marks of six countries are understood,
+the Hungarian ones first, because the rest of the world rates too differently to be mixed.
