@@ -1,0 +1,49 @@
+---
+title: First steps
+description: Tracker account, TMDb key and the player, in five minutes.
+---
+
+Everything happens on the web page of HunSource, for example `http://192.168.1.10:7070`. Always open it at the network address of the server, not as `localhost`, because your player gets this same address.
+
+The page starts in Hungarian. You can switch to English on the login page, or at the bottom left.
+
+## 1. Tracker accounts
+
+On the **Trackers** page click **Add account**, and enter your name and password. The server logs in at once, and only saves them if that worked. Your passwords stay on your own server.
+
+![The Trackers page](../../../images/en/trackers.webp)
+
+**HunTorrent:** its login has a check that a program cannot pass. You have to copy the cookie of your browser there; the page explains how, step by step. When it expires, HunSource tells you, and you have to enter a new one.
+
+## 2. TMDb key
+
+Optional, but recommended: it finds more Hungarian series, and the [age limit](../family/) needs it. It is free.
+
+1. Register at [themoviedb.org](https://www.themoviedb.org/).
+2. In the settings of your account, ask for a key under **API**.
+3. Paste it under **Server → TMDb**.
+
+## 3. The player
+
+On the **Player** page copy the **Address of the add-on**, and paste it into your player:
+
+- **Nuvio:** in the part of the settings about add-ons.
+- **Stremio:** on the same device with the **Open in Stremio** button, elsewhere by pasting it into the search field of the add-ons.
+
+![The Player page](../../../images/en/player.webp)
+
+:::caution
+This address contains your key. Treat it like a password. If somebody else got hold of it, ask for a new one at the bottom of the **Player** page.
+:::
+
+If your player only accepts `https` addresses, turn on [HTTPS](../https-vpn/).
+
+## 4. Catalogue
+
+If the home screen is empty, or there are no posters and descriptions, add a [catalogue](../catalogue/) as well.
+
+## 5. Try it
+
+Open a movie in the player. The results appear in 1–2 seconds, the one with the most seeders first. Choose one, and it starts in a few seconds.
+
+No results? See [troubleshooting](../troubleshooting/).

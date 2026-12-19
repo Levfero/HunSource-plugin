@@ -1,0 +1,58 @@
+---
+title: Mindennapi használat
+description: Sorrend, kinézet, torrentek, seedelés, tárhely és mentés.
+---
+
+## A streamlista
+
+A **Streamlista** oldalon állítod be, mit látsz a lejátszóban.
+
+![A Streamlista oldal](../../images/hu/list.webp)
+
+- **Sorrend:** alapból a legtöbb seederrel rendelkező az első. Ami már letöltődött, vagy amit legutóbb néztél, az mindig megelőzi.
+- **Felbontásonként csak a legjobbak:** ha túl hosszú a lista, minden felbontásból csak az első néhány marad.
+- **Ezeket ne mutassa:** amit a tévéd nem tud lejátszani (HDR, AV1, x265), vagy amit nem szeretnél (CAM, 3D).
+- **A találatok kinézete:** kész kártyák közül választhatsz, vagy sajátot készíthetsz. Az AIOStreamsből mentett sablonok is betölthetők.
+
+## Seedelés és törlés
+
+Amit megnéztél, az a szerveren marad, és seedel. Naponta egyszer a szerver megnézi, mit lehet törölni. Amit a tracker listája szerint még seedelned kell, azt **semmiképp nem törli magától**.
+
+A **Szerver → Tárhely** részben döntöd el, meddig maradjanak meg a filmek:
+
+| Beállítás | Mikor jó |
+| :--- | :--- |
+| Csak amíg seedelni kell | kevés a hely |
+| Az utolsó nézés után még ennyi napig | az alap; közben újra megnézheted |
+| Amíg kézzel nem törlöm | van hely, és gyűjteni szeretnél |
+
+## Torrentek
+
+A **Torrentek** oldalon látod, mi van a lemezen, meddig kell még seedelni, és mikor törlődik. Kereshetsz, szűrhetsz és rendezhetsz. Egy sorra kattintva:
+
+- **Megtartom:** nem törlődik magától.
+- **Teljes letöltés:** az egész torrentet letölti, nem csak azt, amit néztél. Így többet tudsz visszatölteni.
+- **Törlés:** ha még seedelned kellene, előbb figyelmeztet.
+
+![A Torrentek oldal](../../images/hu/torrents.webp)
+
+## Biztonsági mentés
+
+A szerver naponta menti a beállításait, és az utolsó hét napot tartja meg. A **Szerver → Biztonsági mentés** részben letöltheted. A filmek nincsenek benne, a jelszavaid viszont igen, ezért ne oszd meg senkivel.
+
+Visszaállítás:
+
+```sh
+docker compose stop
+docker compose run --rm hunsource python -m hunsource restore MENTÉS-NEVE.zip
+docker compose up -d
+```
+
+## Napló
+
+A **Napló** oldalon minden látszik, amit a szerver csinált. Ha segítséget kérsz valakitől, innen töltsd le. Jelszó és kulcs nincs benne, filmcímek viszont igen.
+
+## Más programok
+
+- **Kodi:** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
+- **Prowlarr, Sonarr, Radarr:** Torznab-indexerként, a **Lejátszó** oldalon lévő adatokkal.

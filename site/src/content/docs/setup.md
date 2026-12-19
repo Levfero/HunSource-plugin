@@ -1,0 +1,47 @@
+---
+title: Első beállítás
+description: Trackerfiók, TMDb-kulcs és a lejátszó, öt perc alatt.
+---
+
+A HunSource kezelőoldalán dolgozol végig, például: `http://192.168.1.10:7070`. Mindig a szerver hálózati címén nyisd meg, ne `localhost` néven, mert a lejátszó is ezt a címet kapja meg.
+
+## 1. Trackerfiókok
+
+A **Trackerek** oldalon kattints a **Fiók megadása** gombra, írd be a neved és a jelszavad. A szerver rögtön belép, és csak akkor menti el, ha sikerült. A jelszavaid a saját szervereden maradnak.
+
+![A Trackerek oldal](../../images/hu/trackers.webp)
+
+**HunTorrent:** a belépésénél olyan ellenőrzés van, amelyet program nem tud teljesíteni. Ide a böngésződ sütijét kell bemásolnod, az oldal lépésről lépésre elmondja, hogyan. Ha lejár, a HunSource jelzi, és újat kell megadnod.
+
+## 2. TMDb-kulcs
+
+Nem kötelező, de ajánlott: ezzel több magyar sorozatot talál meg, és a [korhatárhoz](../family/) is kell. Ingyenes.
+
+1. Regisztrálj a [themoviedb.org](https://www.themoviedb.org/) oldalon.
+2. A fiókod beállításainál, az **API** résznél kérj kulcsot.
+3. Másold be a **Szerver → TMDb** mezőbe.
+
+## 3. A lejátszó
+
+A **Lejátszó** oldalon másold ki **A kiegészítő címét**, és illeszd be a lejátszódba:
+
+- **Nuvio:** a beállítások kiegészítőkről szóló részében.
+- **Stremio:** ugyanezen az eszközön a **Megnyitás Stremióban** gombbal, máshol a kiegészítők keresőjébe illesztve.
+
+![A Lejátszó oldal](../../images/hu/player.webp)
+
+:::caution
+Ez a cím a kulcsodat is tartalmazza. Bánj vele úgy, mint egy jelszóval. Ha illetéktelenhez került, a **Lejátszó** oldal alján kérj újat.
+:::
+
+Ha a lejátszód csak `https` címet fogad el, kapcsold be a [HTTPS-t](../https-vpn/).
+
+## 4. Katalógus
+
+Ha a kezdőképernyő üres, vagy nincsenek borítók és leírások, vegyél fel mellé egy [katalógust](../catalogue/) is.
+
+## 5. Próba
+
+Nyiss meg egy filmet a lejátszóban. A találatok 1–2 másodperc múlva megjelennek, a legtöbb seederrel rendelkező legelöl. Válassz egyet, és pár másodperc után elindul.
+
+Nincs találat? Nézd meg a [hibaelhárítást](../troubleshooting/).

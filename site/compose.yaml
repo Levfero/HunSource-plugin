@@ -1,0 +1,18 @@
+name: hunsource-plugin
+
+services:
+  hunsource:
+    image: ghcr.io/levfero/hunsource-plugin:latest
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Budapest
+    ports:
+      - "7070:7070"
+      - "7443:7443"
+      - "6881:6881/tcp"
+      - "6881:6881/udp"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

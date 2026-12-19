@@ -5,12 +5,17 @@
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
 downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.
 
+It is made for a small Linux server that is always on, such as a Raspberry Pi or a NAS, and runs on Windows too. It needs Docker.
+
 It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
 extend. The original program, and the knowledge of how the trackers work, is the work of
 [Sappi (s4pp1)](https://github.com/s4pp1).
 
 > [!WARNING]
 > Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
+
+The user guide, in Hungarian and English, is in the [site](site/src/content/docs) folder: installation on Linux, Raspberry Pi, NAS
+and Windows, the first steps, everyday use and troubleshooting.
 
 Moving from StremHU Source: [docs/switching.md](docs/switching.md).
 

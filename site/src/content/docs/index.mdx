@@ -1,0 +1,58 @@
+---
+title: Útmutató
+description: Saját trackerfiókjaid filmjei és sorozatai Nuvióban és Stremióban, letöltés közben lejátszva.
+template: splash
+hero:
+  title: HunSource
+  tagline: A saját trackerfiókjaid filmjei és sorozatai Nuvióban és Stremióban. Nem kell megvárni a letöltést, pár másodperc után indul.
+  image:
+    file: ../../../../web/src/puli/welcome.webp
+    alt: A HunSource pulija
+  actions:
+    - text: Telepítés
+      link: install/
+      icon: right-arrow
+    - text: Hibaelhárítás
+      link: troubleshooting/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Mit tud?
+
+<CardGrid>
+  <Card title="Letöltés közben játszik" icon="rocket">
+    A filmnek mindig azt a részét tölti le először, amelyiket éppen nézed. Sorozatcsomagból csak a kiválasztott részt.
+  </Card>
+  <Card title="Egyszerre több tracker" icon="magnifier">
+    nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList, IPTorrents. Az azonos torrenteket összevonja.
+  </Card>
+  <Card title="Vigyáz a fiókodra" icon="approve-check">
+    Amit megnéztél, azt tovább seedeli, és magától csak azt törli, amit a tracker szerint már nem kell.
+  </Card>
+  <Card title="Az egész családnak" icon="star">
+    Mindenkinek saját címe, sorrendje és előzménye van. Gyereknek korhatár állítható.
+  </Card>
+</CardGrid>
+
+## Hogyan működik?
+
+1. Feltelepíted a HunSource-ot egy gépre, amely éjjel-nappal megy: ez a **szerver**.
+2. Megadod neki a trackerfiókjaidat.
+3. A címét felveszed a lejátszódba, kiegészítőként.
+4. Ha megnyitsz egy filmet a lejátszóban, a szerver megkeresi a trackereiden, letölti, és közben már küldi is a lejátszónak.
+
+A szerver eredetiben küldi a filmet, nem alakítja át. Ezért egy **Raspberry Pi vagy egy NAS is bőven elég** hozzá.
+
+## Mi kell hozzá?
+
+- Egy gép Dockerrel. A legjobb egy mindig bekapcsolt Linux: kis szerver, Raspberry Pi vagy NAS. [Windowson is működik](windows/).
+- 64 bites processzor (x86-64 vagy ARM64) és néhány száz MB szabad memória.
+- Hely a filmeknek. Egy film 2–25 GB, egy nagy 4K-s akár 80 GB.
+- Saját fiók legalább egy támogatott trackeren.
+- Nuvio vagy Stremio, és mellé egy [katalógus](catalogue/).
+
+:::caution[Felelősség]
+A HunSource a te fiókjaiddal, a te nevedben tölt le és oszt meg. Csak olyat nézz vele, amihez jogod van, és tartsd be a trackereid szabályait. A program nem áll kapcsolatban sem a Nuvióval, sem a Stremióval, sem a trackerekkel.
+:::

@@ -1,0 +1,95 @@
+---
+title: Install on Linux
+description: HunSource with Docker, on Ubuntu or any other Linux.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import compose from "../../../../compose.yaml?raw";
+
+This is the recommended way: a small Linux server that is always on. The commands are for Ubuntu and Debian; on other systems only the installation of Docker is different.
+
+<Steps>
+
+1. **Install Docker**, if you do not have it yet.
+
+   ```sh
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER
+   ```
+
+   Then log out and in again, so that the second command takes effect.
+
+2. **Make a folder for it.**
+
+   ```sh
+   mkdir hunsource && cd hunsource
+   nano compose.yaml
+   ```
+
+3. **Paste this**, and save it (`Ctrl+O`, `Enter`, `Ctrl+X`). Change the time zone to your own.
+
+   <Code code={compose} lang="yaml" title="compose.yaml" />
+
+4. **Start it.**
+
+   ```sh
+   docker compose up -d
+   ```
+
+5. **Open it in your browser** at the network address of the server, for example `http://192.168.1.10:7070`. This command on the server tells the address:
+
+   ```sh
+   hostname -I
+   ```
+
+6. **Create the administrator** right after the first start. Until then, anybody who can reach the page can do it.
+
+</Steps>
+
+Done, go on with the [first steps](../setup/).
+
+## What are the ports for?
+
+| Port | What for |
+| :--- | :--- |
+| 7070 | the web page and the players |
+| 7443 | the same, encrypted, if you turn on [HTTPS](../https-vpn/) |
+| 6881 (TCP and UDP) | where other downloaders reach you. Opening it on your router can make it faster, and lets you upload more |
+
+:::danger[Do not open port 7070 to the internet]
+On a home network there is nothing to do. On a rented server (VPS), however, a port published by Docker can be reached from outside in spite of the firewall. There, change it to `"127.0.0.1:7070:7070"`, and use it through [a VPN or a reverse proxy](../https-vpn/).
+:::
+
+## Where do the movies go?
+
+By default, into Docker's own storage. If you want them on another disk, change the `volumes` part of `compose.yaml`, and give the folder to the program:
+
+```yaml
+    volumes:
+      - /mnt/movies/hunsource:/data
+```
+
+```sh
+sudo mkdir -p /mnt/movies/hunsource
+sudo chown -R 1000:1000 /mnt/movies/hunsource
+docker compose up -d
+```
+
+Decide this before the first start, because existing data does not move by itself.
+
+## Updating
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Your settings stay. If a new version changes the database, it makes a backup first.
+
+## Removing it
+
+```sh
+docker compose down
+```
+
+This removes the program, not your data. `docker compose down --volumes` also deletes the downloaded movies and the settings **for good**. Before that, look at the **Torrents** page to see what you still have to seed.

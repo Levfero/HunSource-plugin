@@ -250,3 +250,11 @@ files of 2 MB at most, easy on the memory card of a Raspberry Pi) and to the mem
 Our own lines are written without secrets. The lines of other packages are cleaned with patterns. The text of an unexpected
 error could contain anything, so only its name and the places in the code are kept, except for a few kinds that only talk about
 the program itself.
+
+## The user guide is a static site in the repository
+
+It changes together with the program, so it lives next to it, and its checks fail if a link is broken or a page is missing in one
+of the languages. Starlight gives search, two languages and a layout for phones without code of our own. VitePress was tried first,
+but its stable release depends on a version of Vite with a known critical vulnerability.
+
+The guide is written for a Linux server that is always on, because that is what the program is for; Windows has its own page.
