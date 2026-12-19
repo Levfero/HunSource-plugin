@@ -39,13 +39,16 @@ INSERT INTO users VALUES ('1', 'dora', 'kulcs-dora', 'admin', '$argon2$x', 3, 1)
 INSERT INTO indexer_accounts VALUES ('ncore', 'anna', 'titok', NULL, 1),
                                     ('ismeretlen', 'a', 'b', NULL, 0);
 INSERT INTO user_preference_definitions VALUES ('u1', '1', 'd1', 0), ('u2', '1', 'd2', 1),
-    ('u3', '1', 'd3', 2);
+    ('u3', '1', 'd3', 2), ('u4', '1', 'd5', 3), ('u5', '1', 'd6', 4);
 INSERT INTO system_preference_definitions VALUES ('d4', 0);
 INSERT INTO preference_definitions VALUES ('d1', 'resolution'), ('d2', 'audio-quality'), ('d3', 'language'),
-                                          ('d4', 'language');
+                                          ('d4', 'language'), ('d5', 'site'), ('d6', 'source');
 INSERT INTO preference_definition_attributes VALUES ('a', 'd1', '1080p', 0), ('b', 'd1', '2160p', 1),
-    ('c', 'd1', '540p', 2), ('d', 'd3', 'hun', 1), ('e', 'd3', 'jap', 0), ('f', 'd4', 'eng', 0);
-INSERT INTO attribute_exclusions VALUES ('x', 'cam', NULL), ('y', '480p', '1'), ('z', 'hdr10', '1');
+    ('c', 'd1', '540p', 2), ('d', 'd3', 'hun', 1), ('e', 'd3', 'jap', 0), ('f', 'd4', 'eng', 0),
+    ('g', 'd2', 'dts', 0), ('h', 'd2', 'truehd', 1), ('i', 'd5', 'majomparade', 0), ('j', 'd5', 'nincs', 1),
+    ('k', 'd6', 'web-dl', 0);
+INSERT INTO attribute_exclusions VALUES ('x', 'cam', NULL), ('y', '480p', '1'), ('z', 'hdr10', '1'),
+                                        ('w', '3d', '1');
 """
 
 
@@ -142,7 +145,11 @@ def test_accounts_and_preferences_are_translated(old, monkeypatch):
     assert dora == Preferences(
         languages=("jpn", "hun"),
         resolutions=(1080, 2160, 720, 576),
-        order=("resolution", "language", "seeders"),
+        order=("resolution", "sound", "language", "tracker", "source", "seeders"),
+        sounds=("DTS", "TrueHD"),
+        trackers=("majomparade",),
+        sources=("WEB-DL",),
+        hide_3d=True,
         hidden_sources=("CAM",),
         hide_hdr=True,
         min_seeders=3,

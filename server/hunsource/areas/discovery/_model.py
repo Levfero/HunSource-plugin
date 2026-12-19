@@ -48,6 +48,7 @@ class Quality:
     sound: str | None = None  # e.g. Atmos
     channels: str | None = None  # e.g. 5.1
     dolby_vision: bool = False
+    is_3d: bool = False  # two pictures in one, only good for a 3D screen
 
     @property
     def hungarian(self) -> bool:

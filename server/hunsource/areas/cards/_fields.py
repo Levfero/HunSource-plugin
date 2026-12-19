@@ -82,7 +82,10 @@ def values_of(
         "stream.resolution": f"{quality.resolution}p" if quality.resolution else None,
         "stream.quality": quality.source,
         "stream.encode": quality.codec,
-        "stream.visualTags": ["DV"] if quality.dolby_vision else ["HDR"] if quality.hdr else [],
+        "stream.visualTags": [
+            *(["DV"] if quality.dolby_vision else ["HDR"] if quality.hdr else []),
+            *(["3D"] if quality.is_3d else []),
+        ],
         "stream.audioTags": [quality.sound] if quality.sound else [],
         "stream.audioChannels": [quality.channels] if quality.channels else [],
         **_languages(

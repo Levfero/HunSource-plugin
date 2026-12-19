@@ -375,8 +375,8 @@ export const ENGLISH = {
   "Hogyan áll össze a sorrend?": "How is the order decided?",
   "A lista elején mindig az van, amit már letöltöttél, utána az, amit legutóbb néztél. A többit ezek a szempontok rendezik, fentről lefelé.":
     "What you have already downloaded always comes first, then what you watched last. The rest is ordered by these, from top to bottom.",
-  "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva.":
-    "For example, if the language of the sound comes first, a Hungarian 720p is ahead of an English 4K. If you put the resolution first, it is the other way round.",
+  "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva. Új szempontot a lista alatti gombokkal vehetsz fel.":
+    "For example, if the language of the sound comes first, a Hungarian 720p is ahead of an English 4K. If you put the resolution first, it is the other way round. The buttons under the list add more criteria.",
   "Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.":
     "What has no seeders goes behind the rest, because it cannot be downloaded now.",
   "Honnan tudja a szerver a nyelvet?": "How does the server know the language?",
@@ -459,4 +459,8 @@ export const ENGLISH = {
   "Mentés most": "Back up now",
   "Mentés…": "Saving…",
   "Elkészült.": "Done.",
+  "Hang formátuma": "Sound format",
+  "Sima (SDR)": "Ordinary (SDR)",
+  "Sima képernyőn kettőzött vagy összenyomott a képe.":
+    "On an ordinary screen its picture is doubled or squeezed.",
 };

@@ -53,6 +53,24 @@ def test_hungarian_subtitles_in_the_name(name, expected):
     assert names_hungarian_subtitles(name) is expected
 
 
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Film.2013.3D.1080p.BluRay.Half-SBS.x264.HUN-X", True),
+        ("Film 2013 1080p H-SBS", True),
+        ("Film.HSBS.1080p", True),
+        ("Film.3D.HOU.1080p", True),
+        ("Film.2013.1080p.3D.BluRay", True),
+        ("Step.Up.3D.2010.1080p.BluRay", False),
+        ("Running.Man.E100.SBS.HDTV.1080p", False),
+        ("Vivre.ou.mourir.2010.1080p", False),
+        ("Film.2013.1080p", False),
+    ],
+)
+def test_3d(name, expected):
+    assert parse_quality(name).is_3d is expected
+
+
 def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungarian: bool) -> Source:
     quality = Quality(resolution, False, None, ("hun",) if hungarian else ())
     return Source(tracker, "1", (tracker,), info_hash, TorrentFile(0, "x.mkv", 1000, 0), seeders, quality)

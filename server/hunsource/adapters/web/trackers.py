@@ -31,6 +31,22 @@ class TrackerLogin(BaseModel):
     cookie: str | None = Field(default=None, max_length=10_000, repr=False)
 
 
+class TrackerName(BaseModel):
+    id: str
+    name: str
+
+
+def tracker_names_router(discovery: Discovery, access: Access) -> APIRouter:
+    """For everybody who wants to order the results by them."""
+    router = APIRouter(dependencies=[Depends(access.user)])
+
+    @router.get("/tracker-names")
+    async def names() -> list[TrackerName]:
+        return [TrackerName(id=state.id, name=state.name) for state in discovery.trackers() if state.username]
+
+    return router
+
+
 def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
     router = APIRouter(prefix="/trackers", dependencies=[Depends(access.admin)])
 

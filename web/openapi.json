@@ -171,6 +171,10 @@
         "enum": [
           "language",
           "resolution",
+          "source",
+          "picture",
+          "sound",
+          "tracker",
           "seeders"
         ],
         "type": "string"
@@ -518,6 +522,14 @@
         "title": "PasswordChange",
         "type": "object"
       },
+      "Picture": {
+        "enum": [
+          "DV",
+          "HDR",
+          "SDR"
+        ],
+        "type": "string"
+      },
       "PlaybacksView": {
         "properties": {
           "playing": {
@@ -653,6 +665,11 @@
             "title": "Hidden Sources",
             "type": "array"
           },
+          "hide_3d": {
+            "default": false,
+            "title": "Hide 3D",
+            "type": "boolean"
+          },
           "hide_hdr": {
             "default": false,
             "title": "Hide Hdr",
@@ -711,8 +728,20 @@
             "items": {
               "$ref": "#/components/schemas/Criterion"
             },
-            "minItems": 3,
+            "minItems": 1,
             "title": "Order",
+            "type": "array"
+          },
+          "pictures": {
+            "default": [
+              "DV",
+              "HDR",
+              "SDR"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Picture"
+            },
+            "title": "Pictures",
             "type": "array"
           },
           "player_search": {
@@ -734,9 +763,54 @@
             "title": "Resolutions",
             "type": "array"
           },
+          "sounds": {
+            "default": [
+              "Atmos",
+              "DTS:X",
+              "TrueHD",
+              "DTS-HD",
+              "FLAC",
+              "DTS",
+              "DD+",
+              "DD",
+              "AAC"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Sounds",
+            "type": "array"
+          },
+          "sources": {
+            "default": [
+              "Remux",
+              "BluRay",
+              "WEB-DL",
+              "WEBRip",
+              "HDTV",
+              "DVD",
+              "CAM"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Sources",
+            "type": "array"
+          },
           "text_language": {
             "$ref": "#/components/schemas/Language",
             "default": "hu"
+          },
+          "trackers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Trackers",
+            "type": "array"
           }
         },
         "title": "Preferences",
@@ -1197,6 +1271,24 @@
           "username"
         ],
         "title": "TrackerLogin",
+        "type": "object"
+      },
+      "TrackerName": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TrackerName",
         "type": "object"
       },
       "TrackerView": {
@@ -2137,6 +2229,28 @@
           }
         },
         "summary": "Keep Torrent"
+      }
+    },
+    "/web/tracker-names": {
+      "get": {
+        "operationId": "names_web_tracker_names_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrackerName"
+                  },
+                  "title": "Response Names Web Tracker Names Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Names"
       }
     },
     "/web/trackers": {

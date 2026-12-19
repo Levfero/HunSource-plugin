@@ -5,7 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from hunsource.areas.cards import Card
 from hunsource.core.texts import Language
 
-type Criterion = Literal["language", "resolution", "seeders"]
+type Criterion = Literal["language", "resolution", "source", "picture", "sound", "tracker", "seeders"]
+type Picture = Literal["DV", "HDR", "SDR"]
 type Resolution = Literal[2160, 1080, 720, 576, 480]
 
 
@@ -22,10 +23,20 @@ class Preferences(BaseModel):
         576,
         480,
     )  # the favourite first; the rest is hidden
-    order: tuple[Criterion, ...] = Field(default=("language", "resolution", "seeders"), min_length=3)
+    # Only used while they are in `order`; the favourite first, and what is missing comes after them.
+    sources: tuple[str, ...] = Field(
+        default=("Remux", "BluRay", "WEB-DL", "WEBRip", "HDTV", "DVD", "CAM"), max_length=10
+    )
+    pictures: tuple[Picture, ...] = ("DV", "HDR", "SDR")
+    sounds: tuple[str, ...] = Field(
+        default=("Atmos", "DTS:X", "TrueHD", "DTS-HD", "FLAC", "DTS", "DD+", "DD", "AAC"), max_length=20
+    )
+    trackers: tuple[str, ...] = Field(default=(), max_length=20)  # their identifiers
+    order: tuple[Criterion, ...] = Field(default=("language", "resolution", "seeders"), min_length=1)
     hidden_sources: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "DVD"
     hidden_codecs: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "AV1"
     hide_hdr: bool = False
+    hide_3d: bool = False
     min_seeders: int = Field(default=0, ge=0, le=1000)
     max_size_gb: int | None = Field(default=None, ge=1, le=1000)
     max_per_resolution: int | None = Field(default=None, ge=1, le=100)  # only the best few
@@ -35,7 +46,10 @@ class Preferences(BaseModel):
     text_language: Language = "hu"  # of what we write in the player; `languages` is about the sound
     card: Card | None = None  # what a result looks like; none: the way we make it
 
-    @field_validator("languages", "resolutions", "order", "hidden_sources", "hidden_codecs")
+    @field_validator(
+        *("languages", "resolutions", "sources", "pictures", "sounds", "trackers", "order"),
+        *("hidden_sources", "hidden_codecs"),
+    )
     @classmethod
     def _is_unique[T](cls, values: tuple[T, ...]) -> tuple[T, ...]:
         if len(set(values)) != len(values):

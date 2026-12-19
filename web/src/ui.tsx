@@ -256,6 +256,7 @@ export function OrderedChoice<T extends string | number>(props: {
   value: T[];
   onChange: (value: T[]) => void;
   fixed?: boolean; // only the order can be changed
+  atLeastOne?: boolean; // the last one cannot be taken out
 }) {
   const { options, value, onChange } = props;
   const [dragged, setDragged] = useState<T>();
@@ -302,7 +303,7 @@ export function OrderedChoice<T extends string | number>(props: {
             >
               <Icon name="down" size={15} />
             </button>
-            {!props.fixed && (
+            {!props.fixed && !(props.atLeastOne && value.length === 1) && (
               <button
                 type="button"
                 className="small danger"
