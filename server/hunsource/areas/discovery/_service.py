@@ -28,7 +28,7 @@ from hunsource.areas.engine import Torrent, TorrentFile, read_torrent
 from hunsource.areas.metadata import Episode, Media, MediaId, Metadata
 from hunsource.core.cache import Cache
 from hunsource.core.db import Database, Table
-from hunsource.core.errors import AppError, NotFound, Unavailable
+from hunsource.core.errors import AppError, InvalidRequest, NotFound, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.texts import Text
 
@@ -71,7 +71,12 @@ class Discovery:
         def work(session: Session) -> dict[str, Credentials]:
             rows = session.query(TrackerAccountRow).all()
             self._whole = {row.tracker_id: row.whole_torrents for row in rows}
-            return {row.tracker_id: Credentials(row.username, row.password, row.totp_secret) for row in rows}
+            return {
+                row.tracker_id: Credentials(
+                    row.username, row.password, row.totp_secret, row.cookie, row.user_agent
+                )
+                for row in rows
+            }
 
         kinds = available_trackers()
         for tracker_id, credentials in (await self._db.run(work)).items():
@@ -82,6 +87,7 @@ class Discovery:
             task.cancel()
         await asyncio.gather(*self._background, return_exceptions=True)
         for tracker in self._trackers.values():
+            await self._save_new_cookie(tracker)
             await tracker.close()
 
     async def add_tracker(self, tracker_id: str, credentials: Credentials) -> None:
@@ -90,6 +96,8 @@ class Discovery:
         kind = kinds.get(tracker_id)
         if kind is None:
             raise NotFound("Ismeretlen tracker: {tracker}", tracker=tracker_id)
+        if not credentials.password and not kind.needs_cookie:
+            raise InvalidRequest("Add meg a jelszót is.")
         tracker = kind(credentials, self._transport)
         try:
             try:
@@ -118,6 +126,8 @@ class Discovery:
                 username=credentials.username,
                 password=credentials.password,
                 totp_secret=credentials.totp_secret,
+                cookie=credentials.cookie,
+                user_agent=credentials.user_agent,
                 whole_torrents=self._whole.get(tracker_id),  # a new password must not change it
             )
         )
@@ -152,6 +162,8 @@ class Discovery:
                     problem,
                     whole_torrents=self.needs_whole_torrent(kind.id),
                     must_be_whole=kind.needs_whole_torrent,
+                    needs_cookie=kind.needs_cookie,
+                    site=kind.base_url,
                 )
             )
         return states
@@ -374,7 +386,13 @@ class Discovery:
             self._problems[tracker.id] = problem
         else:
             self._problems.pop(tracker.id, None)
+        await self._save_new_cookie(tracker)
         return hits, problem
+
+    async def _save_new_cookie(self, tracker: Tracker) -> None:
+        if tracker.has_new_cookie and self._trackers.get(tracker.id) is tracker:
+            tracker.has_new_cookie = False
+            await self.save_account(tracker.id, tracker.credentials)
 
     async def _try_search(
         self, tracker: Tracker, query: Query, fresh: bool

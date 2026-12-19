@@ -1,7 +1,5 @@
 """HunTorrent. Knowledge of the site comes from StremHU Source (author: ntamas94, GPL-3.0)."""
 
-from typing import Any
-
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
@@ -15,9 +13,11 @@ from hunsource.areas.discovery.trackers._pages import (
     path_part,
 )
 from hunsource.areas.discovery.trackers.base import Tracker
+from hunsource.core.errors import NotAllowed, Unavailable
 from hunsource.core.texts import Text
 
-_LOGIN_API = "/login/api/login"
+_LIST = "/browse/"
+_SIGN_OF_LOGIN = 'a[href$="/logout.php"]'  # only there for those who are logged in
 
 
 class HunTorrent(Tracker):
@@ -26,42 +26,31 @@ class HunTorrent(Tracker):
     base_url = "https://huntorrent.org"
     page = "/torrent/huntorrent/{id}"
     login_page = "/login/"
-    # After a failed attempt the site asks for a captcha until someone logs in by hand.
-    login_advice = Text("Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet.")
+    # The login form has a test (Cloudflare Turnstile) that only a person can pass.
+    needs_cookie = True
+    login_advice = Text("A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.")
     max_parallel = 3
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        form = LexborHTMLParser((await http.get(self.login_page)).text)
-        # Without the token it would certainly be refused, and that alone is enough to bring on the captcha.
-        token = attribute(form, 'input[name="csrf_token"]', "value")
-        data = {
-            "action": "login",
-            "return_url": "/index.php",
-            "csrf_token": token,
-            "username": credentials.username,
-            "password": credentials.password,
-        }
-        return await http.post(_LOGIN_API, data=data)
+        if not credentials.cookie:
+            raise NotAllowed("A HunTorrentre csak böngészőben lehet belépni. Add meg annak a sütijét.")
+        self._use_cookie()
+        response = await http.get(_LIST)
+        is_certain = LexborHTMLParser(response.text).css_first(_SIGN_OF_LOGIN) is not None
+        if not is_certain and not self._is_logged_out(response):
+            # E.g. maintenance, or a protection in front of the site. The cookie may still be good.
+            raise Unavailable(
+                "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})",
+                status=response.status_code,
+            )
+        return response
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
-        if response.url.path == _LOGIN_API:
-            answer = _login_answer(response)
-            return answer is None or answer.get("wrong") is True or not response.is_success
-        if response.url.path.startswith("/login"):
+        if response.url.path.startswith(self.login_page):
             return True
         # The site may also show the login form on the requested address, without a redirect.
         is_page = response.headers.get("content-type", "").startswith("text/html")
         return is_page and "loginForm" in response.text
-
-    def _read_refusal(self, response: httpx.Response) -> str:
-        answer = _login_answer(response)
-        if answer is None:  # a page instead of JSON, e.g. from a protection in front of the site
-            title = LexborHTMLParser(response.text).css_first("title")
-            return title.text() if title else ""
-        # It is not known which field has the explanation, so all the texts are shown, without their HTML.
-        texts = " ".join(value for value in answer.values() if isinstance(value, str))
-        body = LexborHTMLParser(texts).body
-        return body.text(separator=" ") if body else ""
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
@@ -74,7 +63,7 @@ class HunTorrent(Tracker):
             # Without this the page is only an empty frame, and the browser loads the results.
             "server_search": "1",
         }
-        content = LexborHTMLParser((await self._get("/browse/", params=params)).text)
+        content = LexborHTMLParser((await self._get(_LIST, params=params)).text)
         # The account's settings decide which of the two layouts is used.
         hits = self._read_rows(content.css("tr.torrent-row"), self._read_row)
         hits += self._read_rows(content.css("div.poster-item"), self._read_poster)
@@ -133,12 +122,3 @@ class HunTorrent(Tracker):
             address = httpx.URL(link.attributes.get("href") or "")
             ids.add(address.params.get("id") or path_part(address.path, "/torrent/huntorrent/"))
         return dict.fromkeys(ids)
-
-
-def _login_answer(response: httpx.Response) -> dict[str, Any] | None:
-    """The login answers with JSON. `None`: it is something else."""
-    try:
-        answer = response.json()
-    except ValueError:
-        return None
-    return answer if isinstance(answer, dict) else None

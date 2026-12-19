@@ -5,6 +5,7 @@ import logging
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 from typing import Any, ClassVar
 from urllib.parse import quote
 
@@ -12,7 +13,7 @@ import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
-from hunsource.areas.discovery.trackers._pages import UnreadableError
+from hunsource.areas.discovery.trackers._pages import UnreadableError, read_cookies
 from hunsource.core.errors import NotAllowed, Unavailable
 from hunsource.core.texts import Text
 
@@ -22,7 +23,6 @@ _MAX_PAGES = 5
 _ENOUGH_HITS = 100
 _MAX_TORRENT_BYTES = 48 * 1024 * 1024
 _REJECTED_LOGIN_PAUSE_SECONDS = 600
-_MAX_REFUSAL_LENGTH = 200
 _FAILURES_BEFORE_REST = 2
 _REST_SECONDS = 120
 _HEADERS = {
@@ -46,13 +46,15 @@ class Tracker(ABC):
     has_two_factor: ClassVar[bool] = False  # `Credentials.totp_secret` is used
     has_details: ClassVar[bool] = False  # `details` is implemented
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
+    needs_cookie: ClassVar[bool] = False  # only a person can log in, so `Credentials.cookie` is used
 
     def __init__(self, credentials: Credentials, transport: httpx.AsyncBaseTransport | None = None) -> None:
-        self._credentials = credentials
+        self.credentials = credentials
+        self.has_new_cookie = False  # the site has replaced it, so `credentials` has to be saved again
         self._host = httpx.URL(self.base_url).host
         self._http = httpx.AsyncClient(
             base_url=self.base_url,
-            headers=_HEADERS,
+            headers=_HEADERS | ({"User-Agent": credentials.user_agent} if credentials.user_agent else {}),
             follow_redirects=True,
             timeout=20,
             transport=transport,
@@ -62,7 +64,6 @@ class Tracker(ABC):
         self._login_lock = asyncio.Lock()
         self._logins = 0
         self._rejected_at: float | None = None
-        self._refusal = ""  # what the site said about it
         self._failures = 0
         self._resting_until = 0.0
 
@@ -73,10 +74,6 @@ class Tracker(ABC):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         """Whether the response is the login page instead of the requested content."""
         return response.url.path == self.login_page
-
-    def _read_refusal(self, response: httpx.Response) -> str:
-        """Why the site refused the login, in its own words, if it tells."""
-        return ""
 
     @abstractmethod
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
@@ -138,19 +135,12 @@ class Tracker(ABC):
         """Logs in with the stored credentials. Raises `NotAllowed` if they are wrong."""
         # Uses the HTTP client directly instead of `_get`: this way a login page received during login
         # can never start another login.
-        response = await self._log_in(self._http, self._credentials)
+        response = await self._log_in(self._http, self.credentials)
         if response.is_server_error:
             raise Unavailable("A(z) {tracker} most nem tud beléptetni.", tracker=self.name)
         if self._is_logged_out(response):
             self._rejected_at = time.monotonic()
-            refusal = self._read_refusal(response).replace(self._credentials.password, "***")
-            self._refusal = " ".join(refusal.split())[:_MAX_REFUSAL_LENGTH]
-            logger.warning(
-                "Elutasított belépés: %s, HTTP %s, az oldal válasza: %s",
-                self.id,
-                response.status_code,
-                self._refusal or "nincs indoklás",
-            )
+            logger.warning("Elutasított belépés: %s, HTTP %s", self.id, response.status_code)
             raise NotAllowed(self._rejected_message)
         self._rejected_at = None
         self._logins += 1
@@ -165,17 +155,14 @@ class Tracker(ABC):
 
     @property
     def username(self) -> str:
-        return self._credentials.username
+        return self.credentials.username
 
     @property
     def _rejected_message(self) -> Text:
         message = Text("A(z) {tracker} nem fogadta el a bejelentkezési adatokat.", tracker=self.name)
-        if self._refusal:
-            refusal = Text("Az oldal válasza: „{refusal}”.", refusal=self._refusal)
-            message = Text("{message} {more}", message=message, more=refusal)
-        if self.login_advice:
-            message = Text("{message} {more}", message=message, more=self.login_advice)
-        return message
+        if self.login_advice is None:
+            return message
+        return Text("{message} {advice}", message=message, advice=self.login_advice)
 
     def _absolute(self, link: str) -> str:
         return str(httpx.URL(self.base_url).join(link))
@@ -215,6 +202,7 @@ class Tracker(ABC):
         logins = self._logins
         response = await self._send(url, max_bytes, kwargs)
         if not self._is_logged_out(response):
+            self._follow_cookie()
             return response
         async with self._login_lock:
             if self._logins == logins:  # nobody else logged in while we waited for the lock
@@ -223,7 +211,25 @@ class Tracker(ABC):
         response = await self._send(url, max_bytes, kwargs)
         if self._is_logged_out(response):
             raise Unavailable("A(z) {tracker} belépés után is a bejelentkező oldalt adja.", tracker=self.name)
+        self._follow_cookie()
         return response
+
+    def _use_cookie(self) -> None:
+        self._http.cookies.clear()
+        for name, value in read_cookies(self.credentials.cookie or "").items():
+            self._http.cookies.set(name, value, domain=self._host)
+
+    def _follow_cookie(self) -> None:
+        """Sites may replace the cookie at any time, and the old one would be of no use after a restart."""
+        if not self.needs_cookie:
+            return
+        # What the site has set comes later than what the user gave, even under the same name.
+        latest = {cookie.name: cookie.value for cookie in self._http.cookies.jar if cookie.value}
+        if latest != read_cookies(self.credentials.cookie or ""):
+            text = "; ".join(f"{name}={value}" for name, value in latest.items())
+            self.credentials = replace(self.credentials, cookie=text)
+            self.has_new_cookie = True
+            self._use_cookie()
 
     def _check_login_pause(self) -> None:
         """Does not retry rejected credentials on every search: the tracker could lock the account."""

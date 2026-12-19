@@ -174,6 +174,16 @@ export const ENGLISH = {
     "HunSource searches these, with your accounts. The passwords are only stored on your server.",
   "Fiók: {name}": "Account: {name}",
   "Nincs beállítva.": "Not set up.",
+  "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.":
+    "The login of this site has a test that only a person can pass. So you log in, and HunSource uses the cookie of your browser.",
+  "Ebben a böngészőben lépj be ide: {site}": "Log in here, in this browser: {site}",
+  "Nyomd meg ott az F12-t, válaszd a Network (Hálózat) fület, és frissítsd az oldalt.":
+    "Press F12 there, choose the Network tab, and reload the page.",
+  "Kattints a lista legfelső sorára, és a Request Headers (Kérelemfejlécek) résznél másold ki a Cookie sor teljes értékét.":
+    "Click the first row of the list, and copy the whole value of the Cookie line under Request Headers.",
+  "Süti (Cookie)": "Cookie",
+  "Ugyanolyan titok, mint a jelszó. Ha kilépsz az oldalról a böngészőben, ez is érvényét veszti.":
+    "It is a secret like the password. If you log out of the site in the browser, it becomes invalid too.",
   "Fiók módosítása": "Change account",
   "Fiók megadása": "Add account",
   Eltávolítás: "Remove",

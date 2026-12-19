@@ -86,6 +86,8 @@ Every packet that left the container went to the VPN server.
 ## Not tried for real yet
 
 - the other six trackers; their pages are only known from the old project's code
+- HunTorrent with the cookie of a browser; that it needs the name of the browser, and how to tell that somebody is logged in,
+  comes from Jackett's description of the site
 - two-factor login
 - the newer pages of the web interface with real accounts; so far only with a pretended tracker
 - moving in with a real data folder of the old server; so far only with one made for the tests

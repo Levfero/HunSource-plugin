@@ -1,6 +1,6 @@
 """The tracker accounts of the server."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.language import ShownLanguage
@@ -16,6 +16,8 @@ class TrackerView(BaseModel):
     problem: str | None  # why the last search failed
     whole_torrents: bool  # downloads everything, not only what is watched
     must_be_whole: bool  # the tracker's rules require it
+    needs_cookie: bool  # instead of a password
+    site: str
 
 
 class WholeTorrents(BaseModel):
@@ -24,8 +26,9 @@ class WholeTorrents(BaseModel):
 
 class TrackerLogin(BaseModel):
     username: str = Field(min_length=1)
-    password: str = Field(min_length=1, repr=False)
+    password: str = Field(default="", repr=False)
     totp_secret: str | None = Field(default=None, repr=False)
+    cookie: str | None = Field(default=None, max_length=10_000, repr=False)
 
 
 def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
@@ -42,14 +45,23 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
                 problem=state.problem.to(language) if state.problem else None,
                 whole_torrents=state.whole_torrents,
                 must_be_whole=state.must_be_whole,
+                needs_cookie=state.needs_cookie,
+                site=state.site,
             )
             for state in discovery.trackers()
         ]
 
     @router.put("/{tracker_id}", status_code=204)
-    async def set_account(tracker_id: str, login: TrackerLogin) -> None:
+    async def set_account(request: Request, tracker_id: str, login: TrackerLogin) -> None:
         """Only saves it if the tracker accepts it."""
-        credentials = Credentials(login.username.strip(), login.password, login.totp_secret or None)
+        credentials = Credentials(
+            login.username.strip(),
+            login.password,
+            login.totp_secret or None,
+            login.cookie or None,
+            # The page asks for the cookie of the browser that it is open in.
+            request.headers.get("User-Agent") if login.cookie else None,
+        )
         await discovery.add_tracker(tracker_id, credentials)
 
     @router.put("/{tracker_id}/whole", status_code=204)

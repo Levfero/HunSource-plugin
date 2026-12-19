@@ -5,7 +5,7 @@ import re
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.core.errors import Unavailable
+from hunsource.core.errors import InvalidRequest, Unavailable
 
 type Page = LexborHTMLParser | LexborNode
 
@@ -58,3 +58,13 @@ def find_imdb_id(page: Page) -> str | None:
 def number(node: LexborNode | None) -> int:
     """The digits in the text as a number; 0 if there are none."""
     return int("".join(re.findall(r"\d", node.text())) or 0) if node else 0
+
+
+def read_cookies(text: str) -> dict[str, str]:
+    """The cookies in a `Cookie` header, the way people copy it from a browser."""
+    text = re.sub(r"^\s*cookie\s*:", "", text, flags=re.IGNORECASE)
+    pairs = [part.strip().partition("=") for part in re.split(r"[;\r\n]+", text)]
+    cookies = {name.strip(): value.strip() for name, _, value in pairs if name.strip() and value.strip()}
+    if not cookies or not all(f"{name}{value}".isascii() for name, value in cookies.items()):
+        raise InvalidRequest("Ez nem süti. Ilyesminek kell lennie: nev=ertek; masiknev=masikertek")
+    return cookies
