@@ -63,20 +63,18 @@ def test_backup_can_be_made_downloaded_and_put_back(run_server, tmp_path):
         assert names(server) == ["anna", "bela"]
 
 
-def test_data_of_an_earlier_version_is_kept_before_it_is_changed(run_server, tmp_path):
+def test_data_of_an_earlier_version_is_kept_before_it_is_changed(run_server, tmp_path, monkeypatch):
     with run_server() as server:
         assert server.services.backups.all() == []
-    database = sqlite3.connect(tmp_path / "data/hunsource.db")
-    database.execute("ALTER TABLE torrent_files DROP COLUMN used_at")
-    database.execute(f"PRAGMA user_version = {len(MIGRATIONS) - 1}")
-    database.commit()
-    database.close()
+    newer = [*MIGRATIONS, ["ALTER TABLE tracks ADD COLUMN later VARCHAR"]]
+    monkeypatch.setattr("hunsource.core.db.MIGRATIONS", newer)
     with run_server() as server:
         (made,) = server.services.backups.all()
         with zipfile.ZipFile(server.services.backups.file(made.name)) as archive:
             archive.extract("hunsource.db", tmp_path / "ki")
     copy = sqlite3.connect(tmp_path / "ki/hunsource.db")
-    assert copy.execute("PRAGMA user_version").fetchone() == (len(MIGRATIONS) - 1,)
+    assert copy.execute("PRAGMA user_version").fetchone() == (len(MIGRATIONS),)
+    assert "later" not in [row[1] for row in copy.execute("PRAGMA table_info(tracks)")]
     copy.close()
 
 
