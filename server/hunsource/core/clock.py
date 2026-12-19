@@ -1,4 +1,4 @@
-"""Times have no time zone anywhere in the program. They are in UTC, unless they are called local."""
+"""Times from the database have no time zone. They are in UTC, unless they are called local."""
 
 from datetime import UTC, datetime
 

@@ -46,6 +46,18 @@ SEASONS = torrent(
     [
         (torrent("Film", "film.mkv", "sample/sample.mkv", "Subs/barmi.srt"), Media(("tt1",)), ["barmi.srt"]),
         (torrent("Film", "film.mkv", "film.srt", "Extras/werkfilm.srt"), Media(("tt1",)), ["film.srt"]),
+        (  # a sample with the name of the movie
+            torrent(
+                "Film.2024.HUN-CSAPAT",
+                *("Sample/Film.2024.HUN-CSAPAT.mkv", "Film.2024.HUN-CSAPAT.mkv"),
+                *("Sub/Film.2024.hun-CSAPAT.srt", "Film.2024.hunforced-CSAPAT.srt"),
+            ),
+            Media(("tt1",)),
+            ["Sub/Film.2024.hun-CSAPAT.srt", "Film.2024.hunforced-CSAPAT.srt"],
+        ),
+        # several movies, and only the name tells what belongs together
+        (torrent("Filmek", "A.mkv", "B.mkv", "A.hun.srt", "B.hun.srt"), Media(("tt1",)), ["B.hun.srt"]),
+        (torrent("Filmek", "A.mkv", "B.mkv", "Subs/barmi.srt"), Media(("tt1",)), []),
         (NORAGAMI, episode(2, 1), ["01 [1080p].ass"]),
         (NORAGAMI, episode(2, 2), ["02 [1080p].hun.ass", "02 [1080p].hun.forced.ass"]),
         (SEASONS, episode(1, 1), ["S01/Feliratok/01.srt"]),

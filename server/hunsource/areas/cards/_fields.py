@@ -1,14 +1,13 @@
 """What can stand in the template of a card: the fields, what they mean, and their values."""
 
 from collections.abc import Collection
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
 from hunsource.areas.cards._modifiers import LANGUAGES, Value, modify
 from hunsource.areas.cards._release import read_release
 from hunsource.areas.discovery import parse_numbering
 from hunsource.areas.playback import Choice
-from hunsource.core.clock import utc_now
 from hunsource.core.texts import Language, Text
 
 _LANGUAGE_NAMES = {
@@ -73,7 +72,9 @@ def values_of(
     has_hungarian = bool(source.subtitles) or "hun" in source.embedded_subtitles
     subtitles = [*(["hun"] if has_hungarian else []), *(c for c in source.embedded_subtitles if c != "hun")]
     hours = (
-        int(((now or utc_now()) - source.created_at).total_seconds() // 3600) if source.created_at else None
+        int(((now or datetime.now(UTC)) - source.created_at).total_seconds() // 3600)
+        if source.created_at
+        else None
     )
     extension = PurePosixPath(source.file.name).suffix
     media = "series" if episodes else "movie"

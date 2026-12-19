@@ -7,7 +7,7 @@ from hunsource.areas.engine import TorrentFile
 from hunsource.areas.playback import Choice
 
 _GIB = 1024**3
-NOW = datetime(2026, 1, 31, tzinfo=UTC).replace(tzinfo=None)
+NOW = datetime(2026, 1, 31, tzinfo=UTC)
 
 
 def _sample(

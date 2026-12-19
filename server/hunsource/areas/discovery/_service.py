@@ -420,8 +420,12 @@ class Discovery:
         torrent = await self._fetch(hit)
         if torrent is None or (check_title and not is_about(torrent.name, media)):
             return None
-        file = pick_file(torrent, media)
-        return self._describe(hit, torrent, file, media) if file else None
+        try:
+            file = pick_file(torrent, media)
+            return self._describe(hit, torrent, file, media) if file else None
+        except Exception as error:
+            logger.error("Olvashatatlan torrent: %s/%s %s", hit.tracker_id, hit.torrent_id, describe(error))
+            return None
 
     async def _fetch(self, hit: TrackerHit) -> Torrent | None:
         """The contents of a result; one broken torrent must not spoil the other results."""

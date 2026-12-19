@@ -47,7 +47,7 @@ def largest_video(torrent: Torrent) -> TorrentFile | None:
 
 
 def _videos(torrent: Torrent) -> list[TorrentFile]:
-    return [f for f in torrent.files if f.size > 0 and is_video(f.name) and not is_sample(f.name)]
+    return [f for f in torrent.files if f.size > 0 and is_video(f.name) and not is_sample(f.path)]
 
 
 def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
@@ -68,7 +68,12 @@ def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
 
 
 def files_of_episode(torrent: Torrent, files: Iterable[TorrentFile], media: Media) -> list[TorrentFile]:
-    """Those that are about the same episode, for files that are not videos, e.g. subtitles."""
+    """Those that are about the same episode, for files that are not videos, e.g. subtitles.
+
+    None for a movie: among several videos nothing tells which file belongs to it.
+    """
+    if not media.episodes:
+        return []
     many_seasons = _has_many_seasons(torrent.files, media)
     return [file for file in files if _match(torrent, file, media, many_seasons) != _NO_MATCH]
 

@@ -167,11 +167,15 @@ _EXTRA_FILE = re.compile(
 _SAMPLE_OR_MENU = re.compile(
     r"(?:^|[ ._\[(-])(?:sample|trailer|men[uü])(?:[ ._-]?\d{1,2})?[ \])]*\.\w+$|^sample\b", re.IGNORECASE
 )
+_SAMPLE_FOLDER = re.compile(r"samples?|minta", re.IGNORECASE)
 _EXACT_EPISODE = re.compile(r"(?:^|[^a-z0-9])s\d{1,2}[ ._-]?e\d{1,4}(?!\d)", re.IGNORECASE)
 
 
-def is_sample(file_name: str) -> bool:
-    """A sample, trailer or disc menu. Never true for a file with an exact episode number."""
+def is_sample(path: str) -> bool:
+    """A sample, trailer or disc menu. Outside a folder of samples, never one with an exact episode number."""
+    *folders, file_name = path.split("/")
+    if any(_SAMPLE_FOLDER.fullmatch(folder) for folder in folders):
+        return True
     return bool(_SAMPLE_OR_MENU.search(file_name)) and not _EXACT_EPISODE.search(file_name)
 
 
