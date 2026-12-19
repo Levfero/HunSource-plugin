@@ -1,6 +1,7 @@
 """What all trackers share: login, limits, downloading."""
 
 import asyncio
+import logging
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
@@ -15,10 +16,13 @@ from hunsource.areas.discovery.trackers._pages import UnreadableError
 from hunsource.core.errors import NotAllowed, Unavailable
 from hunsource.core.texts import Text
 
+logger = logging.getLogger(__name__)
+
 _MAX_PAGES = 5
 _ENOUGH_HITS = 100
 _MAX_TORRENT_BYTES = 48 * 1024 * 1024
 _REJECTED_LOGIN_PAUSE_SECONDS = 600
+_MAX_REFUSAL_LENGTH = 200
 _FAILURES_BEFORE_REST = 2
 _REST_SECONDS = 120
 _HEADERS = {
@@ -58,6 +62,7 @@ class Tracker(ABC):
         self._login_lock = asyncio.Lock()
         self._logins = 0
         self._rejected_at: float | None = None
+        self._refusal = ""  # what the site said about it
         self._failures = 0
         self._resting_until = 0.0
 
@@ -68,6 +73,10 @@ class Tracker(ABC):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         """Whether the response is the login page instead of the requested content."""
         return response.url.path == self.login_page
+
+    def _read_refusal(self, response: httpx.Response) -> str:
+        """Why the site refused the login, in its own words, if it tells."""
+        return ""
 
     @abstractmethod
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
@@ -134,6 +143,14 @@ class Tracker(ABC):
             raise Unavailable("A(z) {tracker} most nem tud beléptetni.", tracker=self.name)
         if self._is_logged_out(response):
             self._rejected_at = time.monotonic()
+            refusal = self._read_refusal(response).replace(self._credentials.password, "***")
+            self._refusal = " ".join(refusal.split())[:_MAX_REFUSAL_LENGTH]
+            logger.warning(
+                "Elutasított belépés: %s, HTTP %s, az oldal válasza: %s",
+                self.id,
+                response.status_code,
+                self._refusal or "nincs indoklás",
+            )
             raise NotAllowed(self._rejected_message)
         self._rejected_at = None
         self._logins += 1
@@ -153,9 +170,12 @@ class Tracker(ABC):
     @property
     def _rejected_message(self) -> Text:
         message = Text("A(z) {tracker} nem fogadta el a bejelentkezési adatokat.", tracker=self.name)
-        if self.login_advice is None:
-            return message
-        return Text("{message} {advice}", message=message, advice=self.login_advice)
+        if self._refusal:
+            refusal = Text("Az oldal válasza: „{refusal}”.", refusal=self._refusal)
+            message = Text("{message} {more}", message=message, more=refusal)
+        if self.login_advice:
+            message = Text("{message} {more}", message=message, more=self.login_advice)
+        return message
 
     def _absolute(self, link: str) -> str:
         return str(httpx.URL(self.base_url).join(link))

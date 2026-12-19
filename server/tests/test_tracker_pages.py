@@ -421,3 +421,41 @@ async def test_huntorrent_login_form_without_a_redirect_is_noticed():
     site.pages["/browse/"] = lambda request: expired.pop() if expired else browse(request)
     assert len(await tracker.search(Query(IMDB))) == 2
     await tracker.close()
+
+
+@pytest.mark.parametrize(
+    ("answer", "refusal"),
+    [
+        (
+            httpx.Response(400, json={"wrong": True, "text": "Kell a <b>captcha</b>,\n rossz"}),
+            "Kell a captcha , ***",
+        ),
+        (httpx.Response(403, json={"text": "Letiltva"}), "Letiltva"),
+        (httpx.Response(403, text="<title>Just a moment...</title>"), "Just a moment..."),
+        (httpx.Response(400, json=["?"]), None),
+    ],
+)
+async def test_huntorrent_tells_why_it_refused_the_login(answer, refusal, caplog):
+    site = huntorrent()
+    log_in = site.login
+    site.login = lambda request: answer if request.method == "POST" else log_in(request)
+    tracker = available_trackers()["huntorrent"](
+        Credentials("anna", "rossz"), httpx.MockTransport(site.handle)
+    )
+    for _ in range(2):  # the second time it is not asked again, but the reason is still shown
+        with pytest.raises(NotAllowed) as error:
+            await tracker.search(Query(IMDB))
+        assert (f"Az oldal válasza: „{refusal}”." in str(error.value)) == (refusal is not None)
+    assert f"HTTP {answer.status_code}, az oldal válasza: {refusal or 'nincs indoklás'}" in caplog.text
+    assert "rossz" not in caplog.text
+    await tracker.close()
+
+
+async def test_huntorrent_password_is_not_sent_without_a_readable_form():
+    site = huntorrent()
+    site.login = lambda request: html("Karbantartás") if request.url.path == "/login/" else None
+    tracker = available_trackers()["huntorrent"](Credentials("anna", "jo"), httpx.MockTransport(site.handle))
+    with pytest.raises(Unavailable, match="csrf_token"):
+        await tracker.search(Query(IMDB))
+    assert all(request.method == "GET" for request in site.requests)
+    await tracker.close()
