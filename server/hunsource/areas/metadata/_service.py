@@ -13,7 +13,7 @@ from hunsource.areas.metadata.catalogs.tmdb import Tmdb
 from hunsource.areas.metadata.catalogs.tvmaze import TvMaze
 from hunsource.areas.metadata.catalogs.wikidata import Wikidata
 from hunsource.core.cache import Cache
-from hunsource.core.errors import InvalidRequest, NotFound, Unavailable
+from hunsource.core.errors import Forbidden, InvalidRequest, NotFound, Unavailable
 from hunsource.core.settings import SettingsStore
 
 _DAY = 24 * 3600
@@ -40,6 +40,7 @@ class Metadata:
         self._tmdb = Tmdb(self._http)
         self._media: Cache[MediaId, Media] = Cache(max_entries=5000, ttl_seconds=_DAY)
         self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=2000, ttl_seconds=_DAY)
+        self._ages: Cache[tuple[str, bool], int] = Cache(max_entries=5000, ttl_seconds=_DAY)
         self._absolute: Cache[str, dict[Episode, int]] = Cache(max_entries=500, ttl_seconds=_DAY)
 
     async def start(self) -> None:
@@ -93,6 +94,28 @@ class Metadata:
             return media
         titles = tuple(dict.fromkeys([*media.titles, description.title]))
         return replace(media, titles=titles, year=description.year)
+
+    async def check_age(self, media_id: MediaId, max_age: int) -> None:
+        """Raises `Forbidden` unless it is known to be meant for this age too."""
+        media = await self.identify(media_id)
+        for imdb_id in media.imdb_ids:
+            if (age := await self._age_rating(imdb_id, media.is_series)) is not None:
+                if age > max_age:
+                    raise Forbidden("Ez a korhatárod fölött van ({max_age} év).", max_age=max_age)
+                return
+        raise Forbidden("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
+
+    async def _age_rating(self, imdb_id: str, series: bool) -> int | None:
+        async def load() -> int:
+            if (age := await self._tmdb.age_rating(imdb_id, series=series)) is None:
+                # Not stored, so a temporary failure does not last for a day.
+                raise NotFound("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
+            return age
+
+        try:
+            return await self._ages.get((imdb_id, series), load)
+        except NotFound:
+            return None
 
     async def _identify(self, media_id: MediaId) -> Media:
         series = media_id.episode is not None

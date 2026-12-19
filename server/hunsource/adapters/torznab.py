@@ -15,7 +15,7 @@ from hunsource.adapters.address import Addresses
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.metadata import MediaId
-from hunsource.core.errors import AppError, NotAllowed
+from hunsource.core.errors import AppError, Forbidden, NotAllowed
 
 _ATOM = "http://www.w3.org/2005/Atom"
 _TORZNAB = "http://torznab.com/schemas/2015/feed"
@@ -36,7 +36,7 @@ _FUNCTIONS = {
 }
 _LANGUAGES = {"hun": "Hungarian", "eng": "English", "jpn": "Japanese"}
 _MAX_LIMIT, _USUAL_LIMIT = 200, 100
-_WRONG_KEY, _MISSING, _WRONG, _NO_SUCH_FUNCTION, _FAILED = 100, 200, 201, 202, 900
+_WRONG_KEY, _NOT_FOR_YOU, _MISSING, _WRONG, _NO_SUCH_FUNCTION, _FAILED = 100, 102, 200, 201, 202, 900
 # XML cannot contain these at all, not even escaped.
 _FORBIDDEN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
@@ -60,6 +60,8 @@ def torznab_router(accounts: Accounts, discovery: Discovery, addresses: Addresse
             user = await accounts.by_api_key(asked.get("apikey", ""))
             if asked.get("t") == "caps":
                 return _xml(_capabilities())
+            if user.max_age is not None:  # the program would get everything
+                raise _ProtocolError(_NOT_FOR_YOU, "Not available with an age limit")
             found = await _search(discovery, asked)
             address = addresses.of(request)
             return _xml(
@@ -75,7 +77,8 @@ def torznab_router(accounts: Accounts, discovery: Discovery, addresses: Addresse
     @router.get("/{api_key}/torrent/{tracker_id}/{torrent_id}.torrent")
     async def torrent_file(api_key: str, tracker_id: str, torrent_id: str) -> Response:
         """For the user's own torrent client: it downloads and seeds under the user's tracker account."""
-        await accounts.by_api_key(api_key)
+        if (await accounts.by_api_key(api_key)).max_age is not None:
+            raise Forbidden("Korhatárral ez nem érhető el.")
         data = await discovery.torrent_file(tracker_id, torrent_id)
         return Response(data, media_type="application/x-bittorrent", headers={"Cache-Control": "no-store"})
 

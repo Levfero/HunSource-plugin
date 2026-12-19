@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
-from hunsource.adapters.catalog import CATALOGS, TORRENT_PREFIXES, parse_torrent_id
+from hunsource.adapters.catalog import CATALOGS, NO_AGE_RATING, TORRENT_PREFIXES, parse_torrent_id
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.cards import draw
 from hunsource.areas.discovery import Discovery, Findings, Source
@@ -46,10 +46,12 @@ def stremio_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
 
-    async def find(media_id: str) -> Findings:
+    async def find(user: User, media_id: str) -> Findings:
         if chosen := parse_torrent_id(media_id):
+            if user.max_age is not None:
+                return Findings((), (NO_AGE_RATING,))
             return await discovery.find_listed(*chosen)
-        return await discovery.find(_parse_media_id(media_id))
+        return await discovery.find(_parse_media_id(media_id), max_age=user.max_age)
 
     def offer_subtitles(
         request: Request, user: User, source: Source, findings: Findings, wanted: Preferences
@@ -111,7 +113,7 @@ def stremio_router(
         user = await accounts.by_api_key(api_key)
         base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
-        everything = await find(media_id)
+        everything = await find(user, media_id)
         # What was chosen by name is wanted, whatever the preferences say.
         findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted)
         problems = findings.problems
@@ -143,7 +145,7 @@ def stremio_router(
         request: Request, api_key: str, media_type: MediaType, media_id: str, extra: str = ""
     ) -> dict[str, list[dict[str, str]]]:
         user = await accounts.by_api_key(api_key)
-        findings = await find(media_id)
+        findings = await find(user, media_id)
         # Subtitles of a different release would be out of sync, so nothing is better than a guess.
         played = _find_played(findings.sources, request) or await playback.now_playing(
             user.id, findings.sources

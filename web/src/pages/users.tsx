@@ -2,8 +2,14 @@ import { type FormEvent, useState } from "react";
 import { api } from "../api";
 import type { PageProps, User } from "../app";
 import { t } from "../language";
-import { Card, Check, ConfirmButton, CopyField, Field, Loaded, Page, Result } from "../ui";
+import { Help } from "../puli";
+import { Card, Check, ConfirmButton, CopyField, Field, Loaded, Page, Result, Select } from "../ui";
 import { PreferencesOf } from "./preferences";
+
+const AGES = [
+  { value: "", label: t("Nincs korlát") },
+  ...[6, 12, 16, 18].map((age) => ({ value: String(age), label: t("{age} év", { age }) })),
+];
 
 export function UsersPage({ user: me }: PageProps) {
   const users = api.useQuery("get", "/web/users");
@@ -27,7 +33,30 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
   const remove = api.useMutation("delete", "/web/users/{user_id}");
 
   return (
-    <Card title={isMe ? t("{name} (te)", { name: user.name }) : user.name}>
+    <Card
+      title={isMe ? t("{name} (te)", { name: user.name }) : user.name}
+      aside={
+        !isMe && (
+          <Help about={t("Mit tud a korhatár?")}>
+            <p>
+              {t(
+                "A magyar besorolást veszi a TMDb-ről. Ha az nincs, akkor a németet, a hollandot, a franciát, a britet vagy az amerikait, ebben a sorrendben.",
+              )}
+            </p>
+            <p>
+              {t(
+                "A lejátszó a korhatáros filmek adatlapját is megmutathatja, de lejátszható találatot nem kap hozzájuk. A trackereken név szerint keresni ilyenkor nem lehet, mert egy torrent nevéből nem derül ki, kinek való.",
+              )}
+            </p>
+            <p>
+              {t(
+                "A felhasználó ezt nem tudja átállítani. Amit korábban már elindított, azt a lejátszója a megjegyzett linkkel még folytathatja.",
+              )}
+            </p>
+          </Help>
+        )
+      }
+    >
       {!user.can_log_in && (
         <p className="hint">{t("Nincs jelszava: csak a lejátszót használhatja, ide nem léphet be.")}</p>
       )}
@@ -39,6 +68,7 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
             checked={user.is_admin}
             onChange={(is_admin) => change.mutate({ params, body: { ...user, is_admin } })}
           />
+          <AgeLimit user={user} />
           <StreamLimit user={user} />
           <Result error={change.error} />
           <NewPassword user={user} />
@@ -59,6 +89,29 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
         </>
       )}
     </Card>
+  );
+}
+
+function AgeLimit({ user }: { user: User }) {
+  const change = api.useMutation("put", "/web/users/{user_id}");
+
+  function set(value: string) {
+    const max_age = (Number(value) || null) as User["max_age"];
+    change.mutate({ params: { path: { user_id: user.id } }, body: { ...user, max_age } });
+  }
+
+  return (
+    <>
+      <Field
+        label={t("Korhatár")}
+        hint={t(
+          "Csak olyan filmet és sorozatot ad, amely ennyi idős nézőnek is való. Amiről ez nem tudható, azt sem.",
+        )}
+      >
+        {(field) => <Select {...field} options={AGES} value={String(user.max_age ?? "")} onChange={set} />}
+      </Field>
+      <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
+    </>
   );
 }
 

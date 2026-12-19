@@ -2,6 +2,7 @@
 
 import httpx2 as httpx
 
+from hunsource.areas.metadata._ages import ADULTS_ONLY, age_of
 from hunsource.areas.metadata.catalogs.base import Catalog, imdb_id_or_none
 
 _API = "https://api.themoviedb.org/3"
@@ -41,3 +42,29 @@ class Tmdb(Catalog):
         for result in answer.get("tv_results" if series else "movie_results") or []:
             return await self.find(str(result["id"]), series=series)
         return None, ()
+
+    async def age_rating(self, imdb_id: str, *, series: bool) -> int | None:
+        """From which age it is meant to be watched; none if that is not known."""
+        if not self._api_key:
+            return None
+        found = await self._get(f"{_API}/find/{imdb_id}", api_key=self._api_key, external_source="imdb_id")
+        # A few titles are only listed under the other kind.
+        for kind in ("tv", "movie") if series else ("movie", "tv"):
+            for result in found.get(f"{kind}_results") or []:
+                if result.get("adult"):
+                    return ADULTS_ONLY
+                return age_of(await self._ratings(kind, result["id"]))
+        return None
+
+    async def _ratings(self, kind: str, tmdb_id: int) -> dict[str, list[str]]:
+        """The marks by country."""
+        part = "content_ratings" if kind == "tv" else "release_dates"
+        answer = await self._get(f"{_API}/{kind}/{tmdb_id}/{part}", api_key=self._api_key or "")
+        ratings: dict[str, list[str]] = {}
+        for country in answer.get("results") or []:
+            # A movie can have several in a country: in the cinema, on disc, shortened.
+            marks = [release.get("certification") for release in country.get("release_dates") or []]
+            ratings[country.get("iso_3166_1", "")] = [
+                mark for mark in (*marks, country.get("rating")) if mark
+            ]
+        return ratings

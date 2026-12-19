@@ -39,3 +39,19 @@ class FakeCatalogs:
     def wikidata(self, property_id: str, number: str, **values: str) -> None:
         row = {name: {"value": value} for name, value in values.items()}
         self.answers[f'wdt:{property_id} "{number}"'] = {"results": {"bindings": [row]}}
+
+    def tmdb_rating(self, imdb_id: str, *, series: bool = False, adult: bool = False, **marks: str) -> None:
+        """The age rating by country, e.g. `HU="16"`."""
+        kind, number = "tv" if series else "movie", imdb_id.removeprefix("tt")
+        self.answers[f"api.themoviedb.org/3/find/{imdb_id}?"] = {
+            f"{kind}_results": [{"id": number, "adult": adult}]
+        }
+        if series:
+            rated = [{"iso_3166_1": country, "rating": mark} for country, mark in marks.items()]
+            self.answers[f"/3/tv/{number}/content_ratings?"] = {"results": rated}
+        else:
+            rated = [
+                {"iso_3166_1": country, "release_dates": [{"certification": ""}, {"certification": mark}]}
+                for country, mark in marks.items()
+            ]
+            self.answers[f"/3/movie/{number}/release_dates?"] = {"results": rated}

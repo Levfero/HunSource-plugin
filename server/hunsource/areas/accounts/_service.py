@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Literal, cast
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from hunsource.core.errors import InvalidRequest, NotAllowed, NotFound
 _MAX_NAME = 50
 SESSION_LENGTH = timedelta(days=30)
 _EXTEND_AFTER = timedelta(days=1)
+type AgeLimit = Literal[6, 12, 16, 18]  # the Hungarian ratings
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,7 @@ class User:
     is_admin: bool = False
     can_log_in: bool = False  # has a password
     max_streams: int | None = None  # at the same time
+    max_age: AgeLimit | None = None  # only gets what is known to be meant for this age too
 
 
 class Accounts:
@@ -88,6 +91,12 @@ class Accounts:
     async def limit_streams(self, user_id: str, max_streams: int | None) -> User:
         def change(_: Session, row: UserRow) -> None:
             row.max_streams = max_streams
+
+        return await self._change(user_id, change)
+
+    async def limit_age(self, user_id: str, max_age: AgeLimit | None) -> User:
+        def change(_: Session, row: UserRow) -> None:
+            row.max_age = max_age
 
         return await self._change(user_id, change)
 
@@ -220,6 +229,7 @@ def _user(row: UserRow) -> User:
         is_admin=row.is_admin,
         can_log_in=row.password_hash is not None,
         max_streams=row.max_streams,
+        max_age=cast("AgeLimit | None", row.max_age),
     )
 
 

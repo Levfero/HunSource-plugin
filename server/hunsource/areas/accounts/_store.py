@@ -15,6 +15,7 @@ class UserRow(Table):
     password_hash: Mapped[str | None]  # without one the user can only use the add-on
     is_admin: Mapped[bool]
     max_streams: Mapped[int | None] = mapped_column(default=None)
+    max_age: Mapped[int | None] = mapped_column(default=None)
 
 
 class SessionRow(Table):

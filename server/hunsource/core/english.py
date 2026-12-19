@@ -51,6 +51,14 @@ ENGLISH: dict[str, str] = {
     ),
     "Add meg a jelszót is.": "Enter the password too.",
     "Nincs ilyen mentés.": "There is no such backup.",
+    "Ez a korhatárod fölött van ({max_age} év).": "This is above your age limit ({max_age} years).",
+    "Ennek nem ismert a korhatára, ezért nálad nem játszható le.": (
+        "Its age rating is not known, so you cannot play it."
+    ),
+    "Korhatárral ez nem érhető el.": "This is not available with an age limit.",
+    "A korhatárhoz TMDb-kulcs kell, a Szerver oldalon adhatod meg.": (
+        "The age limit needs a TMDb key, which you can enter on the Server page."
+    ),
     "Előbb kapcsold be a VPN-t.": "Turn the VPN on first.",
     "A VPN most nem kapcsolódik.": "The VPN is not connected now.",
     "A VPN-en át most nem érhető el az internet.": "The internet cannot be reached through the VPN now.",
