@@ -1,6 +1,6 @@
 ---
-title: HTTPS, VPN, remote access
-description: An encrypted address for the player, a hidden IP address for the torrents, and access from outside.
+title: HTTPS and VPN
+description: An encrypted address for the player, and a hidden IP address for the torrents.
 ---
 
 ## HTTPS
@@ -15,18 +15,7 @@ Some players only accept addresses that start with `https`. **Server → Encrypt
 
 The new address uses port 7443. After turning it on, open the web page at this address, and copy the address of the add-on from there.
 
-## From outside your home
-
-The safest way is a private network, such as [Tailscale](https://tailscale.com/) or WireGuard: your phone reaches the server as if you were at home, and nothing has to be opened on your router.
-
-The other way is a name of your own with HTTPS: for this, forward **TCP port 7443** to the server on your router. Never open 7070, because it is not encrypted.
-
-If you use a reverse proxy (Caddy, Nginx, Traefik), set the outside address in `compose.yaml`:
-
-```yaml
-    environment:
-      HUNSOURCE_PUBLIC_URL: https://movies.example.com
-```
+Reaching it from outside your home has a page of its own: [Tailscale, a name of your own, Cloudflare](../remote/).
 
 ## VPN for the torrents
 

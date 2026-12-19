@@ -1,6 +1,6 @@
 ---
-title: HTTPS, VPN, távoli elérés
-description: Titkosított cím a lejátszónak, rejtett IP-cím a torrenteknek, és elérés otthonon kívülről.
+title: HTTPS és VPN
+description: Titkosított cím a lejátszónak, és rejtett IP-cím a torrenteknek.
 ---
 
 ## HTTPS
@@ -15,18 +15,7 @@ Egyes lejátszók csak `https` kezdetű címet fogadnak el. A **Szerver → Titk
 
 Az új cím a 7443-as portot használja. Bekapcsolás után ezen nyisd meg a kezelőoldalt, és innen másold ki a kiegészítő címét.
 
-## Elérés otthonon kívülről
-
-A legbiztonságosabb egy magánhálózat, például [Tailscale](https://tailscale.com/) vagy WireGuard: a telefonod úgy éri el a szervert, mintha otthon lennél, és semmit nem kell megnyitnod a routereden.
-
-A másik út a saját név HTTPS-sel: ehhez a routereden a **7443-as TCP portot** kell a szerverre irányítanod. A 7070-est soha ne nyisd meg, mert az nem titkosított.
-
-Ha fordított proxyt használsz (Caddy, Nginx, Traefik), add meg a kinti címet a `compose.yaml` fájlban:
-
-```yaml
-    environment:
-      HUNSOURCE_PUBLIC_URL: https://film.pelda.hu
-```
+Az otthonodon kívüli elérésről külön oldal szól: [Tailscale, saját név, Cloudflare](../remote/).
 
 ## VPN a torrentekhez
 

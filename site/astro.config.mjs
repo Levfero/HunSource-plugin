@@ -4,8 +4,9 @@ import { defineConfig } from "astro/config";
 // The order of the pages. Every page exists in both languages, under the same file name.
 const PAGES = {
   "Telepítés|Installation": ["install", "raspberry-nas", "windows"],
-  "Beállítás|Setting up": ["setup", "catalogue", "family", "https-vpn"],
+  "Beállítás|Setting up": ["setup", "nuvio", "catalogue", "family", "https-vpn", "remote"],
   "Használat|Using it": ["usage", "tips", "troubleshooting"],
+  "A projektről|About the project": ["credits"],
 };
 
 export default defineConfig({

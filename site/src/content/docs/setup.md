@@ -25,7 +25,7 @@ Nem kötelező, de ajánlott: ezzel több magyar sorozatot talál meg, és a [ko
 
 A **Lejátszó** oldalon másold ki **A kiegészítő címét**, és illeszd be a lejátszódba:
 
-- **Nuvio:** a beállítások kiegészítőkről szóló részében.
+- **Nuvio:** Beállítások → Tartalom és felfedezés → Kiegészítők. Részletesen, a telepítéssel együtt: [Nuvio](../nuvio/).
 - **Stremio:** ugyanezen az eszközön a **Megnyitás Stremióban** gombbal, máshol a kiegészítők keresőjébe illesztve.
 
 ![A Lejátszó oldal](../../images/hu/player.webp)
@@ -38,7 +38,7 @@ Ha a lejátszód csak `https` címet fogad el, kapcsold be a [HTTPS-t](../https-
 
 ## 4. Katalógus
 
-Ha a kezdőképernyő üres, vagy nincsenek borítók és leírások, vegyél fel mellé egy [katalógust](../catalogue/) is.
+A HunSource csak a forrást adja. Ahhoz, hogy a Nuvióban filmeket láss a kezdőképernyőn, borítóval és leírással, egy [katalógus- és metaadat-kiegészítő](../catalogue/) is kell. Mi az AIOMetadatát ajánljuk.
 
 ## 5. Próba
 

@@ -1,0 +1,61 @@
+---
+title: Nuvio
+description: What Nuvio is, how to install it, and how to add HunSource to it.
+---
+
+[Nuvio](https://nuvio.tv/) is a free, open-source media player for phones, TVs and computers. It is empty on its own: you choose which **add-ons** it works from. HunSource is one of these add-ons.
+
+Nuvio is not our program, so always get it from its official site or from a store.
+
+## What does a movie need?
+
+Nuvio puts three things together, and HunSource only gives one of them:
+
+| What is it? | What do you see of it? | Where does it come from? |
+| :--- | :--- | :--- |
+| **Catalogue** | the rows of the home screen, the categories of Discover, the results of a search | AIOMetadata |
+| **Metadata** | poster, description, cast, seasons and episodes | AIOMetadata |
+| **Source** | the list of what can be played, and the movie itself | **HunSource** |
+
+Without a catalogue and metadata there is nothing to click on, and without a source there is nothing to play. So **add both** to Nuvio: [AIOMetadata](../catalogue/) and HunSource.
+
+## Installing it
+
+| Device | Where from |
+| :--- | :--- |
+| Android phone and tablet | [Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app) or [APK](https://github.com/NuvioMedia/NuvioMobile/releases/latest) |
+| Android TV, Google TV | [Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app) or [APK](https://github.com/NuvioMedia/NuvioTV/releases/latest) |
+| iPhone, iPad | AltStore or SideStore, following the [official steps](https://github.com/NuvioMedia/NuvioMobile#get-nuvio-mobile) |
+| Samsung and LG TV | with the [Nuvio TV Installer](https://github.com/NuvioMedia/NuvioTVSmart#get-nuvio-tv), from a computer or a phone |
+| Windows, macOS, Linux | [beta version](https://github.com/NuvioMedia/NuvioDesktop/releases/latest) |
+
+## Adding the add-ons
+
+Have both addresses ready first:
+
+- **AIOMetadata:** the **Install URL**, as described on the [page about the catalogue](../catalogue/).
+- **HunSource:** the **Address of the add-on** on the **Player** page.
+
+Both end in `manifest.json`. Then, in Nuvio:
+
+1. Open **Settings → Content & Discovery → Addons**.
+2. Paste the address of AIOMetadata into **Addon URL**, and install it.
+3. Do the same with the address of HunSource.
+4. Go back to the home screen: the rows appear. Open a movie, and the results of HunSource are among the sources.
+
+**On a TV** you do not have to type with the remote: on the Addons page choose to manage them from your phone, scan the QR code, and paste the addresses on the phone.
+
+:::tip
+If the menus of your Nuvio are different, update it, or look for **Addons**. **Plugins** are something else, do not enter this address there.
+:::
+
+## Profiles
+
+Nuvio can have several profiles, each with add-ons of its own. For a child, add a [separate user with an age limit](../family/) in HunSource, and use that address in their profile. For this, **Use primary profile's addons** has to be off in that profile.
+
+## If it does not work
+
+- **“Insecure HTTP connection”:** turn on [HTTPS](../https-vpn/), and add the new address.
+- **It cannot reach the address:** is the phone or the TV on the same home network? If not, read about [remote access](../remote/).
+- **The home screen is empty:** the [catalogue](../catalogue/) is missing.
+- **There is a page for the movie, but no source:** see [troubleshooting](../troubleshooting/#no-results-for-a-movie).

@@ -40,7 +40,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 
 1. You install HunSource on a computer that is always on: this is the **server**.
 2. You add your tracker accounts.
-3. You add its address to your player, as an add-on.
+3. You add its address to your player ([Nuvio](nuvio/) or Stremio), as an add-on.
 4. When you open a movie in the player, the server finds it on your trackers, downloads it, and sends it to the player at the same time.
 
 The server sends the original file and converts nothing. That is why a **Raspberry Pi or a NAS is more than enough**.
@@ -51,10 +51,17 @@ The server sends the original file and converts nothing. That is why a **Raspber
 - A 64-bit processor (x86-64 or ARM64) and a few hundred MB of free memory.
 - Space for the movies. One is 2–25 GB, a large 4K one up to 80 GB.
 - Your own account on at least one supported tracker.
-- Nuvio or Stremio, and a [catalogue](catalogue/) next to it.
+- A player: [Nuvio](nuvio/) or Stremio.
+- A [catalogue](catalogue/) in the player.
+
+:::note[HunSource only gives the source]
+The rows of the home screen, the posters and the descriptions **do not come from HunSource**, but from an add-on for catalogues and metadata. Nuvio cannot do without one, and we recommend [AIOMetadata](catalogue/). Stremio has a built-in catalogue in English.
+:::
 
 The interface speaks English too: choose it at the bottom left, or on the login page.
 
 :::caution[Responsibility]
 HunSource downloads and shares with your accounts, in your name. Only watch what you have the right to, and follow the rules of your trackers. The program is not affiliated with Nuvio, Stremio or any of the trackers.
 :::
+
+HunSource was made after **[StremHU Source](https://github.com/s4pp1/stremhu-source)**. Thanks for it to [Sappi and everybody who worked on it](credits/).

@@ -40,7 +40,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 
 1. Feltelepíted a HunSource-ot egy gépre, amely éjjel-nappal megy: ez a **szerver**.
 2. Megadod neki a trackerfiókjaidat.
-3. A címét felveszed a lejátszódba, kiegészítőként.
+3. A címét felveszed a lejátszódba ([Nuvio](nuvio/) vagy Stremio), kiegészítőként.
 4. Ha megnyitsz egy filmet a lejátszóban, a szerver megkeresi a trackereiden, letölti, és közben már küldi is a lejátszónak.
 
 A szerver eredetiben küldi a filmet, nem alakítja át. Ezért egy **Raspberry Pi vagy egy NAS is bőven elég** hozzá.
@@ -51,8 +51,15 @@ A szerver eredetiben küldi a filmet, nem alakítja át. Ezért egy **Raspberry 
 - 64 bites processzor (x86-64 vagy ARM64) és néhány száz MB szabad memória.
 - Hely a filmeknek. Egy film 2–25 GB, egy nagy 4K-s akár 80 GB.
 - Saját fiók legalább egy támogatott trackeren.
-- Nuvio vagy Stremio, és mellé egy [katalógus](catalogue/).
+- Egy lejátszó: [Nuvio](nuvio/) vagy Stremio.
+- A lejátszóban egy [katalógus](catalogue/) is.
+
+:::note[A HunSource csak forrást ad]
+A kezdőképernyő sávjait, a borítókat és a leírásokat **nem a HunSource adja**, hanem egy katalógus- és metaadat-kiegészítő. Nuvióhoz ez nélkülözhetetlen, mi az [AIOMetadatát](catalogue/) ajánljuk. A Stremióban van beépített, angol nyelvű katalógus.
+:::
 
 :::caution[Felelősség]
 A HunSource a te fiókjaiddal, a te nevedben tölt le és oszt meg. Csak olyat nézz vele, amihez jogod van, és tartsd be a trackereid szabályait. A program nem áll kapcsolatban sem a Nuvióval, sem a Stremióval, sem a trackerekkel.
 :::
+
+A HunSource a **[StremHU Source](https://github.com/s4pp1/stremhu-source)** nyomán készült. Köszönet érte [Sappinak és mindenkinek, aki dolgozott rajta](credits/).
