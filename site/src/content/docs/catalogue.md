@@ -1,0 +1,36 @@
+---
+title: Katalógus (AIOMetadata)
+description: Honnan jönnek a kezdőképernyő sávjai, a borítók és a magyar leírások.
+---
+
+A HunSource csak a **forrást** adja: azt, hogy honnan játszható le egy film. A kezdőképernyő sávjait, a **Felfedezés** kategóriáit, a borítókat és a leírásokat egy másik kiegészítő, a **katalógus** adja.
+
+Az [AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/) ingyenes, testre szabható, és magyar leírásokat is tud.
+
+:::note
+Az AIOMetadata nem a mi szolgáltatásunk, önkéntesek működtetik. A trackereidhez és a HunSource-hoz nem fér hozzá.
+:::
+
+## Kész beállítással
+
+Van egy kész összeállításunk: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel, streamingszolgáltatók szerint is.
+
+1. Töltsd le: [aiometadata-config-levfero.json](../aiometadata-config-levfero.json). (Jobb gomb, mentés másként.)
+2. Nyisd meg az [AIOMetadata Configuration oldalát](https://aiometadatafortheweebs.midnightignite.me/configure/#configuration).
+3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 37 enabled catalogs*.
+4. Ha valamelyik kulcsot hiányolja, az **Integrations** menüben a **Get Key** linkkel ingyen kérhetsz. A TMDb-kulcsod itt is jó.
+5. Kattints a **Save Configuration** gombra, és adj meg egy jelszót. Később ezzel tudod módosítani, ezért jegyezd fel.
+6. A kapott **Install URL-t** vedd fel a lejátszódba, ugyanúgy, mint a HunSource címét.
+
+## Egyénileg
+
+A **Presets** oldalon kiválaszthatod, miket nézel, és hány sávot szeretnél. Utána:
+
+- **General → Display Language:** Hungarian, hogy magyar címeket és leírásokat kapj.
+- **Catalogs:** melyik sáv látszódjon, és milyen sorrendben.
+
+Ha csak a katalógusaink listája kell, a saját beállításaid mellé: töltsd le az [aiometadata-setup-levfero.json](../aiometadata-setup-levfero.json) fájlt, és a **Presets** oldal alján az **Import a setup** résznél add meg.
+
+## Gyereknek
+
+A **Filters → Content Rating** beállítással a katalógusból is kimaradnak a korhatáros címek. A HunSource [korhatárával](../family/) együtt a gyerek nem is látja őket, és elindítani sem tudja.

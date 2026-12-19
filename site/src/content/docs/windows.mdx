@@ -1,0 +1,54 @@
+---
+title: Windows
+description: HunSource Docker Desktoppal, Windows 10-en és 11-en.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import compose from "../../../compose.yaml?raw";
+
+Windowson is működik, és kipróbálni ez a legegyszerűbb. Állandó használatra inkább egy mindig bekapcsolt [Linuxos gépet](../install/) ajánlunk: a HunSource csak addig elérhető és addig seedel, amíg a géped be van kapcsolva.
+
+<Steps>
+
+1. **Telepítsd a [Docker Desktopot](https://www.docker.com/products/docker-desktop/)**, és indítsd el. Ha a WSL telepítését kéri, engedélyezd.
+
+2. **Nyiss egy PowerShell-ablakot**, és hozz létre egy mappát:
+
+   ```powershell
+   mkdir hunsource
+   cd hunsource
+   notepad compose.yaml
+   ```
+
+3. **Illeszd be ezt, és mentsd el.**
+
+   <Code code={compose} lang="yaml" title="compose.yaml" />
+
+4. **Indítsd el.**
+
+   ```powershell
+   docker compose up -d
+   ```
+
+5. **Nyisd meg**: ezen a gépen `http://localhost:7070`.
+
+</Steps>
+
+## Hogy a tévéről is elérd
+
+A `localhost` csak ezen a gépen működik. Más eszközökhöz a géped hálózati címe kell:
+
+```powershell
+ipconfig
+```
+
+Az **IPv4-cím** sort keresd, például `192.168.1.23`. A kezelőoldalt is ezen nyisd meg (`http://192.168.1.23:7070`), és innen másold ki a kiegészítő címét.
+
+Ha más eszközről nem nyílik meg, a Windows tűzfala állhat az útjában: a hálózatod legyen **Magánhálózat**, és a Docker Desktop kapjon engedélyt.
+
+## Hogy mindig menjen
+
+- A Docker Desktop beállításaiban kapcsold be, hogy bejelentkezéskor induljon el.
+- A Windows energiabeállításaiban kapcsold ki az alvó állapotot.
+
+A frissítés ugyanaz, mint Linuxon: `docker compose pull`, majd `docker compose up -d`.

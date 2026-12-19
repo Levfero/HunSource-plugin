@@ -1,0 +1,29 @@
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+
+// The order of the pages. Every page exists in both languages, under the same file name.
+const PAGES = {
+  "Telepítés|Installation": ["install", "raspberry-nas", "windows"],
+  "Beállítás|Setting up": ["setup", "catalogue", "family", "https-vpn"],
+  "Használat|Using it": ["usage", "tips", "troubleshooting"],
+};
+
+export default defineConfig({
+  site: "https://levfero.github.io",
+  base: "/HunSource-plugin",
+  trailingSlash: "always",
+  publicDir: "../web/public", // the logo and the files that the program offers too
+  integrations: [
+    starlight({
+      title: "HunSource",
+      logo: { src: "../web/public/logo.svg", alt: "HunSource", replacesTitle: true },
+      favicon: "/icon.svg",
+      customCss: ["./src/styles/theme.css"],
+      locales: { root: { label: "Magyar", lang: "hu" }, en: { label: "English", lang: "en" } },
+      sidebar: Object.entries(PAGES).map(([names, items]) => {
+        const [label, english] = names.split("|");
+        return { label, translations: { en: english }, items };
+      }),
+    }),
+  ],
+});

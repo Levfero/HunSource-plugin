@@ -9,7 +9,7 @@ what is still missing: [docs/migration.md](docs/migration.md).
 ```sh
 python scripts/check.py                  # formatting, lint, types, module boundaries, unused code, security, tests;
                                          # CI runs the same, and only publishes the image of `main` if it passes
-python scripts/check.py server           # only one half; the other one is `web`
+python scripts/check.py server           # only one part; the others are `web` and `site`
 cd server
 uv run ruff format .                     # fix formatting
 uv run pytest tests/test_engine.py -k pause
@@ -19,6 +19,8 @@ cd ../web
 npm ci                                   # once, and after changing the packages
 npm run dev                              # the pages with live reload, in front of the server above
 npm run format
+cd ../site                               # the user guide; it needs its own `npm ci`
+npm run dev
 ```
 
 A change is done when `python scripts/check.py` passes.
@@ -56,6 +58,7 @@ A change is done when `python scripts/check.py` passes.
 | What a user can set about the stream list | `areas/preferences`, and `web/src/pages/preferences.tsx` |
 | New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |
 | A text that the user sees | an error or a `Text` on the server, `t("...")` on the pages; a test tells if it has no translation |
+| What users read: installation, settings, troubleshooting | `site/src/content/docs`, in Hungarian, and the same in `en` |
 | Another language | `core/texts.py` and a file like `core/english.py`; `web/src/language.ts` and a file like `web/src/english.ts` |
 | What is checked, and how strictly | `scripts/check.py`, `[tool.ruff.lint]` in `server/pyproject.toml`, `web/biome.json` |
 | The log: what is kept, and what is cut from it | `core/log.py`, `web/src/pages/log.tsx` |
@@ -82,6 +85,7 @@ A change is done when `python scripts/check.py` passes.
   translated. The log and the command line are only in Hungarian.
 - If a check complains, change the code. An exception (`noqa`, `biome-ignore`) needs its reason next to it, unless the
   line itself makes it plain.
+- A change that users notice is also written down in the guide (`site`), in both languages, with the exact labels of the pages.
 - Comments explain why, not what the code already says. Use plain, common words for new concepts.
 
 ## Traps

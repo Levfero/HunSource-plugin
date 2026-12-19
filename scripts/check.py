@@ -1,7 +1,7 @@
 """Every required check in a single command; CI runs the same one.
 
     python scripts/check.py            # formatting, lint, types, module boundaries, tests
-    python scripts/check.py server     # only the server; the other area is `web`
+    python scripts/check.py server     # only the server; the other areas are `web` and `site` (the guide)
 
 It never fixes or rewrites anything. It stops at the first failure with a non-zero exit code.
 """
@@ -57,7 +57,16 @@ def web_steps() -> list[tuple[str, list[str]]]:
     ]
 
 
-AREAS = {"server": server_steps, "web": web_steps}
+def guide_steps() -> list[tuple[str, list[str]]]:
+    npm = shutil.which("npm")
+    if not npm:
+        sys.exit("Checking the guide requires Node.js: https://nodejs.org/")
+    if not (ROOT / "site" / "node_modules").is_dir():
+        sys.exit("The packages of the guide are missing: cd site && npm ci")
+    return [("build, links, both languages", [npm, "run", "--silent", "build"])]
+
+
+AREAS = {"server": server_steps, "web": web_steps, "site": guide_steps}
 
 
 def main() -> int:
@@ -70,7 +79,7 @@ def main() -> int:
     if unknown := set(areas) - set(AREAS):
         parser.error(f"unknown area: {', '.join(sorted(unknown))}")
 
-    env = {**os.environ, "PYTHONUTF8": "1"}
+    env = {**os.environ, "PYTHONUTF8": "1", "ASTRO_TELEMETRY_DISABLED": "1"}
     for area in areas:
         for name, command in AREAS[area]():
             print(f"\n=== {area}: {name}", flush=True)

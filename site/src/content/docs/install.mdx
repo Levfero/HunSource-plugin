@@ -1,0 +1,95 @@
+---
+title: Telepítés Linuxra
+description: HunSource Dockerrel, Ubuntun vagy más Linuxon.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import compose from "../../../compose.yaml?raw";
+
+Ez az ajánlott mód: egy kis Linux-szerver, amely mindig be van kapcsolva. A parancsok Ubuntura és Debianra készültek, de más rendszeren is csak a Docker telepítése tér el.
+
+<Steps>
+
+1. **Telepítsd a Dockert**, ha még nincs.
+
+   ```sh
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER
+   ```
+
+   Utána lépj ki, és jelentkezz be újra, hogy a második parancs érvénybe lépjen.
+
+2. **Hozz létre neki egy mappát.**
+
+   ```sh
+   mkdir hunsource && cd hunsource
+   nano compose.yaml
+   ```
+
+3. **Illeszd be ezt**, majd mentsd el (`Ctrl+O`, `Enter`, `Ctrl+X`).
+
+   <Code code={compose} lang="yaml" title="compose.yaml" />
+
+4. **Indítsd el.**
+
+   ```sh
+   docker compose up -d
+   ```
+
+5. **Nyisd meg a böngésződben** a szerver hálózati címén, például `http://192.168.1.10:7070`. A címet a szerveren így tudod meg:
+
+   ```sh
+   hostname -I
+   ```
+
+6. **Hozd létre a rendszergazda fiókját** rögtön az első indítás után. Amíg ez nincs meg, bárki megteheti, aki eléri az oldalt.
+
+</Steps>
+
+Kész, jöhet az [első beállítás](../setup/).
+
+## Melyik port mire való?
+
+| Port | Mire kell |
+| :--- | :--- |
+| 7070 | a kezelőoldal és a lejátszók |
+| 7443 | ugyanez titkosítva, ha bekapcsolod a [HTTPS-t](../https-vpn/) |
+| 6881 (TCP és UDP) | a többi letöltő itt ér el. Ha a routereden megnyitod, gyorsabb lehet és többet tudsz visszatölteni |
+
+:::danger[A 7070-es portot ne nyisd ki az internet felé]
+Otthoni hálózaton nincs vele teendőd. Bérelt szerveren (VPS) viszont a Docker által megnyitott port a tűzfal ellenére is elérhető kívülről. Ott írd át erre: `"127.0.0.1:7070:7070"`, és használd [VPN-en vagy fordított proxyn](../https-vpn/) keresztül.
+:::
+
+## Hova kerülnek a filmek?
+
+Alapból a Docker saját tárolójába. Ha külön lemezre szeretnéd, írd át a `compose.yaml` fájlban a `volumes` részt, és add oda a mappát a programnak:
+
+```yaml
+    volumes:
+      - /mnt/filmek/hunsource:/data
+```
+
+```sh
+sudo mkdir -p /mnt/filmek/hunsource
+sudo chown -R 1000:1000 /mnt/filmek/hunsource
+docker compose up -d
+```
+
+Ezt az első indítás előtt érdemes eldönteni, mert a meglévő adatok nem költöznek át maguktól.
+
+## Frissítés
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+A beállításaid megmaradnak. Ha egy új változat átalakítja az adatbázist, előtte magától ment.
+
+## Eltávolítás
+
+```sh
+docker compose down
+```
+
+Ez a programot törli, az adataidat nem. A `docker compose down --volumes` a letöltött filmeket és a beállításokat is **végleg** törli. Előtte nézd meg a **Torrentek** oldalon, mit kell még seedelned.

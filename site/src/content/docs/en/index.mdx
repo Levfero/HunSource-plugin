@@ -1,0 +1,60 @@
+---
+title: Guide
+description: Movies and series from your own tracker accounts in Nuvio and Stremio, played while they download.
+template: splash
+hero:
+  title: HunSource
+  tagline: Movies and series from your own tracker accounts, in Nuvio and Stremio. No need to wait for the download, they start in a few seconds.
+  image:
+    file: ../../../../../web/src/puli/welcome.webp
+    alt: The puli of HunSource
+  actions:
+    - text: Install
+      link: install/
+      icon: right-arrow
+    - text: Troubleshooting
+      link: troubleshooting/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## What can it do?
+
+<CardGrid>
+  <Card title="Plays while downloading" icon="rocket">
+    It always downloads first what you are watching right now. From a season pack, only the episode you have chosen.
+  </Card>
+  <Card title="Several trackers at once" icon="magnifier">
+    nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList, IPTorrents. The same torrent only appears once.
+  </Card>
+  <Card title="Takes care of your account" icon="approve-check">
+    What you have watched keeps seeding, and only what the tracker no longer requires is ever deleted on its own.
+  </Card>
+  <Card title="For the whole family" icon="star">
+    Everybody has an address, an order and a history of their own. Children can have an age limit.
+  </Card>
+</CardGrid>
+
+## How does it work?
+
+1. You install HunSource on a computer that is always on: this is the **server**.
+2. You add your tracker accounts.
+3. You add its address to your player, as an add-on.
+4. When you open a movie in the player, the server finds it on your trackers, downloads it, and sends it to the player at the same time.
+
+The server sends the original file and converts nothing. That is why a **Raspberry Pi or a NAS is more than enough**.
+
+## What do you need?
+
+- A computer with Docker. The best is a Linux machine that is always on: a small server, a Raspberry Pi or a NAS. [Windows works too](windows/).
+- A 64-bit processor (x86-64 or ARM64) and a few hundred MB of free memory.
+- Space for the movies. One is 2–25 GB, a large 4K one up to 80 GB.
+- Your own account on at least one supported tracker.
+- Nuvio or Stremio, and a [catalogue](catalogue/) next to it.
+
+The interface speaks English too: choose it at the bottom left, or on the login page.
+
+:::caution[Responsibility]
+HunSource downloads and shares with your accounts, in your name. Only watch what you have the right to, and follow the rules of your trackers. The program is not affiliated with Nuvio, Stremio or any of the trackers.
+:::

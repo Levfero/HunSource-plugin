@@ -1,0 +1,36 @@
+/* The colours of the program itself, see web/src/style.css. */
+:root {
+  --sl-color-accent-low: #14233f;
+  --sl-color-accent: #2563eb;
+  --sl-color-accent-high: #93c5fd;
+  --sl-color-bg: #09090b;
+  --sl-color-bg-nav: #0d0d11;
+  --sl-color-bg-sidebar: #0d0d11;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #2563eb;
+  --sl-color-accent-high: #1e3a8a;
+  --sl-color-bg: #ffffff;
+  --sl-color-bg-nav: #f4f4f5;
+  --sl-color-bg-sidebar: #f4f4f5;
+}
+
+/* The logo has white letters. */
+:root[data-theme="light"] .site-title img {
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: #0d0d11;
+}
+
+/* The fur of the puli is dark, so there is always some light behind it. */
+.hero img {
+  object-fit: contain;
+  background: radial-gradient(closest-side, rgb(37 99 235 / 45%), transparent);
+}
+
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+}

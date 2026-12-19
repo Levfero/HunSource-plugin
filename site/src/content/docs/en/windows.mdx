@@ -1,0 +1,54 @@
+---
+title: Windows
+description: HunSource with Docker Desktop, on Windows 10 and 11.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import compose from "../../../../compose.yaml?raw";
+
+It works on Windows too, and this is the easiest way to try it. For everyday use we recommend a [Linux machine](../install/) that is always on: HunSource can only be reached, and only seeds, while your computer is running.
+
+<Steps>
+
+1. **Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)** and start it. If it asks to install WSL, allow it.
+
+2. **Open a PowerShell window**, and make a folder:
+
+   ```powershell
+   mkdir hunsource
+   cd hunsource
+   notepad compose.yaml
+   ```
+
+3. **Paste this, and save it.** Change the time zone to your own.
+
+   <Code code={compose} lang="yaml" title="compose.yaml" />
+
+4. **Start it.**
+
+   ```powershell
+   docker compose up -d
+   ```
+
+5. **Open it**: on this computer it is `http://localhost:7070`.
+
+</Steps>
+
+## To reach it from the TV
+
+`localhost` only works on this computer. Other devices need the network address of your computer:
+
+```powershell
+ipconfig
+```
+
+Look for **IPv4 Address**, for example `192.168.1.23`. Open the web page at this address too (`http://192.168.1.23:7070`), and copy the address of the add-on from there.
+
+If it does not open on other devices, the firewall of Windows may be in the way: your network has to be a **Private network**, and Docker Desktop has to be allowed.
+
+## To keep it running
+
+- In the settings of Docker Desktop, make it start when you sign in.
+- In the power settings of Windows, turn off sleep.
+
+Updating is the same as on Linux: `docker compose pull`, then `docker compose up -d`.
