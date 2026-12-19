@@ -557,4 +557,6 @@ export const ENGLISH = {
     "If it misses one of the keys, you can get one for free with the Get Key link in the Integrations menu.",
   "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.":
     "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
+  "Útmutató és tippek": "Guide and tips",
+  "Tetszik? Dobj csillagot!": "Like it? Give it a star",
 };

@@ -1,0 +1,32 @@
+---
+// In place of Starlight's row of icons: at the top right, and in the menu of phones.
+import { Icon } from "@astrojs/starlight/components";
+
+const isEnglish = Astro.currentLocale === "en";
+---
+
+<a href="https://github.com/Levfero/HunSource-plugin" title="GitHub">
+  <Icon name="github" label="GitHub" />
+  <span>{isEnglish ? "Like it? Give it a star" : "Tetszik? Dobj egy csillagot!"}</span>
+  <Icon name="star" />
+</a>
+
+<style>
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a:hover {
+    color: var(--sl-color-white);
+  }
+
+  a :global(svg:last-child) {
+    color: #fbbf24;
+  }
+</style>

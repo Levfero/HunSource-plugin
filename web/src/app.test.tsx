@@ -831,3 +831,11 @@ test("the log can be searched, and tells the place of an unexpected error", asyn
   fireEvent.change(screen.getByLabelText("Keresés a naplóban"), { target: { value: "asgi " } });
   await waitFor(() => expect(screen.queryByText(/elindult/)).toBeNull());
 });
+
+test("the guide and the project can be opened from every page", async () => {
+  open("/");
+  const guide = await screen.findByRole("link", { name: "Útmutató és tippek" });
+  expect(guide.getAttribute("href")).toBe("https://levfero.github.io/HunSource-plugin/");
+  const project = screen.getByRole("link", { name: "Tetszik? Dobj csillagot!" });
+  expect(project.getAttribute("href")).toBe("https://github.com/Levfero/HunSource-plugin");
+});

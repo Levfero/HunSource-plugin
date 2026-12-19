@@ -19,6 +19,7 @@ export default defineConfig({
       title: "HunSource",
       logo: { src: "../web/public/logo.svg", alt: "HunSource", replacesTitle: true },
       favicon: "/icon.svg",
+      components: { SocialIcons: "./src/components/GitHub.astro" },
       customCss: ["./src/styles/theme.css"],
       locales: { root: { label: "Magyar", lang: "hu" }, en: { label: "English", lang: "en" } },
       sidebar: Object.entries(PAGES).map(([names, items]) => {
