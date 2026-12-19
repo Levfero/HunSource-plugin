@@ -1,5 +1,7 @@
 """HunTorrent. Knowledge of the site comes from StremHU Source (author: ntamas94, GPL-3.0)."""
 
+from typing import Any
+
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
@@ -30,10 +32,12 @@ class HunTorrent(Tracker):
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         form = LexborHTMLParser((await http.get(self.login_page)).text)
+        # Without the token it would certainly be refused, and that alone is enough to bring on the captcha.
+        token = attribute(form, 'input[name="csrf_token"]', "value")
         data = {
             "action": "login",
             "return_url": "/index.php",
-            "csrf_token": find_attribute(form, 'input[name="csrf_token"]', "value") or "",
+            "csrf_token": token,
             "username": credentials.username,
             "password": credentials.password,
         }
@@ -41,15 +45,23 @@ class HunTorrent(Tracker):
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
         if response.url.path == _LOGIN_API:
-            try:  # the login answers with JSON
-                return response.json().get("wrong") is True
-            except ValueError:
-                return True
+            answer = _login_answer(response)
+            return answer is None or answer.get("wrong") is True or not response.is_success
         if response.url.path.startswith("/login"):
             return True
         # The site may also show the login form on the requested address, without a redirect.
         is_page = response.headers.get("content-type", "").startswith("text/html")
         return is_page and "loginForm" in response.text
+
+    def _read_refusal(self, response: httpx.Response) -> str:
+        answer = _login_answer(response)
+        if answer is None:  # a page instead of JSON, e.g. from a protection in front of the site
+            title = LexborHTMLParser(response.text).css_first("title")
+            return title.text() if title else ""
+        # It is not known which field has the explanation, so all the texts are shown, without their HTML.
+        texts = " ".join(value for value in answer.values() if isinstance(value, str))
+        body = LexborHTMLParser(texts).body
+        return body.text(separator=" ") if body else ""
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
@@ -121,3 +133,12 @@ class HunTorrent(Tracker):
             address = httpx.URL(link.attributes.get("href") or "")
             ids.add(address.params.get("id") or path_part(address.path, "/torrent/huntorrent/"))
         return dict.fromkeys(ids)
+
+
+def _login_answer(response: httpx.Response) -> dict[str, Any] | None:
+    """The login answers with JSON. `None`: it is something else."""
+    try:
+        answer = response.json()
+    except ValueError:
+        return None
+    return answer if isinstance(answer, dict) else None

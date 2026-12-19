@@ -36,6 +36,7 @@ ENGLISH: dict[str, str] = {
     "A(z) {tracker} nem adta oda a .torrent fájlt.": "{tracker} did not give the .torrent file.",
     "A(z) {tracker} most nem tud beléptetni.": "Logging in to {tracker} does not work right now.",
     "A(z) {tracker} nem fogadta el a bejelentkezési adatokat.": "{tracker} did not accept the login.",
+    "Az oldal válasza: „{refusal}”.": "The site said: “{refusal}”.",
     "{message} 10 percig nem próbálom újra.": "{message} It will not be tried again for 10 minutes.",
     "Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet.": (
         "If it is correct, log in once from a browser: the site may be asking for a captcha."
