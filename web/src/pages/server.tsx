@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
-import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+import { Badge, Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
 import { HttpsCard } from "./https";
 
 type Policy = Schemas["Policy"];
@@ -93,7 +93,7 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
           Itt kérhetsz egyet.
         </a>
       </p>
-      <p className="hint">{isOn ? "Be van kapcsolva." : "Nincs bekapcsolva."}</p>
+      {isOn ? <Badge>Aktív</Badge> : <p className="hint">Nincs bekapcsolva.</p>}
       <form onSubmit={submit}>
         <Field label={isOn ? "Másik kulcs" : "API-kulcs"}>
           {(field) => (

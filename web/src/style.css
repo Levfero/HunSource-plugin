@@ -1,19 +1,38 @@
 :root {
-  color-scheme: light dark;
-  /* The colours of the logo. */
-  --page: light-dark(#f5f7fb, #0f172a);
-  --card: light-dark(#ffffff, #182338);
-  --line: light-dark(#dae1ec, #2c3a52);
-  --text: light-dark(#0f172a, #e6ecf5);
-  --quiet: light-dark(#54627a, #97a6bd);
-  --accent: light-dark(#2563eb, #60a5fa);
-  --on-accent: light-dark(#ffffff, #0b1324);
-  --danger: light-dark(#b42332, #fda4af);
+  color-scheme: dark;
+
+  /* surfaces, from the back to the front; what can be typed into is sunken */
+  --canvas: #09090b;
+  --sidebar: #0d0d11;
+  --card: #121215;
+  --sunken: #050507;
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 10%);
+  --highlight: rgb(255 255 255 / 5%);
+
+  --text: #f4f4f5;
+  --quiet: #a1a1aa;
+
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --link: #60a5fa;
+  --ring: rgb(37 99 235 / 40%);
+
+  --danger: #f87171;
+  --danger-line: rgb(239 68 68 / 40%);
+  --danger-highlight: rgb(239 68 68 / 10%);
+  --good: #34d399;
+  --good-highlight: rgb(16 185 129 / 12%);
+  --warning: #fbbf24;
+
+  --radius: 8px;
+  --radius-card: 12px;
+
   font:
-    16px / 1.5 system-ui,
+    15px / 1.55 system-ui,
     sans-serif;
   color: var(--text);
-  background: var(--page);
+  background: var(--canvas);
 }
 
 * {
@@ -34,28 +53,37 @@ ul {
 
 h1 {
   font-size: 1.6rem;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 h2 {
   font-size: 1.05rem;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
+  text-underline-offset: 0.2em;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 /* --- layout --- */
 
 .layout {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  background: radial-gradient(34rem 16rem at 13.5rem 0, rgb(37 99 235 / 12%), transparent) no-repeat;
 }
 
 header {
@@ -65,18 +93,16 @@ header {
   flex-direction: column;
   gap: 1.25rem;
   height: 100vh;
-  padding: 1.25rem 0.75rem;
+  padding-top: 1.1rem;
   border-right: 1px solid var(--line);
+  background: var(--sidebar);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0 0.5rem;
-  color: inherit;
-  font-weight: 650;
-  text-decoration: none;
+  padding: 0 1rem;
 }
 
 nav {
@@ -84,13 +110,20 @@ nav {
   flex: 1;
   flex-direction: column;
   gap: 0.15rem;
+  overflow-y: auto;
+  padding-right: 0.75rem;
 }
 
+/* The stripe of the current page stands at the edge of the window. */
 nav a {
-  padding: 0.45rem 0.65rem;
-  border-radius: 8px;
+  padding: 0.45rem 1rem;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
   color: var(--quiet);
   text-decoration: none;
+  transition:
+    color 0.12s,
+    background-color 0.12s;
   white-space: nowrap;
 }
 
@@ -99,8 +132,8 @@ nav a:hover {
 }
 
 nav a[aria-current] {
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-left-color: var(--accent);
+  background: var(--highlight);
   color: var(--text);
   font-weight: 600;
 }
@@ -109,9 +142,9 @@ nav a[aria-current] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
 }
 
 main {
@@ -120,7 +153,7 @@ main {
   gap: 1rem;
   width: 100%;
   max-width: 46rem;
-  padding: 1.75rem 1.5rem 4rem;
+  padding: 1.5rem 1.5rem 4rem;
 }
 
 main.login {
@@ -150,16 +183,25 @@ main.login > img {
     justify-content: space-between;
     gap: 0.5rem;
     height: auto;
-    padding: 0.6rem 0.75rem;
+    padding: 0.6rem 0 0.6rem;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    background: var(--page);
   }
 
   nav {
     flex: 1 0 100%;
     flex-flow: row wrap;
     order: 1;
+    padding: 0 0.5rem;
+  }
+
+  nav a {
+    padding: 0.4rem 0.7rem;
+  }
+
+  .who {
+    padding: 0 1rem;
+    border-top: 0;
   }
 
   .who small {
@@ -181,8 +223,12 @@ main.login > img {
   width: 100%;
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--card);
+}
+
+.card > p {
+  color: var(--quiet);
 }
 
 form {
@@ -197,6 +243,17 @@ details {
   width: 100%;
 }
 
+summary {
+  width: fit-content;
+  border-radius: var(--radius);
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+summary:hover {
+  color: var(--text);
+}
+
 details[open] > summary {
   margin-bottom: 1rem;
 }
@@ -204,7 +261,7 @@ details[open] > summary {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
   width: 100%;
   max-width: 28rem;
 }
@@ -221,7 +278,7 @@ legend {
 
 .hint {
   color: var(--quiet);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
 }
 
 .check {
@@ -267,7 +324,7 @@ legend {
   gap: 1rem;
   width: 100%;
   padding: 0.75rem 0;
-  background: var(--page);
+  background: var(--canvas);
 }
 
 details .actions {
@@ -285,11 +342,12 @@ textarea,
 input:not([type="checkbox"]) {
   width: 100%;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
   color: inherit;
   font: inherit;
+  transition: box-shadow 0.12s;
 }
 
 textarea {
@@ -298,63 +356,112 @@ textarea {
   resize: vertical;
 }
 
+textarea:focus,
+input:not([type="checkbox"]):focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 input[type="checkbox"] {
   accent-color: var(--accent);
+}
+
+input::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--highlight);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
 }
 
 button,
 .button {
   padding: 0.5rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
   color: inherit;
   cursor: pointer;
   font: inherit;
   font-weight: 550;
   text-decoration: none;
+  transition: background-color 0.12s;
   white-space: nowrap;
 }
 
 button:disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 button:hover:not(:disabled),
 .button:hover {
-  border-color: var(--quiet);
+  background: var(--highlight);
 }
 
 button.primary {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent);
-  color: var(--on-accent);
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 button.danger {
+  border-color: var(--danger-line);
   color: var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--danger-highlight);
 }
 
 button.small {
   min-width: 2rem;
   padding: 0.2rem 0.55rem;
-  font-size: 0.9rem;
+  font-size: 0.87rem;
 }
 
-.error {
+.error,
+.card > .error {
   color: var(--danger);
 }
 
 .done {
-  color: var(--accent);
+  color: var(--good);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--good-highlight);
+  color: var(--good);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.badge::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
 }
 
 dialog {
   max-width: min(28rem, calc(100vw - 2rem));
   padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   background: var(--card);
   color: inherit;
 }
@@ -366,7 +473,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: rgb(0 0 0 / 65%);
 }
 
 .ordered {
@@ -426,14 +533,14 @@ dialog::backdrop {
 
 .dot {
   display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 0.55rem;
+  height: 0.55rem;
   margin-right: 0.55rem;
   border-radius: 50%;
 }
 
 .dot.works {
-  background: light-dark(#16a34a, #4ade80);
+  background: var(--good);
 }
 
 .dot.problem {
@@ -452,7 +559,7 @@ dialog::backdrop {
 
 .numbers dt {
   color: var(--quiet);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
 }
 
 .numbers dd {
@@ -465,7 +572,6 @@ dialog::backdrop {
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem 1.1rem;
-  color: var(--quiet);
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
 }
@@ -489,7 +595,7 @@ dialog::backdrop {
 }
 
 .log .warning {
-  color: light-dark(#93610a, #fcd34d);
+  color: var(--warning);
 }
 
 .log .error,
