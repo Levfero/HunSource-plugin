@@ -940,6 +940,7 @@ progress::-moz-progress-bar {
 
 .numbers {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 1rem;
 }
