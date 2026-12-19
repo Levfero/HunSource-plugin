@@ -8,6 +8,7 @@ from datetime import timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from hunsource.areas.accounts._pairing import Pairings
 from hunsource.areas.accounts._passwords import Guesses, hash_password, matches
 from hunsource.areas.accounts._store import SessionRow, UserRow
 from hunsource.core.clock import utc_now
@@ -34,6 +35,7 @@ class Accounts:
     def __init__(self, db: Database) -> None:
         self._db = db
         self._guesses = Guesses()
+        self.pairings = Pairings()
 
     async def all(self) -> list[User]:
         def work(session: Session) -> list[User]:

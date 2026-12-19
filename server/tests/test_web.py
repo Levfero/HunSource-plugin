@@ -180,10 +180,14 @@ EVERYBODY = [
 ]
 
 
+LOGGED_IN = [("POST", "/pairing")]
+
+
 def test_every_address_is_listed_here(server):
     """A new address has to be added to one of the lists, so nobody forgets to protect it."""
     described = server.client.app.openapi()["paths"]
-    known = {(method, path.replace("{admin}", "{self}")) for method, path in ADMIN_ONLY + EVERYBODY}
+    listed = ADMIN_ONLY + EVERYBODY + LOGGED_IN
+    known = {(method, path.replace("{admin}", "{self}")) for method, path in listed}
     for path, methods in described.items():
         for method in methods:
             generic = path.removeprefix("/web").replace("{user_id}", "{self}")
@@ -359,7 +363,7 @@ def test_pages_are_served_next_to_the_api(run_server, tmp_path):
         assert page.headers["cache-control"] == "no-cache"
         assert "immutable" in server.client.get("/assets/a-123.js").headers["cache-control"]
         assert server.client.get("/web/nincs").status_code == 404
-        assert server.client.get("/api/health").json() == {"ok": True}
+        assert server.client.get("/api/health").json() == {"success": True}
         assert server.client.get("/..%2f..%2fdata/signing.key").status_code == 404
     with run_server(web_dir=tmp_path / "nincs") as server:
         assert "nincs lefordítva" in server.client.get("/").text

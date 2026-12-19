@@ -247,6 +247,19 @@
         "title": "OwnCertificate",
         "type": "object"
       },
+      "PairingCode": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "PairingCode",
+        "type": "object"
+      },
       "PasswordChange": {
         "properties": {
           "current": {
@@ -1078,6 +1091,38 @@
           }
         },
         "summary": "Read Log"
+      }
+    },
+    "/web/pairing": {
+      "post": {
+        "description": "Lets the device with this code act for the user.",
+        "operationId": "approve_device_web_pairing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Device"
       }
     },
     "/web/playbacks": {
