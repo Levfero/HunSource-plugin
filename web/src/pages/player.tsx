@@ -1,8 +1,10 @@
 import { api } from "../api";
 import type { PageProps } from "../app";
-import { t } from "../language";
+import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Card, ConfirmButton, CopyField, Page, Result } from "../ui";
+import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
+
+const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
 
 export function PlayerPage({ user }: PageProps) {
   const renew = api.useMutation("post", "/web/users/{user_id}/key");
@@ -44,6 +46,7 @@ export function PlayerPage({ user }: PageProps) {
           {t("Megnyitás Stremióban")}
         </a>
       </Card>
+      <Catalogues />
       <Card title="Prowlarr, Sonarr, Radarr">
         <p>
           {t(
@@ -69,5 +72,53 @@ export function PlayerPage({ user }: PageProps) {
         <Result error={renew.error} done={renew.isSuccess && t("Kész, fent már az új cím látszik.")} />
       </Card>
     </Page>
+  );
+}
+
+/** We only find what can be played; what there is to watch comes from another add-on. */
+function Catalogues() {
+  return (
+    <Card
+      title={t("Tipp: katalógus a HunSource mellé")}
+      aside={
+        <Help about={t("Miért kell katalógus?")}>
+          <p>
+            {t(
+              "A HunSource csak azt mondja meg, honnan játszható le egy film. A kezdőképernyő sávjait, a Felfedezés kategóriáit, a borítókat és a leírásokat egy másik kiegészítő adja.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Az AIOMetadata nem a miénk: egy önkéntes ingyenes szolgáltatása. A trackereidhez és a HunSource-hoz nem fér hozzá.",
+            )}
+          </p>
+        </Help>
+      }
+    >
+      <p>
+        {t(
+          "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel.",
+        )}
+      </p>
+      <a className="button" href="/aiometadata-config-levfero.json" download>
+        {t("Kész beállítás letöltése")}
+      </a>
+      <ol className="steps">
+        <li>
+          {rich("Nyisd meg ezt az oldalt: {link}", {
+            link: <Elsewhere href={AIOMETADATA}>AIOMetadata</Elsewhere>,
+          })}
+        </li>
+        <li>{t("Az Import Configuration gombbal töltsd be a letöltött fájlt.")}</li>
+        <li>
+          {t("Ha valamelyik kulcsot hiányolja, az Integrations menüben a Get Key linkkel ingyen kérhetsz.")}
+        </li>
+        <li>
+          {t(
+            "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.",
+          )}
+        </li>
+      </ol>
+    </Card>
   );
 }
