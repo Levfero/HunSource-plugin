@@ -53,6 +53,9 @@ into this project. This is the single list of what is done, and what is left beh
 - who watches what, a limit on parallel streams for each user, limits for the torrent traffic, the codec and the sound in the
   stream list, and showing only the best few results of each resolution
 - Torznab, so that Prowlarr, Sonarr and Radarr can search the trackers and get the `.torrent` files
+- what the old server could order by and hide: source, HDR, sound, tracker and 3D; its settings of the torrent connections;
+  whole torrents one by one; ignoring the hit and run list of a tracker; a test for the VPN and a restart from the page
+- a backup every day and before updates, which can be downloaded and put back
 - the Kodi add-on of StremHU (`plugin.video.stremhu`), with pairing by a short code
 - a free name from DuckDNS or myaddr that follows the address of the server, with a certificate that renews itself
 
@@ -65,11 +68,16 @@ All milestones are finished.
 | Switches for earlier behaviour (`*_POLICY=legacy` and similar) | only the best measured variant moves |
 | Redis cache for subtitles | one process with a size-limited memory cache is enough |
 | Roles and freely definable attribute tables | an administrator flag and a fixed list of qualities do the same |
-| Storing tracker cookies | one login per start is cheap, and nothing sensitive has to be kept |
+| Storing the cookies of every tracker | one login per start is cheap; only HunTorrent needs it, where a program cannot log in |
 | Reading TMDb's web page in disguise | it is protected against programs; a free API key gives the same answer |
 | "The Final Season is always season 4" | only true for one series; the catalogue tells the number of seasons |
 | Looking for a series' second IMDb entry by its title | the search by name finds the same torrents |
-| VPN speed test, event loop monitor | tools for development, not for everyday use |
+| VPN speed test, event loop monitor, metrics, verbose log | tools for development, not for everyday use |
+| Ordering by codec, sound channels and special editions | the codec can be hidden, the rest hardly ever decides |
+| Switches for merging the same torrent and for marking what is downloaded | no reason to turn them off; a template can leave the mark out |
+| A shortest seeding time for each tracker | the trackers' own lists decide; a torrent can be kept by hand |
+| Cleaning up at once, with a button | it runs every day; single torrents can be deleted by hand |
+| Changing the torrent settings with an add-on key | only administrators may change them |
 
 ## Tried for real
 
