@@ -15,7 +15,8 @@ flowchart TD
     adapters --> areas
     subgraph areas["areas"]
         subtitles["subtitles"] --> playback["playback"]
-        preferences["preferences"] --> discovery
+        preferences["preferences"] --> cards["cards"]
+        cards --> playback
         playback --> retention["retention"]
         retention --> discovery["discovery"]
         discovery --> engine["engine"]
@@ -33,6 +34,7 @@ are at the end of `server/pyproject.toml`.
 | :--- | :--- | :--- |
 | `adapters` | HTTP, the formats of the players, the API of the web interface | how to search or download |
 | `areas/subtitles` | which subtitles to offer, and their text in a form players can show | how a file is downloaded |
+| `areas/cards` | what a result looks like in the player, from the user's template | who wants it and where it is shown |
 | `areas/playback` | signed links, requested ranges, what each user watched, loading in advance | HTTP, libtorrent |
 | `areas/preferences` | what each user wants to see in the stream list, and in which order | where the results come from |
 | `areas/discovery` | trackers, reading names, ranking, the subtitle files of a video, downloaded `.torrent` files | how a result reaches the player |

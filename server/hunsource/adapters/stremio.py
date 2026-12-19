@@ -12,6 +12,7 @@ from fastapi.responses import RedirectResponse
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.catalog import CATALOGS, TORRENT_PREFIXES, parse_torrent_id
 from hunsource.areas.accounts import Accounts, User
+from hunsource.areas.cards import draw
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Choice, Playback
@@ -19,20 +20,10 @@ from hunsource.areas.preferences import Preferences, PreferenceStore, arrange
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
-from hunsource.core.texts import Language, Text
+from hunsource.core.texts import Text
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
-_LANGUAGES = {
-    "hun": Text("🇭🇺 Magyar"),
-    "eng": Text("🇬🇧 Angol"),
-    "jpn": Text("🇯🇵 Japán"),
-    "kor": Text("🇰🇷 Koreai"),
-    "ger": Text("🇩🇪 Német"),
-    "fre": Text("🇫🇷 Francia"),
-    "spa": Text("🇪🇸 Spanyol"),
-    "ita": Text("🇮🇹 Olasz"),
-}
 type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]
 _ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:", *TORRENT_PREFIXES]
@@ -131,7 +122,7 @@ def stremio_router(
                 _stream(
                     choice,
                     f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}",
-                    wanted.text_language,
+                    wanted,
                 )
                 | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
                 for choice in await playback.choices(user.id, findings.sources)
@@ -211,28 +202,12 @@ def _token(playback: Playback, source: Source) -> str:
     return playback.token(source, source.file)
 
 
-def _stream(choice: Choice, url: str, language: Language) -> dict[str, Any]:
+def _stream(choice: Choice, url: str, wanted: Preferences) -> dict[str, Any]:
     source = choice.source
-    quality = source.quality
-    state = (
-        Text("⚡ Letöltve")
-        if choice.downloaded
-        else Text("🕒 Legutóbb használt")
-        if choice.last_used
-        else None
-    )
-    picture = "DV" if quality.dolby_vision else "HDR" if quality.hdr else None
-    title = [f"{quality.resolution}p" if quality.resolution else "?", picture, state and state.to(language)]
-    origin = [f"🧲 {', '.join(source.trackers)}", f"👥 {source.seeders}", f"💾 {_size(source.file.size)}"]
-    has_subtitle = source.subtitles or "hun" in source.embedded_subtitles
-    languages = ", ".join(_LANGUAGES.get(code, Text(code)).to(language) for code in quality.audio)
-    sound = " ".join(part for part in (quality.sound, quality.channels) if part)
-    details = [languages or None, Text("💬 Magyar felirat").to(language) if has_subtitle else None]
-    details += [quality.source, quality.codec, sound or None]
-    lines = [_joined(origin), _joined(details), f"📁 {source.file.name}"]
+    card = draw(wanted.card, choice, language=wanted.text_language, favourites=wanted.languages)
     return {
-        "name": _joined(title),
-        "description": "\n".join(line for line in lines if line),
+        "name": card.name,
+        "description": card.description,
         "url": url,
         "behaviorHints": {
             # For the next episode the player continues with this same torrent.
@@ -241,12 +216,3 @@ def _stream(choice: Choice, url: str, language: Language) -> dict[str, Any]:
             "videoSize": source.file.size,
         },
     }
-
-
-def _joined(parts: Sequence[str | None]) -> str:
-    return " | ".join(part for part in parts if part)
-
-
-def _size(size: int) -> str:
-    gib = size / 1024**3
-    return f"{gib:.2f} GiB" if gib >= 1 else f"{size / 1024**2:.0f} MiB"

@@ -266,7 +266,8 @@ details[open] > summary {
   max-width: 28rem;
 }
 
-.card > .field {
+.card > .field,
+.template > .field {
   max-width: none;
 }
 
@@ -646,4 +647,49 @@ progress::-moz-progress-bar {
 .log .error,
 .log .critical {
   color: var(--danger);
+}
+
+/* Imitates the stream list of the players: the name on the left, the description next to it. */
+.stream-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  list-style: none;
+}
+
+.stream-cards li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--sunken);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.stream-cards .description {
+  color: var(--quiet);
+}
+
+.template {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/* The label around it is the button, and it can still be reached with the keyboard. */
+.button > input.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+.button:has(:focus-visible) {
+  box-shadow: 0 0 0 2px var(--ring);
 }

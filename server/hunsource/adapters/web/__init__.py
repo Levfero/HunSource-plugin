@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.https import HttpsServer
 from hunsource.adapters.web.access import Access, never_store, refuse_other_sites
+from hunsource.adapters.web.cards import cards_router
 from hunsource.adapters.web.network import network_router
 from hunsource.adapters.web.playbacks import playbacks_router
 from hunsource.adapters.web.server import server_router
@@ -44,6 +45,7 @@ def web_router(
     router.include_router(session_router(accounts, addresses, version))
     router.include_router(pairing_router(accounts, access))
     router.include_router(users_router(accounts, preferences, access, addresses))
+    router.include_router(cards_router(access))
     router.include_router(trackers_router(discovery, access))
     router.include_router(torrents_router(retention, engine, access))
     router.include_router(playbacks_router(playback, accounts, access))

@@ -21,6 +21,9 @@ def describe(
         seeders=hit.seeders,
         quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian, resolution=hit.resolution),
         subtitles=subtitles,
+        torrent_name=torrent.name,
+        torrent_size=sum(file.size for file in torrent.files),
+        created_at=torrent.created_at,
     )
 
 

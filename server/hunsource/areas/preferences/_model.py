@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from hunsource.areas.cards import Card
 from hunsource.core.texts import Language
 
 type Criterion = Literal["language", "resolution", "seeders"]
@@ -32,6 +33,7 @@ class Preferences(BaseModel):
     borrow_subtitles: bool = False
     player_search: bool = True  # typing a title in the player also searches the trackers
     text_language: Language = "hu"  # of what we write in the player; `languages` is about the sound
+    card: Card | None = None  # what a result looks like; none: the way we make it
 
     @field_validator("languages", "resolutions", "order", "hidden_sources", "hidden_codecs")
     @classmethod

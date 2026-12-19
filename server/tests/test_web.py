@@ -196,7 +196,7 @@ EVERYBODY = [
 ]
 
 
-LOGGED_IN = [("POST", "/pairing")]
+LOGGED_IN = [("POST", "/pairing"), ("GET", "/cards"), ("POST", "/cards/preview")]
 
 
 def test_every_address_is_listed_here(server):
@@ -260,6 +260,31 @@ def test_managing_users(server, admin):
     assert [user["name"] for user in browser("GET", "/users")] == ["Cili"]
     assert server.client.get(f"/api/{server.api_key}/stremio/manifest.json").status_code == 401
     browser("GET", f"/users/{anna}/preferences", 404)
+
+
+def test_anybody_can_design_their_own_cards(server, admin):
+    admin("POST", "/users", 201, {"name": "bela", "password": PASSWORD})
+    bela = Browser(server)
+    bela.log_in("bela")
+    choices = bela("GET", "/cards")
+    assert choices["presets"][0]["id"] == "default"
+    assert {"name": "stream.resolution", "meaning": "Felbontás", "example": "2160p"} in choices["fields"]
+
+    card = {"name": "{stream.resolution}", "description": "{stream.nincs}{stream.uLanguages}"}
+    draft = {"card": card, "text_language": "en", "languages": ["eng"]}
+    shown = bela("POST", "/cards/preview", 200, draft)
+    assert shown["examples"][0] == {"name": "2160p", "description": "English"}
+    assert shown["unknown"] == ["stream.nincs"]
+
+    card["name"] = "{stream.resolution"
+    assert bela("POST", "/cards/preview", 400, draft)["detail"].startswith("Hiba a sablonban")
+    assert bela.user
+    own = f"/users/{bela.user['id']}/preferences"
+    bela("PUT", own, 400, {"card": card})
+    assert bela("GET", own)["card"] is None
+    good = {"name": "{stream.resolution}", "description": ""}
+    bela("PUT", own, 200, {"card": good})
+    assert bela("GET", own)["card"] == good
 
 
 def test_tracker_accounts_change_while_the_server_is_running(server, admin, ncore):

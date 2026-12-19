@@ -43,6 +43,7 @@ A change is done when `python scripts/check.py` passes.
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | What the page of the torrents shows | `Engine.details`, `Retention.torrents`, `web/src/pages/torrents.tsx` |
 | Search by name from the player | `adapters/catalog.py`, `Discovery.search`, `list_episodes` in `discovery/_picking.py` |
+| What a result looks like in the player | `areas/cards`: data in `_fields.py`, our own cards in `_presets.py`, and `web/src/pages/cards.tsx` |
 | Kodi | `adapters/kodi.py`, `accounts/_pairing.py` |
 | Prowlarr, Sonarr, Radarr | `adapters/torznab.py`, `Discovery.releases` |
 | Who is watching what | `playback/_history.py` |
