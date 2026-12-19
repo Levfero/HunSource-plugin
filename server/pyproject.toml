@@ -1,5 +1,5 @@
 [project]
-name = "hunsource"
+name = "hunsource-plugin"
 version = "0.1.0"
 description = "Self-hosted torrent streamer, as a Stremio and Nuvio add-on"
 requires-python = ">=3.13,<3.14"  # libtorrent has prebuilt wheels up to 3.13

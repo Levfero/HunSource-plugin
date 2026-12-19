@@ -234,7 +234,7 @@ wheels = [
 ]
 
 [[package]]
-name = "hunsource"
+name = "hunsource-plugin"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
