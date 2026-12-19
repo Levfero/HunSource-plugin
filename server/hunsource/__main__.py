@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import getpass
+import logging
 import os
 import sys
 from pathlib import Path
@@ -16,8 +17,10 @@ from hunsource.core.backup import restore
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.errors import AppError, InvalidRequest
-from hunsource.core.log import configure_logging
+from hunsource.core.log import RecentLog, configure_logging
 from hunsource.startup import Services, create_app
+
+logger = logging.getLogger("hunsource")
 
 _USER_ID = 1000  # the user of the container, see the Dockerfile
 
@@ -59,27 +62,39 @@ def main() -> int:
 
 
 def _serve(config: Config) -> int:
+    with RecentLog(config.log_dir) as log:
+        try:
+            code, starts_again = _run_server(config, log)
+        except Exception:
+            logger.exception("A szerver váratlan hiba miatt leállt.")
+            return 1
+    if starts_again:
+        # The same process goes on as a new program, so a container does not even notice it.
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])  # noqa: S606
+    return code
+
+
+def _run_server(config: Config, log: RecentLog) -> tuple[int, bool]:
+    """The exit code, and whether the server should start again."""
     starts_again = False
 
     def restart() -> None:
         nonlocal starts_again
         starts_again = server.should_exit = True
 
-    app = create_app(config, Services(config), restart)
+    app = create_app(config, Services(config, log=log), restart)
     # A player keeps its connection open for hours; without a limit the server would wait for it to leave.
     options = uvicorn.Config(
         app,
         host="0.0.0.0",  # noqa: S104 - the players are on other devices
         port=config.port,
+        log_config=None,  # its lines go where ours do
         access_log=False,
         timeout_graceful_shutdown=GOODBYE_SECONDS,
     )
     server = uvicorn.Server(options)
     server.run()
-    if starts_again:
-        # The same process goes on as a new program, so a container does not even notice it.
-        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])  # noqa: S606
-    return 0 if server.started else 1
+    return 0 if server.started else 1, starts_again
 
 
 async def _reset_password(config: Config, name: str) -> None:

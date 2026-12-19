@@ -356,8 +356,6 @@ export const ENGLISH = {
   "Mentés és bekapcsolás": "Save and turn on",
 
   // Log
-  "Az indítás óta történtek, a legfrissebb elöl. Jelszó és kulcs nem kerül bele.":
-    "What has happened since the start, the latest first, in Hungarian. It contains no passwords or keys.",
   "Csak a hibák és figyelmeztetések": "Only errors and warnings",
   "Nincs ilyen bejegyzés.": "There are no such entries.",
   Alap: "Basics",
@@ -536,4 +534,11 @@ export const ENGLISH = {
   "Továbbiak ({count})": "More ({count})",
   Kapcsolatok: "Connections",
   "Megnyitás a trackeren": "Open on the tracker",
+  "Minden, amit a szerver a konténer naplójába ír, a legfrissebb elöl. Az újraindítás előtti sorok is megmaradnak.":
+    "Everything that the server writes to the log of the container, the newest first. The lines from before a restart are kept too.",
+  "Keresés a naplóban": "Search in the log",
+  "Teljes napló letöltése": "Download the whole log",
+  Régebbiek: "Older ones",
+  "Jelszó, süti, kulcs és teljes webcím nem kerül bele. Filmek és sorozatok címe viszont igen: nézd át, mielőtt megosztod.":
+    "Passwords, cookies, keys and full web addresses are not in it. Titles of movies and series are: look through it before sharing it.",
 };

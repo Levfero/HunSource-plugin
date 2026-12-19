@@ -796,11 +796,38 @@ test("hundreds of torrents can be looked through", async () => {
   choose("Sorrend", "size");
   expect(names()[0]).toBe("Film.119.1080p");
   choose("Keresés", "film 11 ncore");
-  expect(names()).toEqual(["Film.119.1080p", "Film.117.1080p", "Film.115.1080p", "Film.113.1080p", "Film.111.1080p", "Film.011.1080p"]);
+  expect(names()).toEqual([
+    "Film.119.1080p",
+    "Film.117.1080p",
+    "Film.115.1080p",
+    "Film.113.1080p",
+    "Film.111.1080p",
+    "Film.011.1080p",
+  ]);
   expect(screen.getByText("6 találat")).toBeTruthy();
   choose("Keresés", "");
   choose("Melyek látszanak", "active");
   expect(names()).toEqual(["Film.005.1080p"]);
   choose("Melyek látszanak", "kept");
   expect(names()).toEqual(["Film.007.1080p"]);
+});
+
+test("the log can be searched, and tells the place of an unexpected error", async () => {
+  const at = "2026-01-01T10:00:00Z";
+  const old = { at, level: "INFO", origin: "hunsource", text: "A HunSource elindult." };
+  const crash = {
+    at,
+    level: "ERROR",
+    origin: "uvicorn.error",
+    text: "Exception in ASGI application\na.py:5",
+  };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/log?only_problems=false&search=&limit=200"] = () => ({ body: [old, crash] });
+  answers["GET /web/log?only_problems=false&search=asgi&limit=200"] = () => ({ body: [crash] });
+  open("/naplo");
+  const [first] = within(await screen.findByRole("list", { name: "Napló" })).getAllByRole("listitem");
+  expect(first?.textContent).toContain("Exception in ASGI application");
+  expect(screen.getByText("a.py:5").tagName).toBe("PRE");
+  fireEvent.change(screen.getByLabelText("Keresés a naplóban"), { target: { value: "asgi " } });
+  await waitFor(() => expect(screen.queryByText(/elindult/)).toBeNull());
 });

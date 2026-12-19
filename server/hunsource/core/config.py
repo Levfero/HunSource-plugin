@@ -31,6 +31,10 @@ class Config(BaseSettings):
         return self.data_dir / "hunsource.db"
 
     @property
+    def log_dir(self) -> Path:
+        return self.data_dir / "logs"
+
+    @property
     def signing_key_file(self) -> Path:
         return self.data_dir / "signing.key"
 

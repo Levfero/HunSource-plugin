@@ -1,5 +1,6 @@
 """Puts the program together: every object is created here and passed to its users as a parameter."""
 
+import logging
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 
@@ -32,12 +33,14 @@ from hunsource.core.db import Database
 from hunsource.core.log import RecentLog
 from hunsource.core.settings import SettingsStore
 
+logger = logging.getLogger(__name__)
+
 VERSION = "0.1.0"
 
 
 class Services:
     """The areas. `transport` is the connection to the internet, and `wireproxy` is how to start the program
-    of the VPN; tests can replace them.
+    of the VPN; tests can replace them. `log` is the one that is already listening.
     """
 
     def __init__(
@@ -45,14 +48,15 @@ class Services:
         config: Config,
         transport: httpx.AsyncBaseTransport | None = None,
         wireproxy: Sequence[str] = ("wireproxy",),
+        log: RecentLog | None = None,
     ) -> None:
         self.transport = transport
+        self.log = log or RecentLog(config.log_dir)
         self.db = Database(config.database_path)
         self.backups = Backups(self.db, config.data_dir)
         if self.db.is_outdated():
             self.backups.make_now()  # the earlier version could not read it any more
         self.db.prepare()
-        self.log = RecentLog()
         self.settings = SettingsStore(self.db)
         self.accounts = Accounts(self.db)
         self.preferences = PreferenceStore(self.db)
@@ -66,7 +70,7 @@ class Services:
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
-        self.log.start()
+        logger.info("A HunSource %s elindult.", VERSION)
         await self.engine.start(await self.vpn.network(), await self.settings.load(Connection))
         self.engine.use_limits(await self.settings.load(Limits))
         try:
@@ -87,7 +91,7 @@ class Services:
             await self.discovery.close()
             await self.metadata.close()
             self.db.close()
-            self.log.stop()
+            logger.info("A HunSource leállt.")
 
 
 def create_app(config: Config, services: Services, restart: Callable[[], None] = lambda: None) -> FastAPI:

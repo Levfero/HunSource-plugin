@@ -2,43 +2,102 @@ import { useState } from "react";
 import { api, type Schemas } from "../api";
 import { clock } from "../format";
 import { t } from "../language";
-import { Check, Loaded, Page } from "../ui";
+import { Card, Check, Field, Loaded, Page, Result } from "../ui";
+
+const FIRST = 200;
+const ALL = 5000; // as many as the server keeps
 
 export function LogPage() {
-  const [onlyProblems, setOnlyProblems] = useState(false);
-  const log = api.useQuery("get", "/web/log", {}, { refetchInterval: 5000 });
+  const [only_problems, setOnlyProblems] = useState(false);
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(FIRST);
+  const query = { only_problems, search: search.trim() };
+  const log = api.useQuery(
+    "get",
+    "/web/log",
+    { params: { query: { ...query, limit } } },
+    { refetchInterval: 5000, placeholderData: (previous) => previous },
+  );
+  const whole = api.useMutation("get", "/web/log", { onSuccess: download });
+
   return (
     <Page
+      isWide
       title={t("Napló")}
-      intro={t("Az indítás óta történtek, a legfrissebb elöl. Jelszó és kulcs nem kerül bele.")}
+      intro={t(
+        "Minden, amit a szerver a konténer naplójába ír, a legfrissebb elöl. Az újraindítás előtti sorok is megmaradnak.",
+      )}
     >
-      <Check
-        label={t("Csak a hibák és figyelmeztetések")}
-        checked={onlyProblems}
-        onChange={setOnlyProblems}
-      />
-      <div>
-        <button type="button" disabled={!log.data} onClick={() => download(log.data ?? [])}>
-          {t("Letöltés")}
+      <Card>
+        <Field label={t("Keresés a naplóban")}>
+          {(field) => (
+            <input
+              {...field}
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setLimit(FIRST);
+              }}
+            />
+          )}
+        </Field>
+        <Check
+          label={t("Csak a hibák és figyelmeztetések")}
+          checked={only_problems}
+          onChange={setOnlyProblems}
+        />
+        <button
+          type="button"
+          disabled={whole.isPending}
+          onClick={() => whole.mutate({ params: { query: { limit: ALL } } })}
+        >
+          {t("Teljes napló letöltése")}
         </button>
-      </div>
+        <p className="hint">
+          {t(
+            "Jelszó, süti, kulcs és teljes webcím nem kerül bele. Filmek és sorozatok címe viszont igen: nézd át, mielőtt megosztod.",
+          )}
+        </p>
+        <Result error={whole.error} />
+      </Card>
       <Loaded query={log}>
-        {(lines) => {
-          const shown = lines.filter((line) => !onlyProblems || line.level !== "INFO").reverse();
-          return shown.length === 0 ? (
+        {(lines) =>
+          lines.length === 0 ? (
             <p className="hint">{t("Nincs ilyen bejegyzés.")}</p>
           ) : (
-            <ul className="log">
-              {shown.map((line) => (
-                <li key={`${line.at} ${line.text}`} className={line.level.toLowerCase()}>
-                  <time dateTime={line.at}>{clock(line.at)}</time> {line.text}
-                </li>
-              ))}
-            </ul>
-          );
-        }}
+            <>
+              <ul className="log" aria-label={t("Napló")}>
+                {lines.toReversed().map((line) => (
+                  <Line key={`${line.at} ${line.text}`} line={line} />
+                ))}
+              </ul>
+              {lines.length === limit && limit < ALL && (
+                <button type="button" onClick={() => setLimit(Math.min(limit * 5, ALL))}>
+                  {t("Régebbiek")}
+                </button>
+              )}
+            </>
+          )
+        }
       </Loaded>
     </Page>
+  );
+}
+
+function Line({ line }: { line: Schemas["LogLine"] }) {
+  // An unexpected error continues with the places in the code.
+  const [text, ...more] = line.text.split("\n");
+  return (
+    <li className={line.level.toLowerCase()}>
+      <time dateTime={line.at}>{clock(line.at)}</time> {text}
+      {more.length > 0 && (
+        <details>
+          <summary>{t("Részletek")}</summary>
+          <pre>{more.join("\n")}</pre>
+        </details>
+      )}
+    </li>
   );
 }
 
