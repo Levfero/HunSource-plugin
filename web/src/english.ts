@@ -164,6 +164,11 @@ export const ENGLISH = {
   "A kétlépcsős azonosítás titkos kulcsa": "Secret key of the two-factor login",
   "Csak akkor kell, ha be van kapcsolva. Nem a hatjegyű kód, hanem a bekapcsoláskor kapott hosszú kulcs.":
     "Only needed if it is turned on. Not the code of six digits, but the long key you got when you turned it on.",
+  "Mindig a teljes torrentet töltse le": "Always download the whole torrent",
+  "Kikapcsolva csak azt a részt tölti le, amelyet néztek. A meglévő torrentekre a következő megnyitásuktól érvényes.":
+    "If it is off, only the part you are watching is downloaded. For existing torrents it applies from the next time they are opened.",
+  "Ennek a trackernek a szabályzata a teljes letöltést kéri.":
+    "The rules of this tracker require downloading the whole torrent.",
   "Belépés…": "Logging in…",
   "Belépés és mentés": "Log in and save",
 
@@ -179,7 +184,35 @@ export const ENGLISH = {
   "{count} kapcsolat": "{count} connected",
   "most nézik": "being watched now",
   "nézve {when}": "watched {when}",
-  "Ne törlődjön magától": "Never delete it automatically",
+  Megtartom: "Keep it",
+  "Kivétel az automatikus törlés alól.": "It is left out of the automatic deletion.",
+  "Seedelni kell még: {time}.": "It still has to be seeded: {time}.",
+  "A tracker szerint még seedelni kell.": "According to the tracker it still has to be seeded.",
+  "Már nem kell seedelni.": "It does not have to be seeded any more.",
+  "Még nem tudni, hogy meddig kell seedelni.": "It is not known yet how long it has to be seeded.",
+  "Megtartod, ezért magától nem törlődik.": "You are keeping it, so it is not deleted automatically.",
+  "Nincs kitűzve, hogy mikor törlődjön.": "No time is set for deleting it.",
+  "Hamarosan törlődik.": "It will be deleted soon.",
+  "Törlődik: {when}.": "It will be deleted {when}.",
+  "Utána törlődik.": "It will be deleted after that.",
+  "Utána törlődik, de legkorábban {when}.": "It will be deleted after that, {when} at the earliest.",
+  Részletek: "Details",
+  "Letöltve összesen": "Downloaded in total",
+  "Feltöltve összesen": "Uploaded in total",
+  Arány: "Ratio",
+  "Ennyi ideje seedel": "Seeding for",
+  Hozzáadva: "Added",
+  Darabok: "Pieces",
+  Seederek: "Seeders",
+  Letöltők: "Downloaders",
+  "{count} (összesen {all})": "{count} (of {all})",
+  "Következő bejelentkezés": "Next announce in",
+  "A tracker válaszol.": "The tracker answers.",
+  "A tracker nem válaszol.": "The tracker does not answer.",
+  "Még nem jelentkezett be.": "It has not announced itself yet.",
+  "Azonosító: {hash}": "Identifier: {hash}",
+  "Fájlok ({count})": "Files ({count})",
+  Letöltve: "Downloaded",
   "Törlés…": "Deleting…",
   "Törlöd a lemezről? Ha újra megnéznéd, megint le kell tölteni.":
     "Delete it from the disk? To watch it again, it has to be downloaded again.",
@@ -232,12 +265,19 @@ export const ENGLISH = {
 
   // Server
   Tárhely: "Storage",
-  "A szerver semmiképp nem törli, amit a tracker szerint még seedelni kell, és azt sem, amit három napon belül néztetek.":
-    "The server never deletes what still has to be seeded according to the tracker, nor what you have watched in the last three days.",
-  "Ennyi napig maradjon meg, amit megnéztetek": "Keep what you have watched for this many days",
+  "Meddig maradjon meg, amit megnéztetek?": "How long should it keep what you have watched?",
+  "Csak amíg seedelni kell": "Only as long as it has to be seeded",
+  "Amint a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.":
+    "It is deleted as soon as the tracker does not require it any more, but not within a day after watching.",
+  "Az utolsó nézés után még ennyi napig": "For this many days after it was last watched",
+  "Tovább is, ha a tracker miatt még seedelni kell.": "Longer if the tracker still requires seeding.",
+  "Napok száma": "Number of days",
+  "Amíg kézzel nem törlöm": "Until I delete it myself",
+  "Fölötte a legrégebben nézettek hamarabb törlődnek, ha már nem kell seedelni őket.":
+    "Above it, the ones watched the longest ago are deleted sooner, if they do not have to be seeded any more.",
+  "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.":
+    "The server never deletes what still has to be seeded according to the tracker. A new download may show up late on the tracker's list, so what has not been there yet is kept for three days. You can keep single torrents on the Torrents page.",
   "Legfeljebb ennyi helyet foglaljon (GiB)": "Most space it may use (GiB)",
-  "Üresen nincs korlát. Fölötte a legrégebben nézettek hamarabb törlődnek.":
-    "Leave it empty for no limit. Above it, the ones watched the longest ago are deleted sooner.",
   Torrentforgalom: "Torrent traffic",
   "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.":
     "Leave them empty for no limit. With a very low upload limit it takes longer until the tracker does not require seeding any more.",

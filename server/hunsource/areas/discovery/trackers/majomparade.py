@@ -23,6 +23,7 @@ class Majomparade(Tracker):
     id = "majomparade"
     name = "Majomparádé"
     base_url = "https://majomparade.eu"
+    page = "/torrent/{id}"
     login_page = "/login"
     needs_whole_torrent = True
 
@@ -67,9 +68,9 @@ class Majomparade(Tracker):
             resolution=720 if category in _HD else 480,
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         content = (await self._get_list("/hnr")).css_first("#main-section")
         if content is None:
             raise Unavailable("A Majomparádé hit and run listája nem olvasható.")
         links = content.css('table a[href*="/torrent/"]')
-        return {path_part(link.attributes.get("href") or "", "/torrent/") for link in links}
+        return dict.fromkeys(path_part(link.attributes.get("href") or "", "/torrent/") for link in links)

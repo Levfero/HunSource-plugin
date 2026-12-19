@@ -135,7 +135,8 @@ async def take_over(
             continue
         secret = account.get("totp_secret") or None
         credentials = Credentials(account["username"], account["password"], secret)
-        await discovery.save_account(account["indexer_id"], credentials)
+        whole = True if account.get("download_full_torrent") else None
+        await discovery.save_account(account["indexer_id"], credentials, whole_torrents=whole)
         report.trackers += 1
     # Links that players have stored need the .torrent files, even if nothing is downloaded from them.
     for row in old.rows("SELECT indexer_id, torrent_id, torrent_bytes FROM torrent_files"):

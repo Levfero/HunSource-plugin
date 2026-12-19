@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ago, size } from "./format";
+import { ago, duration, percent, size, until } from "./format";
 
 test.each([
   [0, "0 KiB"],
@@ -17,4 +17,29 @@ test.each([
   ["2026-01-09T11:00:00Z", "tegnap"],
 ])("time since %s", (time, expected) => {
   expect(ago(time, Date.parse("2026-01-10T12:00:30Z"))).toBe(expected);
+});
+
+test.each([
+  ["2026-01-24T11:00:00Z", "14 nap múlva"],
+  ["2026-01-11T15:00:00Z", "27 óra múlva"],
+  ["2026-01-10T12:01:00Z", "1 perc múlva"],
+  ["2026-01-09T12:00:00Z", "1 perc múlva"],
+])("time until %s", (time, expected) => {
+  expect(until(time, Date.parse("2026-01-10T12:00:30Z"))).toBe(expected);
+});
+
+test.each([
+  [2 * 24 * 3600 + 3 * 3600 + 59, "2 nap 3 óra"],
+  [24 * 3600 + 300, "1 nap 5 perc"],
+  [5, "1 perc"],
+])("a duration of %d seconds", (seconds, expected) => {
+  expect(duration(seconds)).toBe(expected);
+});
+
+test.each([
+  [999, 1000, "99%"],
+  [1000, 1000, "100%"],
+  [0, 0, "100%"],
+])("%d of %d", (done, size, expected) => {
+  expect(percent(done, size)).toBe(expected);
 });

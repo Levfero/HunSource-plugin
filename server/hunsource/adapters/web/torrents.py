@@ -6,16 +6,22 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from hunsource.adapters.web.access import Access
-from hunsource.areas.engine import Engine
+from hunsource.areas.discovery import available_trackers
+from hunsource.areas.engine import Engine, TorrentDetails
 from hunsource.areas.retention import KeptTorrent, Retention
+from hunsource.core.errors import NotFound
 
 
 class TorrentView(BaseModel):
     info_hash: str
     name: str
-    tracker_id: str | None
+    tracker: str | None  # its name
+    page: str | None  # of the torrent on the tracker's site
     watched_at: datetime | None
     is_kept: bool
+    is_owed: bool | None  # whether the tracker requires seeding it; none: not known (yet)
+    time_left: str | None  # until then, in the tracker's own words
+    due_at: datetime | None  # from when it may be deleted once it is not owed; none: not by its age
     in_use: bool
     size: int
     full_size: int
@@ -43,6 +49,12 @@ def torrents_router(retention: Retention, engine: Engine, access: Access) -> API
             torrents=[_view(kept) for kept in await retention.torrents()], free_space=engine.free_space()
         )
 
+    @router.get("/{info_hash}")
+    async def read_torrent(info_hash: str) -> TorrentDetails:
+        if (details := engine.details(info_hash)) is None:
+            raise NotFound("Nincs ilyen torrent.")
+        return details
+
     @router.put("/{info_hash}/kept", status_code=204)
     async def keep_torrent(info_hash: str, keeping: Keeping) -> None:
         await retention.keep(info_hash, is_kept=keeping.is_kept)
@@ -57,12 +69,17 @@ def torrents_router(retention: Retention, engine: Engine, access: Access) -> API
 
 def _view(kept: KeptTorrent) -> TorrentView:
     torrent = kept.torrent
+    tracker = available_trackers().get(kept.tracker_id or "")
     return TorrentView(
         info_hash=torrent.info_hash,
         name=torrent.name,
-        tracker_id=kept.tracker_id,
-        watched_at=kept.watched_at.replace(tzinfo=UTC) if kept.watched_at else None,
+        tracker=tracker.name if tracker else None,
+        page=tracker.page_of(kept.torrent_id) if tracker and kept.torrent_id else None,
+        watched_at=_utc(kept.watched_at),
         is_kept=kept.is_kept,
+        is_owed=kept.is_owed,
+        time_left=kept.time_left,
+        due_at=_utc(kept.due_at),
         in_use=torrent.in_use,
         size=torrent.size,
         full_size=torrent.full_size,
@@ -71,3 +88,7 @@ def _view(kept: KeptTorrent) -> TorrentView:
         download_rate=torrent.download_rate,
         upload_rate=torrent.upload_rate,
     )
+
+
+def _utc(time: datetime | None) -> datetime | None:
+    return time.replace(tzinfo=UTC) if time else None

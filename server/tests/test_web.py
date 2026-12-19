@@ -1,6 +1,8 @@
 """The API of the web interface: who may do what, and what it changes."""
 
 import sqlite3
+import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -165,7 +167,9 @@ ADMIN_ONLY = [
     ("GET", "/trackers"),
     ("PUT", "/trackers/ncore"),
     ("DELETE", "/trackers/ncore"),
+    ("PUT", "/trackers/ncore/whole"),
     ("GET", "/torrents"),
+    ("GET", "/torrents/abc"),
     ("DELETE", "/torrents/abc"),
     ("PUT", "/torrents/abc/kept"),
     ("GET", "/settings"),
@@ -268,6 +272,8 @@ def test_tracker_accounts_change_while_the_server_is_running(server, admin, ncor
         "has_two_factor": True,
         "username": "anna",
         "problem": None,
+        "whole_torrents": False,
+        "must_be_whole": False,
     }
     assert len(admin("GET", "/trackers")) == 7
 
@@ -312,7 +318,8 @@ def test_torrent_that_must_be_seeded_is_only_deleted_after_a_warning(
         server.client.get(path)
         storage = admin("GET", "/torrents")
         (torrent,) = storage["torrents"]
-        assert (torrent["name"], torrent["tracker_id"]) == ("Film.1080p", "ncore")
+        assert (torrent["name"], torrent["tracker"]) == ("Film.1080p", "nCore")
+        assert torrent["page"] == "https://ncore.pro/torrents.php?action=details&id=100"
         assert torrent["size"] == torrent["full_size"] == 5 * PIECE
         assert torrent["watched_at"].endswith("Z")
         assert storage["free_space"] > 0
@@ -329,6 +336,63 @@ def test_torrent_that_must_be_seeded_is_only_deleted_after_a_warning(
         admin("DELETE", address, 404)
 
 
+def test_torrent_page_tells_what_is_left(run_server, ncore, tmp_path, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.retention._service._ASK_AGAIN_SECONDS", 0)
+    files = {"film.mkv": 5 * PIECE, "minta/minta.mkv": 2 * PIECE}
+    with run_server() as server, Swarm(tmp_path / "seed", "Film.1080p", files) as swarm:
+        admin = Browser(server)
+        admin("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+
+        def told(is_owed: bool | None, time_left: str | None) -> Any:
+            deadline = time.monotonic() + 5
+            while True:
+                (torrent,) = admin("GET", "/torrents")["torrents"]
+                if (torrent["is_owed"], torrent["time_left"]) == (is_owed, time_left):
+                    return torrent
+                assert time.monotonic() < deadline, torrent
+                time.sleep(0.05)
+
+        watched_at, due_at = (told(None, None)[name] for name in ("watched_at", "due_at"))
+        assert datetime.fromisoformat(due_at) - datetime.fromisoformat(watched_at) == timedelta(days=14)
+        ncore.owed, ncore.time_left = ["100"], {"100": "1 nap 2 óra"}
+        told(True, "1 nap 2 óra")
+        ncore.owed = []
+        info_hash = told(False, None)["info_hash"]  # it has been on the list, so now it really is free
+        admin("PUT", "/settings/retention", 204, {"keep_days": None, "max_storage_gb": None})
+        assert told(False, None)["due_at"] is None
+
+        details = admin("GET", f"/torrents/{info_hash}")
+        assert [(file["path"], file["done"], file["size"]) for file in details["files"]] == [
+            ("Film.1080p/film.mkv", 5 * PIECE, 5 * PIECE),
+            ("Film.1080p/minta/minta.mkv", 0, 2 * PIECE),
+        ]
+        assert (details["pieces_done"], details["pieces"]) == (5, 7)
+        assert [tracker["host"] for tracker in details["trackers"]] == ["127.0.0.1"]
+        admin("GET", "/torrents/abc", 404)
+
+
+def test_whole_torrents_are_a_setting_of_the_tracker(run_server, ncore):
+    def setting(tracker_id: str) -> tuple[bool, bool]:
+        state = next(state for state in admin("GET", "/trackers") if state["id"] == tracker_id)
+        return state["whole_torrents"], state["must_be_whole"]
+
+    with run_server() as server:
+        admin = Browser(server)
+        admin("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
+        assert setting("ncore") == (False, False)
+        assert setting("majomparade")[1]
+        admin("PUT", "/trackers/majomparade/whole", 404, {"is_on": False})  # it has no account
+        admin("PUT", "/trackers/ncore/whole", 204, {"is_on": True})
+    with run_server() as server:
+        admin._http = server.client
+        assert setting("ncore") == (True, False)
+        assert server.services.discovery.needs_whole_torrent("ncore")
+        admin("PUT", "/trackers/ncore", 204, {"username": "anna", "password": ncore.password})
+        assert setting("ncore") == (True, False)  # a new password does not change it
+
+
 def test_settings_survive_a_restart(run_server, catalogs):
     with run_server() as server:
         browser = Browser(server)
@@ -338,7 +402,9 @@ def test_settings_survive_a_restart(run_server, catalogs):
             "limits": {"download_mbps": None, "upload_mbps": None, "max_connections": 300},
             "has_tmdb_key": False,
         }
-        browser("PUT", "/settings/retention", 422, {"keep_days": 2, "max_storage_gb": None})
+        browser("PUT", "/settings/retention", 422, {"keep_days": -1, "max_storage_gb": None})
+        browser("PUT", "/settings/retention", 204, {"keep_days": None, "max_storage_gb": None})
+        assert browser("GET", "/settings")["retention"]["keep_days"] is None
         browser("PUT", "/settings/retention", 204, {"keep_days": 30, "max_storage_gb": 500})
         browser("PUT", "/settings/tmdb", 204, {"api_key": "titkos-kulcs"})
     with run_server() as server:
@@ -393,6 +459,8 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         INSERT INTO users VALUES ('1', 'anna', 'kulcs');
         CREATE TABLE watched_torrents (info_hash VARCHAR NOT NULL PRIMARY KEY, tracker_id VARCHAR NOT NULL,
                                        torrent_id VARCHAR NOT NULL, watched_at DATETIME NOT NULL);
+        CREATE TABLE tracker_accounts (tracker_id VARCHAR NOT NULL PRIMARY KEY, username VARCHAR NOT NULL,
+                                       password VARCHAR NOT NULL, totp_secret VARCHAR);
         """
     )
     old.close()

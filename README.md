@@ -49,9 +49,10 @@ Everything else is set in the browser. These are only needed before the start:
 | `HUNSOURCE_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
 | `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 
-Whatever you have watched keeps seeding after a restart. The program only deletes a torrent that has not been watched
-for at least three days and that, according to the tracker, no longer has to be seeded. If a tracker does not provide
-this information, nothing from that tracker is deleted.
+Whatever you have watched keeps seeding after a restart. How long it stays is set under *Szerver*: only as long as the
+tracker requires, for some days after it was last watched, or until you delete it. What still has to be seeded according
+to the tracker is never deleted on its own, and if a tracker does not tell, nothing from that tracker is. Single torrents
+can be kept under *Torrentek*, where you also see what is left of each.
 
 The data folder also contains your tracker passwords and VPN keys: do not share it, and protect its backups as well.
 

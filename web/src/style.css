@@ -272,6 +272,7 @@ details[open] > summary {
 
 .field label,
 legend {
+  margin-bottom: 0.5rem;
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -340,7 +341,7 @@ fieldset {
 
 select,
 textarea,
-input:not([type="checkbox"]) {
+input:not([type="checkbox"], [type="radio"]) {
   width: 100%;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--line-strong);
@@ -359,14 +360,27 @@ textarea {
 
 select:focus,
 textarea:focus,
-input:not([type="checkbox"]):focus {
+input:not([type="checkbox"], [type="radio"]):focus {
   border-color: var(--accent);
   outline: none;
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--accent);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Belongs to the option above it. */
+.card input.of-option {
+  width: 9rem;
+  margin-left: 1.75rem;
 }
 
 input::file-selector-button {

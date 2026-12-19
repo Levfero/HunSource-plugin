@@ -1,14 +1,16 @@
 import asyncio
 import logging
-from dataclasses import dataclass
+import time
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine, StoredTorrent
-from hunsource.areas.retention._rules import Candidate, Policy, choose
+from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at, is_listed_by_now
 from hunsource.areas.retention._store import WatchedTorrentRow
 from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
@@ -19,16 +21,25 @@ from hunsource.core.settings import SettingsStore
 logger = logging.getLogger(__name__)
 
 _FIRST_CLEANUP_SECONDS = 10 * 60
-_CLEANUP_SECONDS = 6 * 3600
+_CLEANUP_SECONDS = 2 * 3600
+_ASK_AGAIN_SECONDS = 30 * 60  # how old an answer of a tracker may be on the page of the torrents
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
+
+
+# What a tracker says has to be seeded, and for how long; `None`: it has not told.
+type _Owed = Mapping[str, str | None] | None
 
 
 @dataclass(frozen=True, slots=True)
 class KeptTorrent:
     torrent: StoredTorrent
     tracker_id: str | None
+    torrent_id: str | None
     watched_at: datetime | None
     is_kept: bool  # until the user says otherwise
+    is_owed: bool | None  # whether the tracker requires seeding it; none: not known (yet)
+    time_left: str | None  # until then, in the tracker's own words
+    due_at: datetime | None  # from when it may be deleted once it is not owed; none: not by its age
 
 
 class Retention:
@@ -44,13 +55,17 @@ class Retention:
         self._engine = engine
         self._settings = settings
         self._noted: dict[str, datetime] = {}
+        self._answers: dict[str, tuple[float, _Owed]] = {}  # by tracker: when it was asked, and what it said
+        self._asking: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
         self._task = asyncio.create_task(self._clean_up_regularly(), name="retention")
 
     async def close(self) -> None:
-        self._task.cancel()
-        await asyncio.gather(self._task, return_exceptions=True)
+        tasks = [self._task, *([self._asking] if self._asking else [])]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     async def watched(
         self, info_hash: str, tracker_id: str, torrent_id: str, *, at: datetime | None = None
@@ -65,6 +80,7 @@ class Retention:
             if row := session.get(WatchedTorrentRow, info_hash):
                 # The tracker stays the original one: the engine seeds with the .torrent file from there.
                 row.watched_at = now
+                row.was_owed = False  # something new may be downloaded from it now
             else:
                 session.add(
                     WatchedTorrentRow(
@@ -83,19 +99,39 @@ class Retention:
 
     async def torrents(self) -> list[KeptTorrent]:
         """Everything on the disk, the most recently watched first."""
-        sources = await self._sources()
+        sources, policy, now = await self._sources(), await self.policy(), utc_now()
         found: list[KeptTorrent] = []
         for torrent in self._engine.torrents():
             row = sources.get(torrent.info_hash)
+            _, owed = self._answers.get(row.tracker_id, (0, None)) if row else (0, None)
+            is_owed = row.torrent_id in owed if row and owed is not None else None
+            if row and is_owed is False and not is_listed_by_now(row.watched_at, now, was_owed=row.was_owed):
+                is_owed = None
             found.append(
                 KeptTorrent(
                     torrent,
                     tracker_id=row.tracker_id if row else None,
+                    torrent_id=row.torrent_id if row else None,
                     watched_at=row.watched_at if row else None,
                     is_kept=row is not None and row.is_kept,
+                    is_owed=is_owed,
+                    time_left=owed.get(row.torrent_id) if row and owed else None,
+                    due_at=due_at(row.watched_at, policy, was_owed=row.was_owed) if row else None,
                 )
             )
+        self._ask_soon({kept.tracker_id for kept in found if kept.tracker_id})
         return sorted(found, key=lambda kept: kept.watched_at or datetime.min, reverse=True)
+
+    def _ask_soon(self, tracker_ids: Iterable[str]) -> None:
+        """Refreshes the old answers in the background: the page does not wait for the trackers."""
+        latest = time.monotonic() - _ASK_AGAIN_SECONDS
+        old = [id for id in tracker_ids if id not in self._answers or self._answers[id][0] < latest]
+        if old and (self._asking is None or self._asking.done()):
+            self._asking = asyncio.create_task(self._ask(old), name="owed-seeds")
+
+    async def _ask(self, tracker_ids: Iterable[str]) -> None:
+        for tracker_id in tracker_ids:
+            await self._owed(tracker_id)
 
     async def keep(self, info_hash: str, *, is_kept: bool) -> None:
         """A kept torrent is only deleted by hand."""
@@ -132,21 +168,15 @@ class Retention:
         policy = await self.policy()
         torrents = self._engine.torrents()
         stored = sum(torrent.size for torrent in torrents)
-        sources = await self._sources()
-        candidates = [
-            Candidate(
-                torrent.info_hash, torrent.name, torrent.size, row.tracker_id, row.torrent_id, row.watched_at
-            )
-            for torrent in torrents
-            if not torrent.in_use and (row := sources.get(torrent.info_hash)) and not row.is_kept
-        ]
-        if not choose(candidates, stored, now, policy):
+        candidates = await self._candidates(torrents)
+        # Asking a tracker is also how we learn that something is on its list.
+        if not choose([replace(c, was_owed=True) for c in candidates], stored, now, policy):
             return []  # only ask the trackers if there is a reason to
         owed = {tracker_id: await self._owed(tracker_id) for tracker_id in {c.tracker_id for c in candidates}}
         free = [
             candidate
-            for candidate in candidates
-            if (still_owed := owed[candidate.tracker_id]) is not None
+            for candidate in await self._candidates(torrents)
+            if (still_owed := owed.get(candidate.tracker_id)) is not None
             and candidate.torrent_id not in still_owed
         ]
         removed: list[str] = []
@@ -166,14 +196,44 @@ class Retention:
                 logger.error("Sikertelen takarítás: %s", describe(error))
             await asyncio.sleep(_CLEANUP_SECONDS)
 
-    async def _owed(self, tracker_id: str) -> set[str] | None:
+    async def _candidates(self, torrents: Iterable[StoredTorrent]) -> list[Candidate]:
+        """What could be deleted if its time has come, and the tracker does not mind."""
+        sources = await self._sources()
+        return [
+            Candidate(
+                torrent.info_hash,
+                torrent.name,
+                torrent.size,
+                row.tracker_id,
+                row.torrent_id,
+                row.watched_at,
+                row.was_owed,
+            )
+            for torrent in torrents
+            if not torrent.in_use and (row := sources.get(torrent.info_hash)) and not row.is_kept
+        ]
+
+    async def _owed(self, tracker_id: str) -> _Owed:
         try:
-            return await self._discovery.owed_seeds(tracker_id)
+            owed = await self._discovery.owed_seeds(tracker_id)
         except Exception as error:
             logger.warning(
                 "Ismeretlen seedelési kötelezettség, semmit nem törlök: %s %s", tracker_id, describe(error)
             )
-            return None
+            owed = None
+        self._answers[tracker_id] = (time.monotonic(), owed)
+
+        def work(session: Session) -> None:
+            session.execute(
+                update(WatchedTorrentRow)
+                .where(WatchedTorrentRow.tracker_id == tracker_id)
+                .where(WatchedTorrentRow.torrent_id.in_(owed or ()))
+                .values(was_owed=True)
+            )
+
+        if owed:
+            await self._db.run(work)
+        return owed
 
     async def _sources(self) -> dict[str, WatchedTorrentRow]:
         """By torrent. The rows are only for reading: they do not belong to a session any more."""

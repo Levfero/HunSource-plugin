@@ -2,9 +2,12 @@ import asyncio
 import logging
 import shutil
 import time
-from collections.abc import AsyncGenerator, Coroutine
+from collections.abc import AsyncGenerator, Coroutine, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, Literal
+from urllib.parse import urlsplit
 from weakref import WeakValueDictionary
 
 import libtorrent as lt
@@ -47,6 +50,40 @@ class StoredTorrent:
     uploaded: int  # since it was added
     download_rate: int  # bytes per second
     upload_rate: int
+
+
+@dataclass(frozen=True, slots=True)
+class StoredFile:
+    path: str
+    size: int
+    done: int  # how much of it is on disk
+
+
+@dataclass(frozen=True, slots=True)
+class Announcing:
+    """How the tracker answers. Its address is left out, because it contains the user's key."""
+
+    host: str
+    state: Literal["works", "fails", "waits"]
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
+class TorrentDetails:
+    files: tuple[StoredFile, ...]
+    piece_size: int
+    pieces: int
+    pieces_done: int
+    downloaded: int  # since it was added, like the next one
+    uploaded: int
+    added_at: datetime
+    seeding_seconds: int  # with everything that was asked for on the disk
+    connected_seeders: int
+    connected_downloaders: int
+    all_seeders: int | None  # according to the tracker, if it has told
+    all_downloaders: int | None
+    next_announce_seconds: int
+    trackers: tuple[Announcing, ...]
 
 
 @dataclass(slots=True)
@@ -168,6 +205,35 @@ class Engine:
                 )
         return found
 
+    def details(self, info_hash: str) -> TorrentDetails | None:
+        loaded = self._loaded.get(info_hash)
+        if loaded is None or loaded.handle is None:
+            return None
+        status, info = loaded.handle.status(), loaded.handle.torrent_file()
+        if info is None:
+            return None
+        layout = info.layout()
+        done = loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)
+        return TorrentDetails(
+            files=tuple(
+                StoredFile(layout.file_path(index).replace("\\", "/"), layout.file_size(index), done[index])
+                for index in range(layout.num_files())
+            ),
+            piece_size=info.piece_length(),
+            pieces=info.num_pieces(),
+            pieces_done=status.num_pieces,
+            downloaded=status.all_time_download,
+            uploaded=status.all_time_upload,
+            added_at=datetime.fromtimestamp(status.added_time, UTC),
+            seeding_seconds=int(status.finished_duration.total_seconds()),
+            connected_seeders=status.num_seeds,
+            connected_downloaders=status.num_peers - status.num_seeds,
+            all_seeders=status.num_complete if status.num_complete >= 0 else None,
+            all_downloaders=status.num_incomplete if status.num_incomplete >= 0 else None,
+            next_announce_seconds=max(int(status.next_announce.total_seconds()), 0),
+            trackers=tuple(_announcing(tracker) for tracker in loaded.handle.trackers()),
+        )
+
     def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
         """Whether the whole file is on the disk."""
         loaded = self._loaded.get(info_hash)
@@ -242,6 +308,11 @@ class Engine:
                 # Save at once: after a crash we still have to seed what we started to download.
                 await self._store(info_hash, loaded)
             loaded.last_read = time.monotonic()
+            if whole and not loaded.whole:  # the setting of the tracker has changed since it was added
+                await self._session.wait_checked(info_hash)
+                loaded.whole = True
+                if (missing := self._first_missing(loaded, 0, len(_pieces(loaded)) - 1)) is not None:
+                    await self._readd(info_hash, loaded, wanted=missing)
             if not loaded.playing:
                 await self._session.wait_checked(info_hash)
                 if (missing := self._first_missing(loaded, first_piece, last_piece)) is not None:
@@ -287,8 +358,7 @@ class Engine:
                 handle.set_piece_deadline(piece, distance * _DEADLINE_STEP_MS)
 
     def _first_missing(self, loaded: _Loaded, first_piece: int, last_piece: int) -> int | None:
-        assert loaded.handle is not None
-        pieces = loaded.handle.status(lt.status_flags_t.query_pieces).pieces
+        pieces = _pieces(loaded)
         return next((piece for piece in range(first_piece, last_piece + 1) if not pieces[piece]), None)
 
     def _add(
@@ -379,3 +449,18 @@ class Engine:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return await asyncio.shield(task)
+
+
+def _pieces(loaded: _Loaded) -> list[bool]:
+    assert loaded.handle is not None
+    return loaded.handle.status(lt.status_flags_t.query_pieces).pieces
+
+
+def _announcing(tracker: Mapping[str, Any]) -> Announcing:
+    """libtorrent calls the tracker from every address of the machine; one success is enough."""
+    tries = [attempt for endpoint in tracker["endpoints"] for attempt in endpoint["info_hashes"]]
+    works = any(attempt["start_sent"] and not attempt["fails"] for attempt in tries)
+    fails = any(attempt["fails"] for attempt in tries)
+    message = next((attempt["message"] for attempt in tries if attempt["message"]), "")
+    state = "works" if works else "fails" if fails else "waits"
+    return Announcing(urlsplit(tracker["url"]).hostname or "?", state, message)

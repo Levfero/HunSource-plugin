@@ -23,6 +23,7 @@ class Insane(Tracker):
     id = "insane"
     name = "iNSANE"
     base_url = "https://newinsane.info"
+    page = "/details.php?id={id}"
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         data = {"username": credentials.username, "password": credentials.password}
@@ -55,6 +56,6 @@ class Insane(Tracker):
             resolution=2160 if category in _UHD else 720 if category in _HD else 480,
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         page = await self._get_list("/hitnrun.php")
-        return url_parameters(page, 'td a[href*="details.php?id="]', "id")
+        return dict.fromkeys(url_parameters(page, 'td a[href*="details.php?id="]', "id"))

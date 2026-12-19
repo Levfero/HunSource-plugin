@@ -79,13 +79,17 @@ and run list. nCore asks for about 48 hours of seeding, and counts the time of p
 With real WireGuard in an isolated network, 2026-12-18: downloading, losing the tunnel in the middle of it, and continuing.
 The packets were captured, and nothing got past the tunnel, not even a name lookup.
 
+With a server of Proton VPN, 2026-12-19: connecting, announcing to a public tracker, losing the connection and coming back.
+Every packet that left the container went to the VPN server.
+
 ## Not tried for real yet
 
 - the other six trackers; their pages are only known from the old project's code
 - two-factor login
 - the newer pages of the web interface with real accounts; so far only with a pretended tracker
 - moving in with a real data folder of the old server; so far only with one made for the tests
-- the VPN with a real provider, and HTTPS with Stremio and Nuvio
+- downloading at full speed through a real VPN provider, and HTTPS with Stremio and Nuvio
+- the remaining seeding time from nCore's hit and run list; its place on the page comes from another open source project
 - a free name with the real DuckDNS, myaddr and Let's Encrypt; the certificate part has only been tried with the official
   test server of the latter
 - Kodi, Prowlarr, Sonarr and Radarr; their side is only known from their code and documentation

@@ -16,6 +16,7 @@ class FakeNcore:
         self.searches = 0
         self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
+        self.time_left: dict[str, str] = {}  # how long something still has to be seeded
         self.is_down = False
         self.details: dict[str, str] = {}
         self.details_requests = 0
@@ -64,8 +65,8 @@ class FakeNcore:
             self.owed_requests += 1
             if self.owed is None:
                 return httpx.Response(200, text="<html>Karbantartás</html>")
-            links = [f'<a href="torrents.php?action=details&amp;id={item}">Film</a>' for item in self.owed]
-            return httpx.Response(200, text=f'<div id="main_tartalom">{"".join(links)}</div>')
+            rows = [self._owed_row(item, self.time_left.get(item)) for item in self.owed]
+            return httpx.Response(200, text=f'<div id="main_tartalom">{"".join(rows)}</div>')
         if request.url.path != "/torrents.php":
             return httpx.Response(200, text="<html>Kezdőlap</html>")
         params = request.url.params
@@ -76,6 +77,12 @@ class FakeNcore:
         if not found:
             return httpx.Response(200, text='<div class="lista_mini_error">Nincs találat!</div>')
         return httpx.Response(200, json={"results": found, "total_results": len(found), "perpage": 50})
+
+    def _owed_row(self, item: str, time_left: str | None) -> str:
+        cell = (
+            f'<div class="hnr_ttimespent"><span class="stopped">{time_left}</span></div>' if time_left else ""
+        )
+        return f'<div><a href="torrents.php?action=details&amp;id={item}">Film</a>{cell}</div>'
 
     def _fits(self, item: dict[str, object], kind: str, text: str) -> bool:
         if kind == "imdb":

@@ -150,6 +150,17 @@ async def test_whole_torrent_is_downloaded_without_a_viewer_even_after_a_restart
             await until(lambda: swarm.seed_connections == 0)  # once complete, it lets the seeders go
 
 
+async def test_rest_of_a_torrent_follows_if_it_is_wanted_later(tmp_path, swarm, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0.1)
+    monkeypatch.setattr("hunsource.areas.engine._engine._MAINTENANCE_SECONDS", 0.1)
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+        await until(lambda: swarm.seed_connections == 0)  # by now it only seeds
+        async for _ in engine.read(read_torrent(swarm.torrent), 0, 0, 10, whole=True):
+            pass
+        await until(lambda: engine.torrents()[0].size == SIZE)
+
+
 async def test_started_torrent_survives_a_crash(tmp_path, swarm):
     async with running(tmp_path / "data") as engine:
         await read(engine, swarm, 0, 10)

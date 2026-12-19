@@ -9,26 +9,34 @@ NOW = datetime(2026, 1, 31)
 MOVIE = "tt1234567"
 
 
-def watched(name: str, days_ago: float, gib: int = 10) -> Candidate:
-    return Candidate(name, name, gib * 1024**3, "ncore", name, NOW - timedelta(days=days_ago))
+def watched(name: str, days_ago: float, *, was_owed: bool = False) -> Candidate:
+    watched_at = NOW - timedelta(days=days_ago)
+    return Candidate(name, name, 10 * 1024**3, "ncore", name, watched_at, was_owed)
 
 
 @pytest.mark.parametrize(
-    ("torrents", "limit", "expected"),
+    ("torrents", "days", "limit", "expected"),
     [
-        ([watched("friss", 1), watched("régi", 15)], None, ["régi"]),
-        ([watched("a", 13), watched("b", 4)], None, []),
+        ([watched("friss", 1), watched("régi", 15)], 14, None, ["régi"]),
+        ([watched("a", 13), watched("b", 4)], 14, None, []),
         # When space is short, the least recently watched go first, and only as many as needed.
-        ([watched("a", 5), watched("b", 8), watched("c", 6)], 15, ["b", "c"]),
-        ([watched("a", 5), watched("b", 8), watched("c", 6)], 25, ["b"]),
-        ([watched("a", 5), watched("b", 8)], 20, []),
-        # Anything newer than three days stays, even if it does not fit.
-        ([watched("a", 2.9), watched("b", 1)], 1, []),
+        ([watched("a", 5), watched("b", 8), watched("c", 6)], 14, 15, ["b", "c"]),
+        ([watched("a", 5), watched("b", 8), watched("c", 6)], 14, 25, ["b"]),
+        ([watched("a", 5), watched("b", 8)], 14, 20, []),
+        # What has not been on the tracker's list yet stays for three days, even if it does not fit.
+        ([watched("a", 2.9), watched("b", 1)], 14, 1, []),
+        ([watched("a", 2.9), watched("b", 3)], 0, None, ["b"]),
+        # What has been there does not have to wait, only for the next day.
+        ([watched("a", 0.9, was_owed=True), watched("b", 1, was_owed=True)], 0, None, ["b"]),
+        ([watched("a", 0.9, was_owed=True), watched("b", 1, was_owed=True)], 14, 1, ["b"]),
+        # Nothing is too old, but the space may still be limited.
+        ([watched("a", 2000), watched("b", 1000)], None, None, []),
+        ([watched("a", 2000), watched("b", 1000)], None, 15, ["a"]),
     ],
 )
-def test_rules(torrents, limit, expected):
+def test_rules(torrents, days, limit, expected):
     stored = sum(torrent.size for torrent in torrents)
-    chosen = choose(torrents, stored, NOW, Policy(keep_days=14, max_storage_gb=limit))
+    chosen = choose(torrents, stored, NOW, Policy(keep_days=days, max_storage_gb=limit))
     assert [torrent.name for torrent in chosen] == expected
 
 
@@ -40,7 +48,7 @@ def movie(tmp_path, ncore, monkeypatch):
         yield swarm
 
 
-def later(days: int) -> datetime:
+def later(days: float) -> datetime:
     return datetime.now(UTC).replace(tzinfo=None) + timedelta(days=days)
 
 
@@ -67,6 +75,37 @@ def test_watched_movie_is_deleted_only_when_nothing_holds_it(run_server, ncore, 
 
         # The link kept by the player still works: the movie is downloaded again.
         assert server.client.get(path).content == movie.contents["film.mkv"]
+
+
+def test_torrent_is_only_kept_while_the_tracker_requires_it(run_server, ncore, movie):
+    with run_server() as server:
+        retention = server.services.retention
+        server.call(retention.set_policy, Policy(keep_days=0))
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+        assert server.call(retention.clean_up, later(0.9)) == []
+        assert ncore.owed_requests == 0
+
+        # It is not on the list yet, which may only mean that the tracker is late.
+        assert server.call(retention.clean_up, later(2)) == []
+        ncore.owed = ["100"]
+        assert server.call(retention.clean_up, later(2)) == []
+        ncore.owed = []
+        assert server.call(retention.clean_up, later(2)) == ["Film.2024.1080p"]
+
+
+def test_after_watching_again_the_tracker_has_to_list_it_again(run_server, ncore, movie):
+    with run_server() as server:
+        retention = server.services.retention
+        server.call(retention.set_policy, Policy(keep_days=0))
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+        ncore.owed = ["100"]
+        assert server.call(retention.clean_up, later(2)) == []
+        (torrent,) = server.services.engine.torrents()
+        retention._noted.clear()
+        server.call(retention.watched, torrent.info_hash, "ncore", "100")
+        ncore.owed = []
+        assert server.call(retention.clean_up, later(2)) == []
+        assert server.call(retention.clean_up, later(3.1)) == ["Film.2024.1080p"]
 
 
 def test_watching_again_extends_the_stay_but_keeps_the_original_tracker(run_server, movie):

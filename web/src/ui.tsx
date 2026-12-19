@@ -106,6 +106,34 @@ export function Select<T extends string>(props: {
   );
 }
 
+/** One of several options; those with the same `name` belong together. */
+export function Radio(props: {
+  name: string;
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChoose: () => void;
+}) {
+  return (
+    <label className="check">
+      <input type="radio" name={props.name} checked={props.checked} onChange={props.onChoose} />
+      <span>
+        {props.label}
+        {props.hint && <small className="hint">{props.hint}</small>}
+      </span>
+    </label>
+  );
+}
+
+export function Fact({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
 /** Something is turned on and works. */
 export function Badge({ children }: { children: ReactNode }) {
   return <span className="badge">{children}</span>;

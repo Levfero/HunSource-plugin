@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { t } from "../language";
-import { Badge, Card, ConfirmButton, Elsewhere, Field, Loaded, Page, Result } from "../ui";
+import { Badge, Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Page, Radio, Result } from "../ui";
 import { HttpsCard } from "./https";
 
 type Policy = Schemas["Policy"];
@@ -24,52 +24,84 @@ export function ServerPage() {
   );
 }
 
+type Stay = "owed" | "days" | "always";
+
 function StorageForm({ saved }: { saved: Policy }) {
-  const [days, setDays] = useState(String(saved.keep_days));
+  const [stay, setStay] = useState<Stay>(
+    saved.keep_days === null ? "always" : saved.keep_days === 0 ? "owed" : "days",
+  );
+  const [days, setDays] = useState(String(saved.keep_days || 14));
+  const [isLimited, setLimited] = useState(saved.max_storage_gb !== null);
   const [limit, setLimit] = useState(String(saved.max_storage_gb ?? ""));
   const save = api.useMutation("put", "/web/settings/retention");
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    save.mutate({ body: { keep_days: Number(days), max_storage_gb: limit ? Number(limit) : null } });
+    const keep_days = { owed: 0, days: Number(days), always: null }[stay];
+    save.mutate({ body: { keep_days, max_storage_gb: isLimited ? Number(limit) : null } });
   }
 
   return (
     <Card title={t("Tárhely")}>
-      <p>
-        {t(
-          "A szerver semmiképp nem törli, amit a tracker szerint még seedelni kell, és azt sem, amit három napon belül néztetek.",
-        )}
-      </p>
       <form onSubmit={submit} onChange={() => save.reset()}>
-        <Field label={t("Ennyi napig maradjon meg, amit megnéztetek")}>
-          {(field) => (
+        <fieldset className="options">
+          <legend>{t("Meddig maradjon meg, amit megnéztetek?")}</legend>
+          <Radio
+            name="stay"
+            label={t("Csak amíg seedelni kell")}
+            hint={t("Amint a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.")}
+            checked={stay === "owed"}
+            onChoose={() => setStay("owed")}
+          />
+          <Radio
+            name="stay"
+            label={t("Az utolsó nézés után még ennyi napig")}
+            hint={t("Tovább is, ha a tracker miatt még seedelni kell.")}
+            checked={stay === "days"}
+            onChoose={() => setStay("days")}
+          />
+          {stay === "days" && (
             <input
-              {...field}
               required
+              className="of-option"
               type="number"
-              min={3}
+              min={1}
               max={3650}
+              aria-label={t("Napok száma")}
               value={days}
               onChange={(event) => setDays(event.target.value)}
             />
           )}
-        </Field>
-        <Field
+          <Radio
+            name="stay"
+            label={t("Amíg kézzel nem törlöm")}
+            checked={stay === "always"}
+            onChoose={() => setStay("always")}
+          />
+        </fieldset>
+        <Check
           label={t("Legfeljebb ennyi helyet foglaljon (GiB)")}
-          hint={t("Üresen nincs korlát. Fölötte a legrégebben nézettek hamarabb törlődnek.")}
-        >
-          {(field) => (
-            <input
-              {...field}
-              type="number"
-              min={1}
-              max={1000000}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
-            />
+          hint={t("Fölötte a legrégebben nézettek hamarabb törlődnek, ha már nem kell seedelni őket.")}
+          checked={isLimited}
+          onChange={setLimited}
+        />
+        {isLimited && (
+          <input
+            required
+            className="of-option"
+            type="number"
+            min={1}
+            max={1000000}
+            aria-label={t("Legfeljebb ennyi helyet foglaljon (GiB)")}
+            value={limit}
+            onChange={(event) => setLimit(event.target.value)}
+          />
+        )}
+        <p className="hint">
+          {t(
+            "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.",
           )}
-        </Field>
+        </p>
         <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <button type="submit" className="primary" disabled={save.isPending}>
           {t("Mentés")}

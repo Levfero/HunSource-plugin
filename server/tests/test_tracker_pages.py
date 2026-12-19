@@ -327,7 +327,13 @@ async def test_search_by_name_keeps_every_title_if_the_tracker_supports_it(track
 
 async def test_owed_seeds_are_read_from_its_own_list(tracker_and_site: tuple[Tracker, Site]):
     tracker, _ = tracker_and_site
-    assert await tracker.owed_seeds() == {"1"}
+    assert await tracker.owed_seeds() == {"1": None}
+
+
+async def test_page_of_a_torrent_is_on_its_own_site(tracker_and_site: tuple[Tracker, Site]):
+    page = tracker_and_site[0].page_of("1/2")
+    assert page.startswith(tracker_and_site[0].base_url + "/")
+    assert page.endswith("1%2F2")
 
 
 async def test_wrong_password_is_refused_once_and_not_repeated(tracker_and_site: tuple[Tracker, Site]):
@@ -402,7 +408,7 @@ async def test_filelist_seeding_states(rows, expected):
         with pytest.raises(Unavailable):
             await tracker.owed_seeds()
     else:
-        assert await tracker.owed_seeds() == expected
+        assert set(await tracker.owed_seeds()) == expected
     await tracker.close()
 
 

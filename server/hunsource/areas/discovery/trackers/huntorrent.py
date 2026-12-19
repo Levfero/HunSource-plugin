@@ -22,6 +22,7 @@ class HunTorrent(Tracker):
     id = "huntorrent"
     name = "HunTorrent"
     base_url = "https://huntorrent.org"
+    page = "/torrent/huntorrent/{id}"
     login_page = "/login/"
     # After a failed attempt the site asks for a captcha until someone logs in by hand.
     login_advice = Text("Ha az adatok jók, lépj be egyszer böngészőből, mert az oldal captchát kérhet.")
@@ -112,11 +113,11 @@ class HunTorrent(Tracker):
             resolution=720 if "hd" in parts else None if "cam" in parts else 480,
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         page = await self._get_list("/seedkotelezettseg.php")
         ids: set[str] = set()
         # The slash matters: the header also has a userdetails.php?id= link.
         for link in page.css('a[href*="/torrent/"], a[href*="/details.php?id="]'):
             address = httpx.URL(link.attributes.get("href") or "")
             ids.add(address.params.get("id") or path_part(address.path, "/torrent/huntorrent/"))
-        return ids
+        return dict.fromkeys(ids)

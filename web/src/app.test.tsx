@@ -1,7 +1,7 @@
 // The whole interface in front of a pretended server.
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { queryClient } from "./api";
 import { App } from "./app";
@@ -33,7 +33,11 @@ const PREFERENCES = {
 const TORRENT = {
   info_hash: "abc",
   name: "Egy.Film.2024",
-  tracker_id: "ncore",
+  tracker: "nCore",
+  page: "https://ncore.pro/torrents.php?action=details&id=1",
+  is_owed: null as boolean | null,
+  time_left: null as string | null,
+  due_at: null as string | null,
   watched_at: "2026-01-01T10:00:00Z",
   in_use: false,
   is_kept: false,
@@ -190,7 +194,7 @@ test("a torrent that has to be seeded is only deleted after a second question", 
     return {};
   };
   open("/torrentek");
-  expect((await screen.findByText("1 GiB / 2 GiB")).textContent).toBeTruthy();
+  expect((await screen.findByText("1 GiB / 2 GiB (50%)")).textContent).toBeTruthy();
   click("Törlés");
   expect(requests).toEqual([]);
   fireEvent.click(screen.getAllByRole("button", { name: "Törlés" }).at(-1) as HTMLElement);
@@ -200,8 +204,107 @@ test("a torrent that has to be seeded is only deleted after a second question", 
   expect(requests.map((request) => request.what)).toEqual([`${address}false`, `${address}true`]);
 });
 
+test.each([
+  [
+    { is_owed: true, time_left: "1 nap 2 óra" },
+    5,
+    "Seedelni kell még: 1 nap 2 óra. Utána törlődik, de legkorábban 5 nap múlva.",
+  ],
+  [{ is_owed: true }, -1, "A tracker szerint még seedelni kell. Utána törlődik."],
+  [{ is_owed: false }, 5, "Már nem kell seedelni. Törlődik: 5 nap múlva."],
+  [{ is_owed: false }, -1, "Már nem kell seedelni. Hamarosan törlődik."],
+  [{ is_owed: false }, null, "Már nem kell seedelni. Nincs kitűzve, hogy mikor törlődjön."],
+  [{ is_kept: true }, 5, "Még nem tudni, hogy meddig kell seedelni. Megtartod, ezért magától nem törlődik."],
+])("the page tells what will happen to a torrent: %j, %s", async (change, days, expected) => {
+  const due_at = days === null ? null : new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({
+    body: { torrents: [{ ...TORRENT, due_at, ...change }], free_space: 1 },
+  });
+  open("/torrentek");
+  expect(await screen.findByText(expected)).toBeTruthy();
+  expect(screen.getByRole("link", { name: TORRENT.name }).getAttribute("href")).toBe(TORRENT.page);
+});
+
+test("the details of a torrent are only asked for when they are opened", async () => {
+  let asked = 0;
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
+  answers["GET /web/torrents/abc"] = () => {
+    asked += 1;
+    return {
+      body: {
+        files: [
+          { path: "Egy.Film.2024/film.mkv", size: 1000, done: 999 },
+          { path: "Egy.Film.2024/ures.txt", size: 0, done: 0 },
+        ],
+        piece_size: 1024 ** 2,
+        pieces: 4,
+        pieces_done: 2,
+        downloaded: 2 * 1024 ** 3,
+        uploaded: 1024 ** 3,
+        added_at: "2026-01-01T10:00:00Z",
+        seeding_seconds: 27 * 3600,
+        connected_seeders: 3,
+        connected_downloaders: 1,
+        all_seeders: 14,
+        all_downloaders: null,
+        next_announce_seconds: 600,
+        trackers: [{ host: "t.ncore.sh", state: "fails", message: "unregistered torrent" }],
+      },
+    };
+  };
+  open("/torrentek");
+  const details = (await screen.findByText("Részletek")).parentElement as HTMLDetailsElement;
+  expect(asked).toBe(0);
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(await screen.findByText("film.mkv")).toBeTruthy();
+  for (const text of ["0,5", "1 nap 3 óra", "3 (összesen 14)", "10 perc", "Fájlok (2)"]) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
+  expect(screen.getByText("99%, 1 KiB / 1 KiB")).toBeTruthy(); // not everything, so not 100%
+  expect(screen.getByText(/unregistered torrent/).textContent).toContain("A tracker nem válaszol.");
+});
+
+test("torrents can be kept only as long as they have to be seeded", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: {
+      retention: { keep_days: 14, max_storage_gb: null },
+      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      has_tmdb_key: false,
+    },
+  });
+  answers["PUT /web/settings/retention"] = () => ({});
+  open("/szerver");
+  const card = within((await screen.findByRole("heading", { name: "Tárhely" })).parentElement as HTMLElement);
+  expect((card.getByLabelText("Napok száma") as HTMLInputElement).value).toBe("14");
+  fireEvent.click(card.getByLabelText(/^Csak amíg seedelni kell/));
+  expect(card.queryByLabelText("Napok száma")).toBeNull();
+  fireEvent.click(card.getByRole("button", { name: "Mentés" }));
+  await card.findByRole("status");
+  fireEvent.click(card.getByLabelText(/^Amíg kézzel nem törlöm/));
+  fireEvent.click(card.getByRole("checkbox"));
+  fireEvent.change(card.getByRole("spinbutton"), { target: { value: "500" } });
+  fireEvent.click(card.getByRole("button", { name: "Mentés" }));
+  await card.findByRole("status");
+  expect(requests.map((request) => request.body)).toEqual([
+    { keep_days: 0, max_storage_gb: null },
+    { keep_days: null, max_storage_gb: 500 },
+  ]);
+});
+
 test("a tracker is only asked once, even if it refuses the login", async () => {
-  const tracker = { id: "ncore", name: "nCore", has_two_factor: true, username: null, problem: null };
+  const tracker = {
+    id: "ncore",
+    name: "nCore",
+    has_two_factor: true,
+    username: null,
+    problem: null,
+    whole_torrents: false,
+    must_be_whole: false,
+  };
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/trackers"] = () => ({ body: [tracker] });
   answers["PUT /web/trackers/ncore"] = () => ({ status: 401, body: { detail: "Az nCore nem fogadta el." } });

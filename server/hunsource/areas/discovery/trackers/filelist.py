@@ -44,6 +44,7 @@ class FileList(Tracker):
     id = "filelist"
     name = "FileList"
     base_url = "https://filelist.io"
+    page = "/details.php?id={id}"
     searches_names = False
     is_hungarian = False
 
@@ -91,12 +92,12 @@ class FileList(Tracker):
             resolution=_RESOLUTIONS[category],
         )
 
-    async def owed_seeds(self) -> set[str]:
+    async def owed_seeds(self) -> dict[str, str | None]:
         page = await self._get_list("/snatchlist.php")
         rows = [row for row in page.css("tr") if row.css_first(_DETAILS)]
         if not rows:
             if page.body and _EMPTY.search(_plain(page.body.text())):
-                return set()
+                return {}
             raise Unavailable("A FileList letöltési listája nem olvasható.")
         owed: set[str] = set()
         for row in rows:
@@ -105,7 +106,7 @@ class FileList(Tracker):
                 owed.add(url_parameter(attribute(row, _DETAILS), "id"))
             elif not _SETTLED.search(state):
                 raise Unavailable("A FileList letöltési listáján ismeretlen állapot van.")
-        return owed
+        return dict.fromkeys(owed)
 
 
 def _seeding_state(row: LexborNode) -> str:

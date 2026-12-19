@@ -14,6 +14,12 @@ class TrackerView(BaseModel):
     has_two_factor: bool
     username: str | None  # none if there is no account
     problem: str | None  # why the last search failed
+    whole_torrents: bool  # downloads everything, not only what is watched
+    must_be_whole: bool  # the tracker's rules require it
+
+
+class WholeTorrents(BaseModel):
+    is_on: bool
 
 
 class TrackerLogin(BaseModel):
@@ -34,6 +40,8 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
                 has_two_factor=state.has_two_factor,
                 username=state.username,
                 problem=state.problem.to(language) if state.problem else None,
+                whole_torrents=state.whole_torrents,
+                must_be_whole=state.must_be_whole,
             )
             for state in discovery.trackers()
         ]
@@ -43,6 +51,10 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
         """Only saves it if the tracker accepts it."""
         credentials = Credentials(login.username.strip(), login.password, login.totp_secret or None)
         await discovery.add_tracker(tracker_id, credentials)
+
+    @router.put("/{tracker_id}/whole", status_code=204)
+    async def use_whole_torrents(tracker_id: str, whole: WholeTorrents) -> None:
+        await discovery.use_whole_torrents(tracker_id, whole.is_on)
 
     @router.delete("/{tracker_id}", status_code=204)
     async def remove_account(tracker_id: str) -> None:
