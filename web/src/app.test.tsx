@@ -24,6 +24,7 @@ const PREFERENCES = {
   min_seeders: 0,
   max_size_gb: null,
   borrow_subtitles: false,
+  player_search: true,
 };
 const TORRENT = {
   info_hash: "abc",

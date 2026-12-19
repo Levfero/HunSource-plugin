@@ -138,6 +138,14 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
           onChange={(borrow_subtitles) => set({ borrow_subtitles })}
         />
       </Card>
+      <Card title="Keresés a lejátszóból">
+        <Check
+          label="A lejátszó keresője a trackereken is keressen"
+          hint="Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá."
+          checked={wanted.player_search}
+          onChange={(player_search) => set({ player_search })}
+        />
+      </Card>
       <div className="actions">
         <button type="submit" className="primary" disabled={save.isPending}>
           Mentés

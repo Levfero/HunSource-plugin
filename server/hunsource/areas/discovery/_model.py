@@ -77,6 +77,27 @@ class TrackerState:
 
 
 @dataclass(frozen=True, slots=True)
+class ListedEpisode:
+    season: int
+    number: int
+    file: TorrentFile
+
+
+@dataclass(frozen=True, slots=True)
+class Listing:
+    """A torrent that was found by its name, without knowing which movie or series it is."""
+
+    tracker_id: str
+    torrent_id: str
+    tracker: str
+    name: str
+    imdb_id: str | None
+    seeders: int
+    size: int
+    episodes: tuple[ListedEpisode, ...]  # empty for a movie
+
+
+@dataclass(frozen=True, slots=True)
 class Findings:
     sources: tuple[Source, ...]
     problems: tuple[str, ...]  # messages for the user, e.g. a tracker that did not respond

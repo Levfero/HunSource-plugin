@@ -1,0 +1,113 @@
+"""Typing a title in the player, and choosing from the trackers' torrents."""
+
+from urllib.parse import quote
+
+import pytest
+
+from hunsource.areas.discovery._picking import list_episodes
+from tests.swarm import PIECE, Swarm, torrent_file
+from tests.test_episode_picking import torrent
+
+
+def search(server, kind: str, text: str) -> list[dict]:
+    address = f"/api/{server.api_key}/stremio/catalog/{kind}/search/search={quote(text, safe='')}.json"
+    return server.client.get(address).json()["metas"]
+
+
+def meta(server, kind: str, identifier: str) -> dict:
+    return server.client.get(f"/api/{server.api_key}/stremio/meta/{kind}/{identifier}.json").json()["meta"]
+
+
+@pytest.fixture
+def season(tmp_path, ncore):
+    files = {f"S04/Musor.S04E0{n}.mkv": 2 * PIECE + n for n in (2, 1)} | {"S04/Musor.S04E01.hun.srt": 100}
+    with Swarm(tmp_path / "seed", "Magyar.Musor.S04.720p", files) as swarm:
+        ncore.add("7", swarm.torrent, imdb_id=None, seeders=9)
+        yield swarm
+
+
+def test_movies_and_series_are_listed_separately(run_server, ncore, season):
+    ncore.add("8", torrent_file("Magyar.Musor.A.Film.1080p", ["film.mkv"]), imdb_id="tt1234567", seeders=3)
+    ncore.add("9", torrent_file("Magyar.Musor.Zene", ["zene.mp3"]), imdb_id=None)
+    with run_server() as server:
+        (movie,) = search(server, "movie", "magyar  műsor")
+        assert (movie["id"], movie["name"]) == ("hunsource:ncore:8", "Magyar.Musor.A.Film.1080p")
+        assert "tt1234567" in movie["poster"]
+        assert "nCore | 👥 3" in movie["description"]
+        (series,) = search(server, "series", "Magyar Műsor")
+        assert (series["id"], series["posterShape"]) == ("hunsource:ncore:7", "square")
+        assert ncore.searches == 1  # both questions are one search
+
+
+def test_chosen_episode_is_played(run_server, season):
+    with run_server() as server:
+        (found,) = search(server, "series", "magyar musor")
+        first, second = meta(server, "series", found["id"])["videos"]
+        assert (first["season"], first["episode"], first["title"]) == (4, 1, "Musor.S04E01.mkv")
+        assert second["episode"] == 2
+        (stream,) = server.streams("series", first["id"])
+        assert "👥 9" in stream["description"]
+        assert [subtitle["label"] for subtitle in stream["subtitles"]] == ["Mellékelt"]
+        assert server.client.get(server.path(stream)).content == season.contents["S04/Musor.S04E01.mkv"]
+        # The episode picker of the player may have the identifier of the old server.
+        old = first["id"].replace("hunsource:", "stremhu-source:")
+        assert server.streams("series", old)[0]["behaviorHints"]["filename"] == "Musor.S04E01.mkv"
+
+
+def test_chosen_movie_is_played_whatever_the_preferences_hide(run_server, ncore):
+    ncore.add("8", torrent_file("Film.480p", ["extra/a.mkv", "film.mkv"]), imdb_id=None)
+    with run_server() as server:
+        server.prefer(resolutions=(1080,), min_seeders=100)
+        (found,) = search(server, "movie", "film")
+        page = meta(server, "movie", found["id"])
+        assert page["behaviorHints"]["defaultVideoId"] == found["id"]
+        assert len(server.streams("movie", found["id"])) == 1
+
+
+def test_torrent_can_be_opened_after_a_restart(run_server, ncore):
+    ncore.add("8", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=None)
+    with run_server() as server:
+        (found,) = search(server, "movie", "film")
+    with run_server() as server:
+        assert meta(server, "movie", found["id"])["name"] == "Film.1080p"
+        assert len(server.streams("movie", found["id"])) == 1
+
+
+def test_search_can_be_turned_off(run_server, ncore):
+    ncore.add("8", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=None)
+    with run_server() as server:
+        server.prefer(player_search=False)
+        assert search(server, "movie", "film") == []
+        assert ncore.searches == 0
+        assert search(server, "movie", "") == []
+
+
+@pytest.mark.parametrize(
+    ("identifier", "status"),
+    [("hunsource:ncore:999", 404), ("hunsource:nincs:1", 404), ("tt1234567", 400), ("hunsource:../x:1", 404)],
+)
+def test_unknown_torrent(run_server, identifier, status):
+    with run_server() as server:
+        answer = server.client.get(f"/api/{server.api_key}/stremio/meta/movie/{identifier}.json")
+        assert answer.status_code == status
+
+
+def test_manifest_offers_the_search(run_server):
+    with run_server() as server:
+        manifest = server.client.get(f"/api/{server.api_key}/stremio/manifest.json").json()
+        assert [catalog["type"] for catalog in manifest["catalogs"]] == ["movie", "series"]
+        assert "hunsource:" in manifest["resources"][0]["idPrefixes"]
+
+
+@pytest.mark.parametrize(
+    ("contents", "expected"),
+    [
+        (torrent("Ocean's 8", "Ocean's 8.mkv"), []),
+        (torrent("Sorozat.S02E05.1080p", "sorozat.s02e05.mkv"), [(2, 5)]),
+        (torrent("Anime", "Anime - 01.mkv", "Anime - 02.mkv", "NCOP 03.mkv"), [(1, 1), (1, 2)]),
+        (torrent("Sorozat", "2. évad/01.avi", "1. évad/01.avi", "1. évad/02.avi"), [(1, 1), (1, 2), (2, 1)]),
+        (torrent("Film", "Film.mkv", "Sample/sample.mkv"), []),
+    ],
+)
+def test_episodes_of_a_torrent(contents, expected):
+    assert [(episode.season, episode.number) for episode in list_episodes(contents)] == expected

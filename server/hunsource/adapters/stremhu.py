@@ -96,6 +96,7 @@ class OldServer:
                 "hidden_sources": sorted(_known(excluded, _SOURCES)),
                 "hide_hdr": "hdr10" in excluded,
                 "min_seeders": min(max(user.get("torrent_seed") or 0, 0), 1000),
+                "player_search": bool(user.get("enable_catalog_search", True)),
                 "borrow_subtitles": bool(user.get("enable_fallback_subtitles")),
             }
         )

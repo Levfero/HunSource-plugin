@@ -60,6 +60,13 @@ are at the end of `server/pyproject.toml`.
 8. `Playback.choices` puts downloaded torrents first, then the one this user watched last.
 9. `Playback.token` gives every result a signed link.
 
+**Search** – `GET /api/{key}/stremio/catalog/{type}/search/search={text}.json`
+
+1. `Discovery.search` asks every tracker by name, and reads the `.torrent` files of the results. A torrent with episodes is a
+   series, the others are movies.
+2. Our own identifiers (`hunsource:{tracker}:{torrent}:{file}`) lead straight to a file: `Discovery.find_listed` gives a single
+   source, and from there everything is the same as above. The user's preferences do not hide what was chosen by name.
+
 **Playback** – `GET /api/{key}/stream/{token}`
 
 1. `Playback.open` checks the token and the range. There is no network traffic yet.

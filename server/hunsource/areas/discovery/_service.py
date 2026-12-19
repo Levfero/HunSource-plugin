@@ -6,16 +6,24 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import _steps
-from hunsource.areas.discovery._model import Credentials, Findings, Query, Source, TrackerHit, TrackerState
-from hunsource.areas.discovery._picking import pick_file
+from hunsource.areas.discovery._model import (
+    Credentials,
+    Findings,
+    Listing,
+    Query,
+    Source,
+    TrackerHit,
+    TrackerState,
+)
+from hunsource.areas.discovery._picking import largest_video, list_episodes, pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
-from hunsource.areas.discovery._titles import is_about, queries
+from hunsource.areas.discovery._titles import is_about, plain, queries
 from hunsource.areas.discovery._tracks import Tracks, parse_tracks
 from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
-from hunsource.areas.engine import read_torrent
-from hunsource.areas.metadata import Media, MediaId, Metadata
+from hunsource.areas.engine import Torrent, TorrentFile, read_torrent
+from hunsource.areas.metadata import Episode, Media, MediaId, Metadata
 from hunsource.core.cache import Cache
 from hunsource.core.db import Database, Table
 from hunsource.core.errors import AppError, NotFound, Unavailable
@@ -31,6 +39,8 @@ _IDENTIFY_TIMEOUT_SECONDS = 10
 _NUMBERS_TIMEOUT_SECONDS = 5
 _NAME_SEARCH_TIMEOUT_SECONDS = 20
 _MAX_HITS_PER_TRACKER = 40
+_MAX_LISTED = 40
+_MAX_REMEMBERED_HITS = 2000
 # The details page is only asked for the results that the viewer is likely to see.
 _DESCRIBED_SOURCES = 10
 _TRACKS_TIMEOUT_SECONDS = 2
@@ -49,6 +59,8 @@ class Discovery:
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
             max_entries=1000, ttl_seconds=1800, stale_seconds=24 * 3600
         )
+        self._listings: Cache[str, list[Listing]] = Cache(max_entries=50, ttl_seconds=300)
+        self._listed: dict[tuple[str, str], TrackerHit] = {}
         self._background: set[asyncio.Task[Tracks | None]] = set()
 
     async def start(self) -> None:
@@ -122,6 +134,66 @@ class Discovery:
             problem = self._problems.get(kind.id)
             states.append(TrackerState(kind.id, kind.name, kind.has_two_factor, username, problem))
         return states
+
+    async def search(self, text: str, *, series: bool) -> list[Listing]:
+        """The torrents with this name, the ones with the most seeders first."""
+        # Players ask for the movies and the series separately, at the same time.
+        words = plain(text)
+        found = await self._listings.get(words, lambda: self._list(Query(words, by_name=True)))
+        return [listing for listing in found if bool(listing.episodes) == series]
+
+    async def _list(self, query: Query) -> list[Listing]:
+        hits, _ = await self._search([(tracker, query) for tracker in self._trackers.values()])
+        hits.sort(key=lambda hit: hit.seeders, reverse=True)
+        found = await asyncio.gather(*(self._listing(hit) for hit in hits[:_MAX_LISTED]))
+        return [listing for listing in found if listing]
+
+    async def _listing(self, hit: TrackerHit) -> Listing | None:
+        torrent = await self._fetch(hit)
+        if torrent is None or largest_video(torrent) is None:
+            return None
+        self._listed.pop((hit.tracker_id, hit.torrent_id), None)
+        self._listed[hit.tracker_id, hit.torrent_id] = hit
+        while len(self._listed) > _MAX_REMEMBERED_HITS:
+            del self._listed[next(iter(self._listed))]
+        return self._describe_listing(hit, torrent)
+
+    def _describe_listing(self, hit: TrackerHit, torrent: Torrent) -> Listing:
+        return Listing(
+            tracker_id=hit.tracker_id,
+            torrent_id=hit.torrent_id,
+            tracker=available_trackers()[hit.tracker_id].name,
+            name=torrent.name,
+            imdb_id=hit.imdb_id,
+            seeders=hit.seeders,
+            size=sum(file.size for file in torrent.files),
+            episodes=list_episodes(torrent),
+        )
+
+    async def listing(self, tracker_id: str, torrent_id: str) -> Listing:
+        """A torrent that an earlier search has found."""
+        hit, torrent = await self._listed_torrent(tracker_id, torrent_id)
+        return self._describe_listing(hit, torrent)
+
+    async def find_listed(self, tracker_id: str, torrent_id: str, file_index: int | None) -> Findings:
+        """The chosen file of such a torrent, or its largest video."""
+        hit, torrent = await self._listed_torrent(tracker_id, torrent_id)
+        if file_index is None:
+            file = largest_video(torrent)
+        else:
+            file = next((file for file in torrent.files if file.index == file_index), None)
+        if file is None:
+            raise NotFound("A torrentben nincs ilyen fájl.")
+        episodes = (Episode(e.season, e.number) for e in list_episodes(torrent) if e.file == file)
+        source = self._describe(hit, torrent, file, Media((), episodes=tuple(episodes)))
+        return Findings(tuple(await self._with_tracks([source])), ())
+
+    async def _listed_torrent(self, tracker_id: str, torrent_id: str) -> tuple[TrackerHit, Torrent]:
+        torrent = read_torrent(await self.torrent_file(tracker_id, torrent_id))
+        if tracker_id not in available_trackers():
+            raise NotFound(f"Ismeretlen tracker: {tracker_id}")
+        unknown = TrackerHit(tracker_id, torrent_id, "", None, 0, hungarian=False, resolution=None)
+        return self._listed.get((tracker_id, torrent_id), unknown), torrent
 
     async def find(self, media_id: MediaId) -> Findings:
         """Every playable source."""
@@ -267,21 +339,27 @@ class Discovery:
         return [source for source in found if source]
 
     async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
-        """The playable file of a result; one broken torrent must not spoil the other results."""
+        """The playable file of a result, if it has one."""
+        torrent = await self._fetch(hit)
+        if torrent is None or (check_title and not is_about(torrent.name, media)):
+            return None
+        file = pick_file(torrent, media)
+        return self._describe(hit, torrent, file, media) if file else None
+
+    async def _fetch(self, hit: TrackerHit) -> Torrent | None:
+        """The contents of a result; one broken torrent must not spoil the other results."""
         tracker = self._trackers.get(hit.tracker_id)
         if tracker is None:  # its account has just been removed
             return None
         try:
             async with asyncio.timeout(_FETCH_TIMEOUT_SECONDS):
-                torrent = read_torrent(await self._torrent_data(tracker, hit))
+                return read_torrent(await self._torrent_data(tracker, hit))
         except Exception as error:
             logger.warning("A torrent kimarad: %s/%s %s", hit.tracker_id, hit.torrent_id, describe(error))
             return None
-        if check_title and not is_about(torrent.name, media):
-            return None
-        file = pick_file(torrent, media)
-        if file is None:
-            return None
+
+    def _describe(self, hit: TrackerHit, torrent: Torrent, file: TorrentFile, media: Media) -> Source:
+        tracker = available_trackers()[hit.tracker_id]
         assume_hungarian = tracker.is_hungarian or hit.hungarian
         subtitles = find_subtitles(torrent, file, media, assume_hungarian=assume_hungarian)
         return _steps.describe(hit, tracker.name, torrent, file, subtitles)

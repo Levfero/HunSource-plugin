@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, quote
 from fastapi import APIRouter, Request
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.catalog import CATALOGS, TORRENT_PREFIXES, parse_torrent_id
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
@@ -32,7 +33,7 @@ _LANGUAGES = {
 }
 type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]
-_ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:"]
+_ID_PREFIXES = ["tt", "tmdb:", "tvdb:", "kitsu:", "mal:", "anime:", *TORRENT_PREFIXES]
 
 
 # Nuvio's own apps can show styled subtitles, and choose the first one by themselves. The number is the size
@@ -51,6 +52,11 @@ def stremio_router(
     version: str,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
+
+    async def find(media_id: str) -> Findings:
+        if chosen := parse_torrent_id(media_id):
+            return await discovery.find_listed(*chosen)
+        return await discovery.find(_parse_media_id(media_id))
 
     def offer_subtitles(
         request: Request, user: User, source: Source, findings: Findings, wanted: Preferences
@@ -85,8 +91,12 @@ def stremio_router(
             "resources": [
                 {"name": name, "types": _TYPES, "idPrefixes": _ID_PREFIXES}
                 for name in ("stream", "subtitles")
+            ]
+            + [
+                "catalog",
+                {"name": "meta", "types": ["movie", "series"], "idPrefixes": TORRENT_PREFIXES},
             ],
-            "catalogs": [],
+            "catalogs": CATALOGS,
             "behaviorHints": {"configurable": False},
         }
 
@@ -97,8 +107,9 @@ def stremio_router(
         user = await accounts.by_api_key(api_key)
         base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
-        everything = await discovery.find(_parse_media_id(media_id))
-        findings = arrange(everything, wanted)
+        everything = await find(media_id)
+        # What was chosen by name is wanted, whatever the preferences say.
+        findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted)
         problems = findings.problems
         if vpn.blocks_traffic:
             problems += ("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.",)
@@ -120,7 +131,7 @@ def stremio_router(
         request: Request, api_key: str, media_type: MediaType, media_id: str, extra: str = ""
     ) -> dict[str, list[dict[str, str]]]:
         user = await accounts.by_api_key(api_key)
-        findings = await discovery.find(_parse_media_id(media_id))
+        findings = await find(media_id)
         # Subtitles of a different release would be out of sync, so nothing is better than a guess.
         played = _find_played(findings.sources, request) or await playback.now_playing(
             user.id, findings.sources

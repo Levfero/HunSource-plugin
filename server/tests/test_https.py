@@ -167,8 +167,8 @@ def test_taken_port_is_explained(run_server, catalogs, authority):
 @pytest.mark.parametrize(
     ("host", "address"),
     [
-        ("192.168.1.23", "https://192-168-1-23.local-ip.medicmobile.org:7443"),
-        ("192-168-1-23.local-ip.medicmobile.org", "https://192-168-1-23.local-ip.medicmobile.org:7443"),
+        ("192.168.1.50", "https://192-168-1-50.local-ip.medicmobile.org:7443"),
+        ("192-168-1-50.local-ip.medicmobile.org", "https://192-168-1-50.local-ip.medicmobile.org:7443"),
         ("127.0.0.1", None),
         ("8.8.8.8", None),
         ("localhost", None),
