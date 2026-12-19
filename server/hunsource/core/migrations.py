@@ -29,4 +29,9 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE tracker_accounts ADD COLUMN cookie VARCHAR",
         "ALTER TABLE tracker_accounts ADD COLUMN user_agent VARCHAR",
     ],
+    [
+        # SQLite needs a constant here, so the real value comes after it.
+        "ALTER TABLE torrent_files ADD COLUMN used_at DATETIME NOT NULL DEFAULT '2000-01-01 00:00:00.000000'",
+        "UPDATE torrent_files SET used_at = strftime('%Y-%m-%d %H:%M:%f000', 'now')",
+    ],
 ]

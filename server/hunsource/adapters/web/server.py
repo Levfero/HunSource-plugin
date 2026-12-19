@@ -1,12 +1,14 @@
-"""The settings and the log of the server."""
+"""The settings, the backups and the log of the server."""
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.web.access import Access
 from hunsource.areas.engine import Engine, Limits
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.retention import Policy, Retention
+from hunsource.core.backup import Backup, Backups
 from hunsource.core.log import LogLine, RecentLog
 from hunsource.core.settings import SettingsStore
 
@@ -26,6 +28,7 @@ def server_router(
     retention: Retention,
     engine: Engine,
     metadata: Metadata,
+    backups: Backups,
     log: RecentLog,
     access: Access,
 ) -> APIRouter:
@@ -51,6 +54,19 @@ def server_router(
     @router.put("/settings/tmdb", status_code=204)
     async def set_tmdb_key(key: TmdbKey) -> None:
         await metadata.set_tmdb_key(key.api_key)
+
+    @router.get("/backups")
+    async def list_backups() -> list[Backup]:
+        """The newest first."""
+        return backups.all()
+
+    @router.post("/backups", status_code=201)
+    async def make_backup() -> Backup:
+        return await backups.make()
+
+    @router.get("/backups/{backup}", response_class=FileResponse)
+    async def download_backup(backup: str) -> FileResponse:
+        return FileResponse(backups.file(backup), filename=backup)
 
     @router.get("/log")
     async def read_log() -> list[LogLine]:

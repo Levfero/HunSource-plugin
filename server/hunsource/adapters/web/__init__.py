@@ -21,6 +21,7 @@ from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.areas.vpn import Vpn
+from hunsource.core.backup import Backups
 from hunsource.core.log import RecentLog
 from hunsource.core.settings import SettingsStore
 
@@ -36,6 +37,7 @@ def web_router(
     metadata: Metadata,
     vpn: Vpn,
     https: HttpsServer,
+    backups: Backups,
     log: RecentLog,
     addresses: Addresses,
     version: str,
@@ -50,5 +52,5 @@ def web_router(
     router.include_router(torrents_router(retention, engine, access))
     router.include_router(playbacks_router(playback, accounts, access))
     router.include_router(network_router(https, vpn, access))
-    router.include_router(server_router(settings, retention, engine, metadata, log, access))
+    router.include_router(server_router(settings, retention, engine, metadata, backups, log, access))
     return router

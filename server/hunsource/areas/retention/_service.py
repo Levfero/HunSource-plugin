@@ -3,7 +3,7 @@ import logging
 import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 _FIRST_LOOK_SECONDS = 10 * 60  # after the start; this is also when a missed cleanup is made up for
 _LOOK_SECONDS = 5 * 60  # how often to see if it is time; the computer may have been asleep
 _ASK_AGAIN_SECONDS = 30 * 60  # how old an answer of a tracker may be on the page of the torrents
+_UNUSED = timedelta(days=90)  # how long a .torrent file stays after it was last found or played
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
 
 
@@ -220,6 +221,9 @@ class Retention:
         if to_local(now) < next_cleanup(await self._last_cleanup(), await self.policy()):
             return []
         removed = await self.clean_up(now)
+        keep = {(row.tracker_id, row.torrent_id) for row in (await self._sources()).values()}
+        if count := await self._discovery.forget_unused(now - _UNUSED, keep=keep):
+            logger.info("Törölt, rég nem használt .torrent fájlok: %d", count)
         await self._settings.save(LastCleanup(local_time=to_local(now)))
         return removed
 

@@ -177,6 +177,9 @@ ADMIN_ONLY = [
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
     ("GET", "/log"),
+    ("GET", "/backups"),
+    ("POST", "/backups"),
+    ("GET", "/backups/abc"),
     ("GET", "/playbacks"),
     ("PUT", "/settings/limits"),
     ("GET", "/https"),
@@ -209,7 +212,7 @@ def test_every_address_is_listed_here(server):
         for method in methods:
             generic = path.removeprefix("/web").replace("{user_id}", "{self}")
             generic = generic.replace("{tracker_id}", "ncore").replace("{info_hash}", "abc")
-            generic = generic.replace("{server_id}", "abc")
+            generic = generic.replace("{server_id}", "abc").replace("{backup}", "abc")
             assert (method.upper(), generic) in known
 
 
@@ -525,6 +528,7 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         INSERT INTO users VALUES ('1', 'anna', 'kulcs');
         CREATE TABLE watched_torrents (info_hash VARCHAR NOT NULL PRIMARY KEY, tracker_id VARCHAR NOT NULL,
                                        torrent_id VARCHAR NOT NULL, watched_at DATETIME NOT NULL);
+        CREATE TABLE torrent_files (tracker_id VARCHAR NOT NULL, torrent_id VARCHAR NOT NULL, data BLOB);
         CREATE TABLE tracker_accounts (tracker_id VARCHAR NOT NULL PRIMARY KEY, username VARCHAR NOT NULL,
                                        password VARCHAR NOT NULL, totp_secret VARCHAR);
         """

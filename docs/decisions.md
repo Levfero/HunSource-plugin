@@ -122,11 +122,17 @@ The "Continue watching" list of Stremio and Nuvio uses the stored link even week
 together with the user's API key. The format matches that of StremHU Source, so with the same signing key the old links can
 be read as well.
 
+Only the `.torrent` file behind a link is not kept forever. After 90 days in which no search has found it and nobody has
+played it, it is deleted, unless its torrent is still on the disk. Opening the title from the list brings it back.
+
 ## Database changes are numbered steps
 
 There is already data worth keeping, so a change to an existing table is an SQL step in `core/migrations.py`, and SQLite
 itself remembers how many of them have run. They run in one transaction: a failed update leaves everything as it was. A
 separate migration tool would be more than a single SQLite file needs.
+
+An earlier version cannot read the changed database, so a backup is made right before the first step (`core/backup.py`). A
+backup is an ordinary ZIP file. It is put back from the command line, because the server must not run in the meantime.
 
 ## Settings belong to the browser, not to the environment
 

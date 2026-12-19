@@ -26,6 +26,7 @@ from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.areas.subtitles import Subtitles
 from hunsource.areas.vpn import Vpn
+from hunsource.core.backup import Backups
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.log import RecentLog
@@ -47,6 +48,9 @@ class Services:
     ) -> None:
         self.transport = transport
         self.db = Database(config.database_path)
+        self.backups = Backups(self.db, config.data_dir)
+        if self.db.is_outdated():
+            self.backups.make_now()  # the earlier version could not read it any more
         self.db.prepare()
         self.log = RecentLog()
         self.settings = SettingsStore(self.db)
@@ -70,9 +74,11 @@ class Services:
             await self.metadata.start()
             await self.discovery.start()
             await self.retention.start()
+            self.backups.start()
             try:
                 yield
             finally:
+                await self.backups.close()
                 await self.playback.close()
                 await self.retention.close()
         finally:
@@ -139,6 +145,7 @@ def create_app(config: Config, services: Services) -> FastAPI:
             services.metadata,
             services.vpn,
             https,
+            services.backups,
             services.log,
             addresses,
             VERSION,

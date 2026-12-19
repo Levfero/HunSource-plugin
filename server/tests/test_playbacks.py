@@ -122,6 +122,7 @@ def test_watched_torrents_of_an_earlier_version_still_count(tmp_path):
         CREATE TABLE watched (user_id VARCHAR NOT NULL, info_hash VARCHAR NOT NULL,
                               watched_at DATETIME NOT NULL, PRIMARY KEY (user_id, info_hash));
         INSERT INTO watched VALUES ('1', 'abc', '2026-12-01 10:00:00.000000');
+        CREATE TABLE torrent_files (tracker_id VARCHAR NOT NULL, torrent_id VARCHAR NOT NULL, data BLOB);
         CREATE TABLE tracker_accounts (tracker_id VARCHAR NOT NULL PRIMARY KEY, username VARCHAR NOT NULL,
                                        password VARCHAR NOT NULL, totp_secret VARCHAR);
         CREATE TABLE watched_torrents (info_hash VARCHAR NOT NULL PRIMARY KEY, tracker_id VARCHAR NOT NULL,

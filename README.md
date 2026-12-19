@@ -61,6 +61,17 @@ see what is left of each.
 
 The data folder also contains your tracker passwords and VPN keys: do not share it, and protect its backups as well.
 
+**Backup.** The server saves its database every day, and before every update that changes it, to `backups` in the data folder.
+Those of the last seven days are kept, and can be downloaded under *Szerver*. To put one back:
+
+```bash
+docker compose stop
+docker compose run --rm hunsource python -m hunsource restore hunsource-2026-12-19-040000.zip
+docker compose up -d
+```
+
+A backup from another computer has to be copied to the `backups` folder first. The downloaded torrents are not in it.
+
 ## Development
 
 You need Python, [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org/) 24.

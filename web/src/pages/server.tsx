@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
+import { ago, size } from "../format";
 import { t } from "../language";
 import { Help } from "../puli";
 import {
@@ -32,6 +33,7 @@ export function ServerPage() {
             </div>
             <div>
               <HttpsCard />
+              <Backups />
               <TmdbForm isOn={has_tmdb_key} />
             </div>
           </div>
@@ -157,6 +159,58 @@ function StorageForm({ saved }: { saved: Policy }) {
           {t("Mentés")}
         </button>
       </form>
+    </Card>
+  );
+}
+
+function Backups() {
+  const backups = api.useQuery("get", "/web/backups");
+  const make = api.useMutation("post", "/web/backups");
+  return (
+    <Card
+      title={t("Biztonsági mentés")}
+      aside={
+        <Help about={t("Mi van a mentésben?")}>
+          <p>
+            {t(
+              "Minden, amit nem lehet újra letölteni: a felhasználók, a beállítások, a trackerek fiókjai, az előzmények és a lejátszó címei. A letöltött filmek nincsenek benne.",
+            )}
+          </p>
+          <p>
+            {t(
+              "A szerver naponta készít egyet, és frissítés előtt is. Az utolsó hét napét tartja meg. Néha tölts le egyet más gépre is, mert a lemez hibája a mentéseket is elviheti.",
+            )}
+          </p>
+          <p>{t("Visszaállítani a README leírása szerint lehet, leállított szerverrel.")}</p>
+        </Help>
+      }
+    >
+      <p>{t("A jelszavaid is benne vannak, ezért ne oszd meg senkivel.")}</p>
+      <Loaded query={backups}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="hint">{t("Még nincs mentés. Az első indulás után öt perccel készül el.")}</p>
+          ) : (
+            <ul className="list">
+              {list.map((backup) => (
+                <li key={backup.name}>
+                  <div>
+                    {ago(backup.at)}
+                    <small className="hint">{size(backup.size)}</small>
+                  </div>
+                  <a className="button" href={`/web/backups/${backup.name}`} download={backup.name}>
+                    {t("Letöltés")}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+      <Result error={make.error} done={make.isSuccess && t("Elkészült.")} />
+      <button type="button" disabled={make.isPending} onClick={() => make.mutate({})}>
+        {make.isPending ? t("Mentés…") : t("Mentés most")}
+      </button>
     </Card>
   );
 }

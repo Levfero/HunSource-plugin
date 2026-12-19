@@ -1,9 +1,11 @@
 import asyncio
 import logging
+from collections.abc import Collection
 from dataclasses import replace
+from datetime import datetime, timedelta
 
 import httpx2 as httpx
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import _steps
@@ -27,6 +29,7 @@ from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.engine import Torrent, TorrentFile, read_torrent
 from hunsource.areas.metadata import Episode, Media, MediaId, Metadata
 from hunsource.core.cache import Cache
+from hunsource.core.clock import utc_now
 from hunsource.core.db import Database, Table
 from hunsource.core.errors import AppError, InvalidRequest, NotFound, Unavailable
 from hunsource.core.log import describe
@@ -455,7 +458,9 @@ class Discovery:
 
     async def save_torrent(self, tracker_id: str, torrent_id: str, data: bytes) -> None:
         read_torrent(data)  # do not store a broken file
-        await self._save(TorrentFileRow(tracker_id=tracker_id, torrent_id=torrent_id, data=data))
+        await self._save(
+            TorrentFileRow(tracker_id=tracker_id, torrent_id=torrent_id, data=data, used_at=utc_now())
+        )
 
     async def _save(self, row: Table) -> None:
         """Inserts the row, or replaces the one with the same key."""
@@ -468,7 +473,36 @@ class Discovery:
     async def _stored(self, tracker_id: str, torrent_id: str) -> bytes | None:
         def work(session: Session) -> bytes | None:
             row = session.get(TorrentFileRow, (tracker_id, torrent_id))
-            return row.data if row else None
+            if row is None:
+                return None
+            if (now := utc_now()) - row.used_at > timedelta(days=1):
+                row.used_at = now
+            return row.data
+
+        return await self._db.run(work)
+
+    async def forget_unused(self, before: datetime, *, keep: Collection[tuple[str, str]]) -> int:
+        """Deletes the .torrent files not needed since then, except those of the given torrents.
+
+        Returns how many there were. Playback links to them stop working, but a search finds them again.
+        """
+
+        def work(session: Session) -> int:
+            keys = session.execute(
+                select(TorrentFileRow.tracker_id, TorrentFileRow.torrent_id).where(
+                    TorrentFileRow.used_at < before
+                )
+            )
+            unused = [
+                (tracker_id, torrent_id)
+                for tracker_id, torrent_id in keys
+                if (tracker_id, torrent_id) not in keep
+            ]
+            for table in (TorrentFileRow, TracksRow):
+                for key in unused:
+                    if row := session.get(table, key):
+                        session.delete(row)
+            return len(unused)
 
         return await self._db.run(work)
 

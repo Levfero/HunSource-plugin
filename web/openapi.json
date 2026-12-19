@@ -30,6 +30,30 @@
         "title": "Announcing",
         "type": "object"
       },
+      "Backup": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "at",
+          "size"
+        ],
+        "title": "Backup",
+        "type": "object"
+      },
       "Card": {
         "description": "Two templates, see `_language.py`. The files that AIOStreams exports have the same shape.",
         "properties": {
@@ -1467,6 +1491,77 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/web/backups": {
+      "get": {
+        "description": "The newest first.",
+        "operationId": "list_backups_web_backups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Backup"
+                  },
+                  "title": "Response List Backups Web Backups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Backups"
+      },
+      "post": {
+        "operationId": "make_backup_web_backups_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Make Backup"
+      }
+    },
+    "/web/backups/{backup}": {
+      "get": {
+        "operationId": "download_backup_web_backups__backup__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "backup",
+            "required": true,
+            "schema": {
+              "title": "Backup",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Backup"
+      }
+    },
     "/web/cards": {
       "get": {
         "operationId": "choices_web_cards_get",

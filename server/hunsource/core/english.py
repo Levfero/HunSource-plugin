@@ -50,6 +50,13 @@ ENGLISH: dict[str, str] = {
         "This is not a cookie. It should look like this: name=value; othername=othervalue"
     ),
     "Add meg a jelszót is.": "Enter the password too.",
+    "Nincs ilyen mentés.": "There is no such backup.",
+    "Ez nem a HunSource mentése.": "This is not a backup of HunSource.",
+    "A mentés sérült, nem olvasható.": "The backup is damaged, it cannot be read.",
+    "Ezt a mentést a HunSource egy újabb változata készítette. Előbb frissíts.": (
+        "This backup was made by a newer version of HunSource. Update first."
+    ),
+    "A szerver még fut. Állítsd le, és próbáld újra.": "The server is still running. Stop it, and try again.",
     "A(z) {tracker} belépés után is a bejelentkező oldalt adja.": (
         "{tracker} keeps showing the login page even after logging in."
     ),
