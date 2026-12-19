@@ -29,6 +29,9 @@ same address that you use here, so `localhost` is only good for players on the s
 
 Other people get their own address, stream list and history under *Felhasználók*.
 
+What comes first in the stream list and what a result looks like can be set under *Streamlista*. Templates saved from
+AIOStreams can be loaded there too.
+
 **HTTPS.** Some players only accept the add-on this way. It can be turned on under *Szerver*, with a free certificate for local
 addresses, with a free name from DuckDNS or myaddr, or with your own certificate, and uses port 7443. Behind a reverse proxy
 that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL` to the address that the outside world sees.

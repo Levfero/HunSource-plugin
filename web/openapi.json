@@ -30,6 +30,119 @@
         "title": "Announcing",
         "type": "object"
       },
+      "Card": {
+        "description": "Two templates, see `_language.py`. The files that AIOStreams exports have the same shape.",
+        "properties": {
+          "description": {
+            "maxLength": 10000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 10000,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "Card",
+        "type": "object"
+      },
+      "CardChoices": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldView"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetView"
+            },
+            "title": "Presets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "presets",
+          "fields"
+        ],
+        "title": "CardChoices",
+        "type": "object"
+      },
+      "CardDraft": {
+        "description": "What is on the page, even if it has not been saved.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/Card"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Languages",
+            "type": "array"
+          },
+          "text_language": {
+            "$ref": "#/components/schemas/Language"
+          }
+        },
+        "required": [
+          "card",
+          "text_language",
+          "languages"
+        ],
+        "title": "CardDraft",
+        "type": "object"
+      },
+      "CardExample": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "CardExample",
+        "type": "object"
+      },
+      "CardPreview": {
+        "properties": {
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/CardExample"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown",
+            "type": "array"
+          }
+        },
+        "required": [
+          "examples",
+          "unknown"
+        ],
+        "title": "CardPreview",
+        "type": "object"
+      },
       "Criterion": {
         "enum": [
           "language",
@@ -69,6 +182,29 @@
           "ip"
         ],
         "title": "DynamicNameChoice",
+        "type": "object"
+      },
+      "FieldView": {
+        "properties": {
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "meaning",
+          "example"
+        ],
+        "title": "FieldView",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -465,6 +601,16 @@
             "title": "Borrow Subtitles",
             "type": "boolean"
           },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Card"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hidden_codecs": {
             "default": [],
             "items": {
@@ -570,6 +716,28 @@
           }
         },
         "title": "Preferences",
+        "type": "object"
+      },
+      "PresetView": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/Card"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "card"
+        ],
+        "title": "PresetView",
         "type": "object"
       },
       "Resolution": {
@@ -1278,6 +1446,63 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/web/cards": {
+      "get": {
+        "operationId": "choices_web_cards_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Choices"
+      }
+    },
+    "/web/cards/preview": {
+      "post": {
+        "description": "Answers 400 if the template cannot be understood.",
+        "operationId": "show_web_cards_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show"
+      }
+    },
     "/web/https": {
       "get": {
         "operationId": "read_https_web_https_get",

@@ -3,6 +3,7 @@ import { api, type Schemas } from "../api";
 import type { PageProps } from "../app";
 import { LANGUAGE_OPTIONS, t } from "../language";
 import { Card, Check, Field, Loaded, OrderedChoice, Page, Result, Select } from "../ui";
+import { CardEditor } from "./cards";
 
 type Preferences = Schemas["Preferences"];
 
@@ -146,6 +147,12 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
           </Field>
         </div>
       </Card>
+      <CardEditor
+        card={wanted.card ?? null}
+        language={wanted.text_language}
+        favourites={wanted.languages}
+        onChange={(card) => set({ card })}
+      />
       <Card title={t("Feliratok")}>
         <Check
           label={t("Magyar felirat másik torrentből, ha a nézettben nincs")}

@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from hunsource.areas.cards import check
 from hunsource.areas.preferences._model import Preferences
 from hunsource.areas.preferences._store import PreferencesRow
 from hunsource.core.db import Database
@@ -18,6 +19,8 @@ class PreferenceStore:
         return parse_or_default(Preferences, await self._db.run(work))
 
     async def save(self, user_id: str, preferences: Preferences) -> None:
+        if preferences.card:
+            check(preferences.card)
         row = PreferencesRow(user_id=user_id, value=preferences.model_dump_json())
 
         def work(session: Session) -> None:

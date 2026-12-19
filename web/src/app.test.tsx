@@ -409,3 +409,65 @@ test("a free name is set up in the background", async () => {
     },
   ]);
 });
+
+test("a card can be chosen, written, loaded from a file and saved", async () => {
+  const card = (name: string) => ({ name, description: "leírás" });
+  answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
+  answers["PUT /web/users/1/preferences"] = (body) => ({ body });
+  answers["GET /web/cards"] = () => ({
+    body: {
+      presets: [
+        { id: "default", label: "Alap", card: card("alap") },
+        { id: "short", label: "Tömör", card: card("tömör") },
+      ],
+      fields: [{ name: "stream.size", meaning: "A fájl mérete", example: "12" }],
+    },
+  });
+  answers["POST /web/cards/preview"] = (body) => {
+    const { name } = (body as { card: { name: string } }).card;
+    return name.includes("hibás")
+      ? { status: 400, body: { detail: "Hiba a sablonban." } }
+      : { body: { examples: [{ name: `kép: ${name}`, description: "d" }], unknown: ["stream.nincs"] } };
+  };
+  const saved = () => requests.filter(({ what }) => what.startsWith("PUT")).at(-1)?.body;
+  open("/lista");
+  expect(await screen.findByText("kép: alap")).toBeTruthy();
+  expect(screen.getByText(/üresen maradnak: stream.nincs/)).toBeTruthy();
+
+  const look = screen.getByLabelText("Kinézet") as HTMLSelectElement;
+  fireEvent.change(look, { target: { value: "short" } });
+  expect(await screen.findByText("kép: tömör")).toBeTruthy();
+  click("Mentés");
+  await waitFor(() => expect(saved()).toEqual({ ...PREFERENCES, card: card("tömör") }));
+
+  fireEvent.change(look, { target: { value: "custom" } });
+  const name = (await screen.findByLabelText("Név")) as HTMLTextAreaElement;
+  fireEvent.focus(name);
+  name.setSelectionRange(0, 3);
+  fireEvent.click(screen.getByRole("button", { name: "{stream.size}", hidden: true }));
+  expect(name.value).toBe("{stream.size}ör");
+  expect(look.value).toBe("custom");
+
+  // The last good picture stays while the template is wrong.
+  expect(await screen.findByText("kép: {stream.size}ör")).toBeTruthy();
+  fireEvent.change(name, { target: { value: "hibás" } });
+  expect((await screen.findByRole("alert")).textContent).toBe("Hiba a sablonban.");
+  expect(screen.getByText("kép: {stream.size}ör")).toBeTruthy();
+
+  const load = (text: string) =>
+    fireEvent.change(screen.getByLabelText("Betöltés fájlból"), {
+      target: { files: [new File([text], "formatter.json")] },
+    });
+  load('{"valami": 1}');
+  expect(await screen.findByText(/Ez nem sablonfájl/)).toBeTruthy();
+  load(JSON.stringify({ ...card("saját"), other: 1 }));
+  await waitFor(() => expect(name.value).toBe("saját"));
+  expect(screen.queryByText(/Ez nem sablonfájl/)).toBeNull();
+  const file = screen.getByText("Mentés fájlba").getAttribute("href") ?? "";
+  expect(JSON.parse(decodeURIComponent(file.slice(file.indexOf(",") + 1)))).toEqual(card("saját"));
+
+  click("Vissza az alapra");
+  expect(look.value).toBe("default");
+  click("Mentés");
+  await waitFor(() => expect(saved()).toEqual({ ...PREFERENCES, card: null }));
+});

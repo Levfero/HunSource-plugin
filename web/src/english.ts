@@ -116,6 +116,24 @@ export const ENGLISH = {
   "A lejátszó keresője a trackereken is keressen": "The search of the player also searches the trackers",
   "Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá.":
     "This also finds what the catalogues do not know. If you added the add-on before this existed, add it again once.",
+  "A találatok kinézete": "Look of the results",
+  "Így néz ki egy-egy találat a lejátszóban. Az előnézet kitalált filmekkel készül.":
+    "This is what a result looks like in the player. The preview uses made-up films.",
+  Kinézet: "Look",
+  Egyéni: "Custom",
+  Előnézet: "Preview",
+  "Sablon szerkesztése": "Edit the template",
+  "Ezekhez itt nincs adat, ezért üresen maradnak: {names}":
+    "Nothing is known about these here, so they stay empty: {names}",
+  "A nyelve ugyanaz, mint az AIOStreams sablonjaié, ezért az ott mentett fájl is betölthető. A {group} rész csak akkor jelenik meg, ha minden adat megvan benne.":
+    "Its language is that of the AIOStreams templates, so a file saved there can be loaded too. A {group} part only appears if every field in it has a value.",
+  Leírás: "Description",
+  "Betöltés fájlból": "Load from a file",
+  "Mentés fájlba": "Save to a file",
+  "Vissza az alapra": "Back to the standard one",
+  "Beszúrható adatok": "Fields to insert",
+  "Ez nem sablonfájl: nincs benne „name” és „description”.":
+    "This is not a template file: it has no “name” and “description”.",
   "A lejátszó szövegeinek nyelve": "Language of the texts in the player",
   "Ezen a nyelven írja ki a lejátszóban például azt, hogy egy torrent már letöltődött.":
     "The player uses it to tell, for example, that a torrent has already been downloaded.",

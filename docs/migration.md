@@ -49,6 +49,7 @@ into this project. This is the single list of what is done, and what is left beh
   the playback links are taken over from the old database, without copying the downloads, and with a way back:
   [switching.md](switching.md); torrents can be marked to be kept for good; an image is published from every state of `main`
 - search by name from the player: the torrents of the trackers as movies and series, with a list of episodes for packs
+- the look of the results in the player, with templates in the language of AIOStreams, a preview and cards to choose from
 - who watches what, a limit on parallel streams for each user, limits for the torrent traffic, the codec and the sound in the
   stream list, and showing only the best few results of each resolution
 - Torznab, so that Prowlarr, Sonarr and Radarr can search the trackers and get the `.torrent` files

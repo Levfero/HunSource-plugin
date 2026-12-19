@@ -106,6 +106,16 @@ does not answer, the search goes on without it. They only learn what is being lo
 When libtorrent destroys a session, it waits up to 5 seconds for the trackers while holding the GIL. So the engine pauses
 the session first, and follows the events to see when every tracker has responded.
 
+## The cards speak the template language of AIOStreams
+
+What a result looks like is a template of the user. Instead of inventing a language for it, we follow the one that many already
+know from AIOStreams, so the templates made for that work here too. It was written from its public description: the code and
+the built-in templates of AIOStreams have the AGPL license, so neither may be copied here. Users can load them from a file.
+
+There is one implementation, on the server, and the page asks for a preview while the user is typing. Whatever starts like an
+expression has to be a correct one, otherwise the template cannot be saved; this also means that nothing has to be read twice.
+Fields we know nothing about stay empty, and the page lists them. Our own cards are templates as well, the default included.
+
 ## Playback links never expire
 
 The "Continue watching" list of Stremio and Nuvio uses the stored link even weeks later. A link is only worth anything

@@ -32,6 +32,7 @@ select = ["E", "F", "I", "UP", "B", "W", "ASYNC", "RUF", "SIM", "PTH"]
 ignore = ["B008", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
+"hunsource/areas/cards/_presets.py" = ["E501"]  # a line of a template is a line of the card
 "tests/test_episode_picking.py" = ["E501"]  # a table is easier to read with one case per line
 
 [tool.basedpyright]
@@ -60,7 +61,7 @@ exhaustive = true
 [[tool.importlinter.contracts]]
 name = "The order of the areas"
 type = "layers"
-layers = ["subtitles | preferences", "playback", "retention", "discovery | vpn", "engine | accounts | metadata"]
+layers = ["subtitles | preferences", "cards", "playback", "retention", "discovery | vpn", "engine | accounts | metadata"]
 containers = ["hunsource.areas"]
 exhaustive = true
 
