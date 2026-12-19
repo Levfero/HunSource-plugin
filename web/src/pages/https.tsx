@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
-import { Badge, Card, Check, ConfirmButton, Field, Loaded, Result } from "../ui";
+import { rich, t } from "../language";
+import { Badge, Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Result } from "../ui";
 
 /** A part of the page about the server. */
 export function HttpsCard() {
@@ -9,20 +10,21 @@ export function HttpsCard() {
   });
   const choose = api.useMutation("put", "/web/https");
   return (
-    <Card title="Titkosított kapcsolat (HTTPS)">
+    <Card title={t("Titkosított kapcsolat (HTTPS)")}>
       <p>
-        Egyes lejátszók és böngészők csak így fogadják el a kiegészítőt. A mostani címed mellette ugyanúgy
-        működik tovább.
+        {t(
+          "Egyes lejátszók és böngészők csak így fogadják el a kiegészítőt. A mostani címed mellette ugyanúgy működik tovább.",
+        )}
       </p>
       <Loaded query={https}>
         {({ source, port, problem, is_waiting, address }) => (
           <>
             {is_waiting && (
               <p role="status">
-                A tanúsítvány igénylése folyamatban. Ez néhány percig tart, addig elnavigálhatsz.
+                {t("A tanúsítvány igénylése folyamatban. Ez néhány percig tart, addig elnavigálhatsz.")}
               </p>
             )}
-            {source !== "off" && !problem && !is_waiting && <Badge>Aktív</Badge>}
+            {source !== "off" && !problem && !is_waiting && <Badge>{t("Aktív")}</Badge>}
             {problem && <p className="error">{problem}</p>}
             {source === "off" && (
               <button
@@ -31,42 +33,51 @@ export function HttpsCard() {
                 disabled={choose.isPending}
                 onClick={() => choose.mutate({ body: { source: "local" } })}
               >
-                {choose.isPending ? "Bekapcsolás…" : "Bekapcsolás az otthoni hálózaton"}
+                {choose.isPending ? t("Bekapcsolás…") : t("Bekapcsolás az otthoni hálózaton")}
               </button>
             )}
             {source === "local" &&
               (address ? (
                 <p>
-                  Nyisd meg ezt a címet, és a <em>Lejátszó</em> oldalon onnan másold ki a kiegészítő címét:
+                  {rich("Nyisd meg ezt a címet, és a {page} oldalon onnan másold ki a kiegészítő címét:", {
+                    page: <em>{t("Lejátszó")}</em>,
+                  })}
                   <br />
                   <a href={address}>{address}</a>
                 </p>
               ) : (
                 <p>
-                  A címéhez nyisd meg ezt az oldalt a szerver helyi IP-címén, például:{" "}
-                  <code>http://192.168.1.10:7070</code>
+                  {rich("A címéhez nyisd meg ezt az oldalt a szerver helyi IP-címén, például: {address}", {
+                    address: <code>http://192.168.1.10:7070</code>,
+                  })}
                 </p>
               ))}
             {source === "name" && address && !is_waiting && (
               <p>
-                A szerver ezen a néven érhető el. Nyisd meg, és a <em>Lejátszó</em> oldalon onnan másold ki a
-                kiegészítő címét:
+                {rich(
+                  "A szerver ezen a néven érhető el. Nyisd meg, és a {page} oldalon onnan másold ki a kiegészítő címét:",
+                  { page: <em>{t("Lejátszó")}</em> },
+                )}
                 <br />
                 <a href={address}>{address}</a>
               </p>
             )}
             {source === "own" && (
               <p>
-                A saját tanúsítványoddal működik, a {port}-es porton: azon a néven nyisd meg, amelyre
-                kiállították.
+                {t(
+                  "A saját tanúsítványoddal működik, a {port}-es porton: azon a néven nyisd meg, amelyre kiállították.",
+                  { port },
+                )}
               </p>
             )}
             {source !== "off" && (
               <ConfirmButton
-                label="Kikapcsolás"
-                confirm="Kikapcsolás"
+                label={t("Kikapcsolás")}
+                confirm={t("Kikapcsolás")}
                 disabled={choose.isPending}
-                question="A https-sel kezdődő címek nem fognak működni. A lejátszókban, ahol ilyet adtál meg, újra fel kell venned a kiegészítőt."
+                question={t(
+                  "A https-sel kezdődő címek nem fognak működni. A lejátszókban, ahol ilyet adtál meg, újra fel kell venned a kiegészítőt.",
+                )}
                 onConfirm={() => choose.mutate({ body: { source: "off" } })}
               />
             )}
@@ -75,8 +86,9 @@ export function HttpsCard() {
         )}
       </Loaded>
       <p className="hint">
-        Az otthoni hálózathoz egy ingyenes, nyilvános tanúsítványt használ (local-ip.medicmobile.org). Ez a
-        kompatibilitáshoz kell, a kulcsát bárki ismerheti, ezért az internet felé ne ezt használd.
+        {t(
+          "Az otthoni hálózathoz egy ingyenes, nyilvános tanúsítványt használ (local-ip.medicmobile.org). Ez a kompatibilitáshoz kell, a kulcsát bárki ismerheti, ezért az internet felé ne ezt használd.",
+        )}
       </p>
       <FreeName />
       <OwnCertificate />
@@ -101,20 +113,18 @@ function FreeName() {
 
   return (
     <details>
-      <summary>Saját név, ingyen</summary>
+      <summary>{t("Saját név, ingyen")}</summary>
       <p>
-        Regisztrálj egy nevet a{" "}
-        <a href="https://www.duckdns.org" target="_blank" rel="noreferrer">
-          DuckDNS
-        </a>{" "}
-        vagy a{" "}
-        <a href="https://myaddr.tools" target="_blank" rel="noreferrer">
-          myaddr
-        </a>{" "}
-        oldalán. A szerver tanúsítványt kér hozzá a Let's Encrypttől, és magától megújítja.
+        {rich(
+          "Regisztrálj egy nevet a {duckdns} vagy a {myaddr} oldalán. A szerver tanúsítványt kér hozzá a Let's Encrypttől, és magától megújítja.",
+          {
+            duckdns: <Elsewhere href="https://www.duckdns.org">DuckDNS</Elsewhere>,
+            myaddr: <Elsewhere href="https://myaddr.tools">myaddr</Elsewhere>,
+          },
+        )}
       </p>
       <form onSubmit={submit} onChange={() => save.reset()}>
-        <Field label="Név">
+        <Field label={t("Név")}>
           {(field) => (
             <input
               {...field}
@@ -127,7 +137,7 @@ function FreeName() {
             />
           )}
         </Field>
-        <Field label="Kulcs (token)" hint="A név szolgáltatójától kapod.">
+        <Field label={t("Kulcs (token)")} hint={t("A név szolgáltatójától kapod.")}>
           {(field) => (
             <input
               {...field}
@@ -139,9 +149,9 @@ function FreeName() {
             />
           )}
         </Field>
-        <Check label="Csak az otthoni hálózaton használom" checked={isAtHome} onChange={setAtHome} />
+        <Check label={t("Csak az otthoni hálózaton használom")} checked={isAtHome} onChange={setAtHome} />
         {isAtHome ? (
-          <Field label="A szerver helyi IP-címe" hint="A routerben rögzítsd, hogy ne változzon.">
+          <Field label={t("A szerver helyi IP-címe")} hint={t("A routerben rögzítsd, hogy ne változzon.")}>
             {(field) => (
               <input
                 {...field}
@@ -155,20 +165,23 @@ function FreeName() {
           </Field>
         ) : (
           <p className="hint">
-            A név az internetes címedet követi. A routeren a 7443-as portot a szerverhez kell irányítanod. Így
-            a bejelentkező oldalt bárki elérheti, ezért használj erős jelszót.
+            {t(
+              "A név az internetes címedet követi. A routeren a 7443-as portot a szerverhez kell irányítanod. Így a bejelentkező oldalt bárki elérheti, ezért használj erős jelszót.",
+            )}
           </p>
         )}
         <p className="hint">
-          A bekapcsolással elfogadod a{" "}
-          <a href="https://letsencrypt.org/repository/" target="_blank" rel="noreferrer">
-            Let's Encrypt feltételeit
-          </a>
-          . A név bekerül a tanúsítványok nyilvános jegyzékébe.
+          {rich("A bekapcsolással elfogadod a {terms}. A név bekerül a tanúsítványok nyilvános jegyzékébe.", {
+            terms: (
+              <Elsewhere href="https://letsencrypt.org/repository/">
+                {t("Let's Encrypt feltételeit")}
+              </Elsewhere>
+            ),
+          })}
         </p>
         <Result error={save.error} />
         <button type="submit" disabled={save.isPending}>
-          Név használata
+          {t("Név használata")}
         </button>
       </form>
     </details>
@@ -192,9 +205,9 @@ function OwnCertificate() {
 
   return (
     <details>
-      <summary>Saját tanúsítvány</summary>
+      <summary>{t("Saját tanúsítvány")}</summary>
       <form onSubmit={submit}>
-        <Field label="Tanúsítvány a teljes lánccal (fullchain.pem)">
+        <Field label={t("Tanúsítvány a teljes lánccal (fullchain.pem)")}>
           {(field) => (
             <textarea
               {...field}
@@ -206,7 +219,7 @@ function OwnCertificate() {
             />
           )}
         </Field>
-        <Field label="Kulcs (privkey.pem)">
+        <Field label={t("Kulcs (privkey.pem)")}>
           {(field) => (
             <textarea
               {...field}
@@ -219,9 +232,9 @@ function OwnCertificate() {
             />
           )}
         </Field>
-        <Result error={save.error} done={save.isSuccess && "Elmentve, már ezt használja."} />
+        <Result error={save.error} done={save.isSuccess && t("Elmentve, már ezt használja.")} />
         <button type="submit" disabled={save.isPending}>
-          Mentés és bekapcsolás
+          {t("Mentés és bekapcsolás")}
         </button>
       </form>
     </details>

@@ -1,8 +1,14 @@
 """The areas' errors. Turning them into HTTP responses is the adapters' job."""
 
+from hunsource.core.texts import Text
+
 
 class AppError(Exception):
     """An expected error. Its text may be shown to the user, so it must not contain secrets."""
+
+    def __init__(self, text: str, /, **values: object) -> None:
+        self.text = text if isinstance(text, Text) else Text(text, **values)
+        super().__init__(self.text)
 
 
 class InvalidRequest(AppError):

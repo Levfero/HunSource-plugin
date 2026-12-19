@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from hunsource.adapters.language import language_of
 from hunsource.areas.playback import RangeNotSatisfiable
 from hunsource.core.errors import (
     AppError,
@@ -36,7 +37,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _handle)
 
 
-async def _handle(_request: Request, error: Exception) -> JSONResponse:
+async def _handle(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, AppError)
     status = next((code for kind, code in _STATUS.items() if isinstance(error, kind)), 500)
     headers = {"Cache-Control": "no-store"}
     if isinstance(error, RangeNotSatisfiable):
@@ -45,4 +47,4 @@ async def _handle(_request: Request, error: Exception) -> JSONResponse:
         headers["Retry-After"] = "5"
     if status == 500:
         logger.error("Ismeretlen alkalmazáshiba: %s", describe(error))
-    return JSONResponse({"detail": str(error)}, status, headers)
+    return JSONResponse({"detail": error.text.to(language_of(request))}, status, headers)

@@ -45,7 +45,7 @@ class OldServer:
         self._folder = folder
         self._database = folder / "system" / "database" / "app.db"
         if not self._database.is_file():
-            raise NotFound(f"Itt nincs StremHU Source adatbázis: {self._database}")
+            raise NotFound("Itt nincs StremHU Source adatbázis: {file}", file=self._database)
 
     @property
     def downloads(self) -> Path:
@@ -72,7 +72,7 @@ class OldServer:
             database.row_factory = sqlite3.Row
             return [dict(row) for row in database.execute(query, values)]
         except sqlite3.Error as error:
-            raise InvalidRequest(f"A régi adatbázis nem olvasható: {error}") from None
+            raise InvalidRequest("A régi adatbázis nem olvasható: {error}", error=error) from None
         finally:
             database.close()
 

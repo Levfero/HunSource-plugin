@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import createFetchClient from "openapi-fetch";
 import createClient from "openapi-react-query";
 import type { components, paths } from "./api-types";
+import { language, t } from "./language";
 
 export type Schemas = components["schemas"];
 
@@ -19,7 +20,7 @@ export class ApiError extends Error {
 // The server only accepts changes with this header, see `adapters/web/access.py`.
 const http = createFetchClient<paths>({
   baseUrl: window.location.origin,
-  headers: { "X-HunSource": "1" },
+  headers: { "X-HunSource": "1", "X-Language": language },
   fetch: (request) => fetch(request), // looked up at every call, so that tests can replace it
 });
 http.use({
@@ -28,15 +29,15 @@ http.use({
       throw new ApiError(await messageOf(response), response.status);
     }
   },
-  onError: () => new ApiError("A szerver nem érhető el.", 0),
+  onError: () => new ApiError(t("A szerver nem érhető el."), 0),
 });
 
 async function messageOf(response: Response): Promise<string> {
   if (response.status === 422) {
-    return "Valamelyik érték nem megfelelő.";
+    return t("Valamelyik érték nem megfelelő.");
   }
   const body = await response.json().catch(() => null);
-  return typeof body?.detail === "string" ? body.detail : "A szerver hibát jelzett.";
+  return typeof body?.detail === "string" ? body.detail : t("A szerver hibát jelzett.");
 }
 
 export const api = createClient(http);

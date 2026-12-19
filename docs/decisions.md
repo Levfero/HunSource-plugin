@@ -158,6 +158,17 @@ React, because the old interface was made with it too. Apart from that only a qu
 component library, no styling framework, no router. The browser already has dialogs, form validation and dark mode, and
 every package less is one less to keep up to date.
 
+## Hungarian texts are the keys of the translations
+
+The texts stay where they are used, so the code can be read without looking anything up, and there are no names to invent.
+A missing translation is a type error on the pages and a failing test on the server. Changing a Hungarian text also means
+changing its key, which is a good moment to check the translation. A server text remembers its template and its values, so
+the adapter can still translate it: only there is it known who is asking.
+
+The pages remember their language in the browser, because it also matters before logging in. What the player shows is a
+preference of the user: players do not tell which language they use. Nothing is guessed from the browser's own language, the
+default is always Hungarian.
+
 ## Changes need a header of our own
 
 For a browser every port of an address is the same site, so `SameSite` does not protect the server from another program on

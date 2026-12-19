@@ -226,7 +226,7 @@ def _user(row: UserRow) -> User:
 def _free_name(session: Session, name: str) -> str:
     name = name.strip()
     if not name or len(name) > _MAX_NAME:
-        raise InvalidRequest(f"A felhasználónév 1–{_MAX_NAME} karakter lehet.")
+        raise InvalidRequest("A felhasználónév 1–{count} karakter lehet.", count=_MAX_NAME)
     if session.scalar(select(UserRow).where(UserRow.name == name)):
         raise InvalidRequest("Ez a felhasználónév már foglalt.")
     return name

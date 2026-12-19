@@ -103,7 +103,7 @@ class Playback:
         viewing = Viewing(viewer, torrent.info_hash, file.index) if viewer else None
         if viewing:
             if max_streams is not None and self._history.others_open(viewing) >= max_streams:
-                raise TooMany(f"Egyszerre legfeljebb {max_streams} lejátszás mehet.")
+                raise TooMany("Egyszerre legfeljebb {count} lejátszás mehet.", count=max_streams)
             await self._history.started(viewing, torrent, file)
         read = partial(self._read, target, torrent, file, requested, viewing)
         return Media(file.name, file.size, requested, read)

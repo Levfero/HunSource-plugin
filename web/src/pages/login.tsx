@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
-import { Card, Field, Result } from "../ui";
+import { t } from "../language";
+import { Card, Field, LanguageChoice, Result } from "../ui";
 
 export function LoginPage({ isSetup }: { isSetup: boolean }) {
   const [name, setName] = useState("");
@@ -17,15 +18,16 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
   return (
     <main className="login">
       <img src="/logo.svg" alt="HunSource" />
-      <Card title={isSetup ? "Üdv a HunSource-ban!" : "Bejelentkezés"}>
+      <Card title={isSetup ? t("Üdv a HunSource-ban!") : t("Bejelentkezés")}>
         {isSetup && (
           <p>
-            Hozd létre a rendszergazda fiókját. Ha már van felhasználód, az ő nevét add meg: a lejátszóba
-            felvett kiegészítő ugyanúgy működik tovább.
+            {t(
+              "Hozd létre a rendszergazda fiókját. Ha már van felhasználód, az ő nevét add meg: a lejátszóba felvett kiegészítő ugyanúgy működik tovább.",
+            )}
           </p>
         )}
         <form onSubmit={submit}>
-          <Field label="Felhasználónév">
+          <Field label={t("Felhasználónév")}>
             {(field) => (
               <input
                 {...field}
@@ -36,7 +38,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
               />
             )}
           </Field>
-          <Field label="Jelszó" hint={isSetup ? "Legalább 8 karakter." : undefined}>
+          <Field label={t("Jelszó")} hint={isSetup ? t("Legalább 8 karakter.") : undefined}>
             {(field) => (
               <input
                 {...field}
@@ -51,10 +53,13 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
           </Field>
           <Result error={request.error} />
           <button type="submit" className="primary" disabled={request.isPending}>
-            {isSetup ? "Létrehozás" : "Belépés"}
+            {isSetup ? t("Létrehozás") : t("Belépés")}
           </button>
         </form>
       </Card>
+      <div className="row end">
+        <LanguageChoice />
+      </div>
     </main>
   );
 }

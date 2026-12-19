@@ -131,6 +131,13 @@
         "title": "Keeping",
         "type": "object"
       },
+      "Language": {
+        "enum": [
+          "hu",
+          "en"
+        ],
+        "type": "string"
+      },
       "Limits": {
         "description": "`None` means no limit. Computers on the same network are not slowed down.",
         "properties": {
@@ -513,6 +520,10 @@
             },
             "title": "Resolutions",
             "type": "array"
+          },
+          "text_language": {
+            "$ref": "#/components/schemas/Language",
+            "default": "hu"
           }
         },
         "title": "Preferences",
@@ -771,8 +782,7 @@
         "title": "TrackerLogin",
         "type": "object"
       },
-      "TrackerState": {
-        "description": "A tracker as the administrator sees it.",
+      "TrackerView": {
         "properties": {
           "has_two_factor": {
             "title": "Has Two Factor",
@@ -816,7 +826,7 @@
           "username",
           "problem"
         ],
-        "title": "TrackerState",
+        "title": "TrackerView",
         "type": "object"
       },
       "UserChange": {
@@ -1523,7 +1533,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/TrackerState"
+                    "$ref": "#/components/schemas/TrackerView"
                   },
                   "title": "Response List Trackers Web Trackers Get",
                   "type": "array"

@@ -18,7 +18,7 @@ _MAX_REMEMBERED = 1000
 
 def hash_password(password: str) -> str:
     if not _MIN_LENGTH <= len(password) <= _MAX_LENGTH:
-        raise InvalidRequest(f"A jelszó legalább {_MIN_LENGTH} karakter legyen.")
+        raise InvalidRequest("A jelszó legalább {count} karakter legyen.", count=_MIN_LENGTH)
     salt = secrets.token_hex(16)
     return f"{_COST}${salt}${_digest(password, salt, _COST)}"
 

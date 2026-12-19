@@ -28,6 +28,7 @@ const PREFERENCES = {
   max_per_resolution: null,
   borrow_subtitles: false,
   player_search: true,
+  text_language: "hu",
 };
 const TORRENT = {
   info_hash: "abc",
@@ -160,6 +161,7 @@ test("preferences are saved in the order they were put in", async () => {
   click("Japán előrébb");
   click("4K (2160p) elvétele");
   fireEvent.click(screen.getByLabelText("DVD"));
+  fireEvent.change(screen.getByLabelText("A lejátszó szövegeinek nyelve"), { target: { value: "en" } });
   click("Mentés");
   await screen.findByRole("status");
   expect(requests).toEqual([
@@ -171,6 +173,7 @@ test("preferences are saved in the order they were put in", async () => {
         languages: ["jpn", "hun"],
         resolutions: [1080],
         hidden_sources: ["DVD"],
+        text_language: "en",
       },
     },
   ]);

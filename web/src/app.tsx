@@ -1,5 +1,6 @@
 import { type ComponentType, useEffect } from "react";
 import { api, type Schemas } from "./api";
+import { t } from "./language";
 import { AccountPage } from "./pages/account";
 import { DevicePage } from "./pages/device";
 import { LogPage } from "./pages/log";
@@ -13,24 +14,24 @@ import { TrackersPage } from "./pages/trackers";
 import { UsersPage } from "./pages/users";
 import { VpnPage } from "./pages/vpn";
 import { usePath } from "./router";
-import { Loaded } from "./ui";
+import { LanguageChoice, Loaded } from "./ui";
 
 export type User = Schemas["UserView"];
 export type PageProps = { user: User };
 
 /** A new page only needs a new line here. */
 const PAGES: { path: string; title: string; admin?: boolean; view: ComponentType<PageProps> }[] = [
-  { path: "/", title: "Lejátszó", view: PlayerPage },
-  { path: "/lista", title: "Streamlista", view: PreferencesPage },
-  { path: "/eszkoz", title: "Eszköz párosítása", view: DevicePage },
-  { path: "/fiok", title: "Fiókom", view: AccountPage },
-  { path: "/lejatszasok", title: "Lejátszások", admin: true, view: PlaybacksPage },
-  { path: "/trackerek", title: "Trackerek", admin: true, view: TrackersPage },
-  { path: "/torrentek", title: "Torrentek", admin: true, view: TorrentsPage },
-  { path: "/felhasznalok", title: "Felhasználók", admin: true, view: UsersPage },
+  { path: "/", title: t("Lejátszó"), view: PlayerPage },
+  { path: "/lista", title: t("Streamlista"), view: PreferencesPage },
+  { path: "/eszkoz", title: t("Eszköz párosítása"), view: DevicePage },
+  { path: "/fiok", title: t("Fiókom"), view: AccountPage },
+  { path: "/lejatszasok", title: t("Lejátszások"), admin: true, view: PlaybacksPage },
+  { path: "/trackerek", title: t("Trackerek"), admin: true, view: TrackersPage },
+  { path: "/torrentek", title: t("Torrentek"), admin: true, view: TorrentsPage },
+  { path: "/felhasznalok", title: t("Felhasználók"), admin: true, view: UsersPage },
   { path: "/vpn", title: "VPN", admin: true, view: VpnPage },
-  { path: "/szerver", title: "Szerver", admin: true, view: ServerPage },
-  { path: "/naplo", title: "Napló", admin: true, view: LogPage },
+  { path: "/szerver", title: t("Szerver"), admin: true, view: ServerPage },
+  { path: "/naplo", title: t("Napló"), admin: true, view: LogPage },
 ];
 
 export function App() {
@@ -66,7 +67,7 @@ function Layout({ user, version }: { user: User; version: string }) {
           <img src="/icon.svg" alt="" width="34" height="34" />
           <img src="/wordmark.svg" alt="HunSource" height="22" />
         </a>
-        <nav aria-label="Oldalak">
+        <nav aria-label={t("Oldalak")}>
           {pages.map((page) => (
             <a key={page.path} href={`#${page.path}`} aria-current={page === current ? "page" : undefined}>
               {page.title}
@@ -81,8 +82,9 @@ function Layout({ user, version }: { user: User; version: string }) {
             disabled={logOut.isPending}
             onClick={() => logOut.mutate({})}
           >
-            Kilépés
+            {t("Kilépés")}
           </button>
+          <LanguageChoice />
           <small className="hint">{version}</small>
         </div>
       </header>

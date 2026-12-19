@@ -338,6 +338,7 @@ fieldset {
   border: 0;
 }
 
+select,
 textarea,
 input:not([type="checkbox"]) {
   width: 100%;
@@ -356,6 +357,7 @@ textarea {
   resize: vertical;
 }
 
+select:focus,
 textarea:focus,
 input:not([type="checkbox"]):focus {
   border-color: var(--accent);
@@ -422,10 +424,15 @@ button.danger:hover:not(:disabled) {
   background: var(--danger-highlight);
 }
 
-button.small {
+button.small,
+select.small {
   min-width: 2rem;
   padding: 0.2rem 0.55rem;
   font-size: 0.87rem;
+}
+
+select.small {
+  width: auto;
 }
 
 .error,

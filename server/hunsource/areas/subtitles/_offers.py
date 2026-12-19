@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from hunsource.areas.discovery import Source, Subtitle
+from hunsource.core.texts import Text
 
 _STYLED = (".ass", ".ssa")
 
@@ -15,7 +16,7 @@ class Offer:
 
     source: Source  # the torrent the subtitle comes from
     subtitle: Subtitle
-    label: str
+    label: Text
     # Styled subtitles are offered as they are, and also converted for players that cannot show them.
     converted: bool
 
@@ -37,22 +38,25 @@ def offers(
     `may_borrow` tells whether a torrent may take part in lending; `None` turns lending off.
     """
     if source.subtitles:
-        return _labelled(source, "Mellékelt")
+        return _labelled(source, Text("Mellékelt"))
     if may_borrow is None or not may_borrow(source):
         return []
     lender = next((other for other in others if other.subtitles and may_borrow(other)), None)
-    return _labelled(lender, f"Másik forrásból - {lender.trackers[0]}") if lender else []
+    if lender is None:
+        return []
+    return _labelled(lender, Text("Másik forrásból - {tracker}", tracker=lender.trackers[0]))
 
 
-def _labelled(source: Source, label: str) -> list[Offer]:
+def _labelled(source: Source, origin: Text) -> list[Offer]:
     found: list[Offer] = []
     seen: Counter[bool] = Counter()
     for subtitle in source.subtitles:
         seen[subtitle.forced] += 1
         number = f" {seen[subtitle.forced]}" if seen[subtitle.forced] > 1 else ""
         # Nuvio recognises forced subtitles by this English word.
-        forced = " (Forced)" if subtitle.forced else ""
+        parts = {"origin": origin, "number": number, "forced": " (Forced)" if subtitle.forced else ""}
         if subtitle.file.name.lower().endswith(_STYLED):
-            found.append(Offer(source, subtitle, f"{label}{number} (konvertált){forced}", converted=True))
-        found.append(Offer(source, subtitle, f"{label}{number}{forced}", converted=False))
+            label = Text("{origin}{number} (konvertált){forced}", **parts)
+            found.append(Offer(source, subtitle, label, converted=True))
+        found.append(Offer(source, subtitle, Text("{origin}{number}{forced}", **parts), converted=False))
     return found

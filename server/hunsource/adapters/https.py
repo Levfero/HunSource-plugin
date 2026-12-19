@@ -25,6 +25,7 @@ from hunsource.adapters.ddns import DynamicName
 from hunsource.core.errors import AppError, InvalidRequest, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,7 @@ class NameSettings(BaseModel):
 class HttpsState:
     source: Source
     port: int
-    problem: str | None
+    problem: Text | None
     is_waiting: bool  # for the certificate of the name, which takes a few minutes
 
 
@@ -78,7 +79,7 @@ class HttpsServer:
         self._port = port
         self._transport = transport
         self._source: Source = "off"
-        self._problem: str | None = None
+        self._problem: Text | None = None
         self._name = NameSettings()
         self._is_waiting = False
         self._changing = asyncio.Lock()
@@ -185,7 +186,8 @@ class HttpsServer:
                     self._use_current()
                     self._problem = None
                 except Exception as error:
-                    self._problem = str(error) if isinstance(error, AppError) else "A HTTPS nem indítható el."
+                    is_expected = isinstance(error, AppError)
+                    self._problem = error.text if is_expected else Text("A HTTPS nem indítható el.")
                     logger.warning("HTTPS-hiba: %s", describe(error))
                 self._is_waiting = False
             is_fresh = False
@@ -222,7 +224,9 @@ class HttpsServer:
         try:
             listener = socket.create_server(("0.0.0.0", self._port))
         except OSError:
-            raise Unavailable(f"A {self._port}-es port foglalt, ezért a HTTPS nem indítható el.") from None
+            raise Unavailable(
+                "A {port}-es port foglalt, ezért a HTTPS nem indítható el.", port=self._port
+            ) from None
         self._server = _Server(config)
         self._serving = asyncio.create_task(self._server.serve([listener]), name="https-server")
         logger.info("HTTPS a %d-es porton.", self._port)

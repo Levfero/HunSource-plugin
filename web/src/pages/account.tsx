@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
 import type { PageProps } from "../app";
+import { t } from "../language";
 import { Card, Field, Page, Result } from "../ui";
 
 export function AccountPage({ user }: PageProps) {
@@ -19,10 +20,10 @@ export function AccountPage({ user }: PageProps) {
   }
 
   return (
-    <Page title="Fiókom">
-      <Card title="Jelszócsere">
+    <Page title={t("Fiókom")}>
+      <Card title={t("Jelszócsere")}>
         <form onSubmit={submit}>
-          <Field label="Jelenlegi jelszó">
+          <Field label={t("Jelenlegi jelszó")}>
             {(field) => (
               <input
                 {...field}
@@ -34,7 +35,10 @@ export function AccountPage({ user }: PageProps) {
               />
             )}
           </Field>
-          <Field label="Új jelszó" hint="Legalább 8 karakter. A többi böngészőben újra be kell lépned.">
+          <Field
+            label={t("Új jelszó")}
+            hint={t("Legalább 8 karakter. A többi böngészőben újra be kell lépned.")}
+          >
             {(field) => (
               <input
                 {...field}
@@ -47,9 +51,9 @@ export function AccountPage({ user }: PageProps) {
               />
             )}
           </Field>
-          <Result error={change.error} done={change.isSuccess && "Az új jelszó elmentve."} />
+          <Result error={change.error} done={change.isSuccess && t("Az új jelszó elmentve.")} />
           <button type="submit" className="primary" disabled={change.isPending}>
-            Mentés
+            {t("Mentés")}
           </button>
         </form>
       </Card>

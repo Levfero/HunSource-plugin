@@ -79,6 +79,18 @@ def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, nco
         assert "🇯🇵 Japán | 💬 Magyar felirat" in second["description"]
 
 
+def test_texts_are_in_the_language_of_the_user(run_server, ncore):
+    ncore.add("1", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    ncore.details = {"1": MEDIAINFO_HU}
+    with run_server() as server:
+        server.prefer(text_language="en")
+        (stream,) = server.streams("movie", MOVIE)
+        assert "🇭🇺 Hungarian, 🇯🇵 Japanese | 💬 Hungarian subtitles" in stream["description"]
+        server.call(server.services.discovery.remove_tracker, "ncore")
+        (problem,) = server.streams("movie", "tt7654321")
+        assert problem["description"] == "No tracker is set up."
+
+
 def test_details_are_asked_for_once_even_after_a_restart(run_server, ncore):
     ncore.add("1", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=MOVIE)
     ncore.details = {"1": MEDIAINFO_HU}

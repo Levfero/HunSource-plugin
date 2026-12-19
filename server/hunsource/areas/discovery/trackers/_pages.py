@@ -16,7 +16,7 @@ class UnreadableError(Unavailable):
     """A part that should be there is missing: the page has probably changed."""
 
     def __init__(self, what: str) -> None:
-        super().__init__(f"A tracker oldala megváltozott, ez hiányzik róla: {what}")
+        super().__init__("A tracker oldala megváltozott, ez hiányzik róla: {what}", what=what)
 
 
 def find_attribute(page: Page, selector: str, name: str = "href") -> str | None:

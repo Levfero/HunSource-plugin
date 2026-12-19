@@ -114,7 +114,9 @@ class Acme:
         if response.status_code == 429:
             raise Unavailable("A tanúsítvány kiállítója most nem fogad több kérést, később újra megpróbálom.")
         if not response.is_success:
-            raise Unavailable(f"A tanúsítvány kiállítója visszautasította a kérést ({response.status_code}).")
+            raise Unavailable(
+                "A tanúsítvány kiállítója visszautasította a kérést ({status}).", status=response.status_code
+            )
         return response
 
     async def _send(self, url: str, content: dict[str, Any] | None) -> httpx.Response:

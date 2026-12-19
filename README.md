@@ -3,7 +3,7 @@
 # HunSource - Nuvio
 
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
-downloading. The program itself speaks Hungarian. It is not affiliated with Nuvio or Stremio.
+downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.
 
 It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
 extend. The original program, and the knowledge of how the trackers work, is the work of

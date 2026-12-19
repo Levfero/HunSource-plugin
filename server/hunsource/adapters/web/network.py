@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.https import HttpsServer, Source
+from hunsource.adapters.language import ShownLanguage
 from hunsource.adapters.web.access import Access
 from hunsource.areas.vpn import ServerState, Vpn
 
@@ -56,12 +57,12 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
     router = APIRouter(dependencies=[Depends(access.admin)])
 
     @router.get("/https")
-    async def read_https(request: Request) -> HttpsView:
+    async def read_https(request: Request, language: ShownLanguage) -> HttpsView:
         state = https.state
         return HttpsView(
             source=state.source,
             port=state.port,
-            problem=state.problem,
+            problem=state.problem.to(language) if state.problem else None,
             is_waiting=state.is_waiting,
             address=https.address(request.url.hostname),
         )
@@ -80,13 +81,13 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
         await https.use_own(own.certificate, own.key)
 
     @router.get("/vpn")
-    async def read_vpn() -> VpnView:
+    async def read_vpn(language: ShownLanguage) -> VpnView:
         state = vpn.state
         since = state.connected_since
         return VpnView(
             is_on=state.is_on,
             connected_since=since.replace(tzinfo=UTC) if since else None,
-            problem=state.problem,
+            problem=state.problem.to(language) if state.problem else None,
             servers=list(state.servers),
         )
 

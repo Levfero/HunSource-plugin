@@ -12,6 +12,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import UnreadableError
 from hunsource.core.errors import NotAllowed, Unavailable
+from hunsource.core.texts import Text
 
 _MAX_PAGES = 5
 _ENOUGH_HITS = 100
@@ -32,7 +33,7 @@ class Tracker(ABC):
     name: ClassVar[str]
     base_url: ClassVar[str]
     login_page: ClassVar[str] = "/login.php"  # where the tracker sends visitors who are not logged in
-    login_advice: ClassVar[str] = ""  # shown after a rejected login
+    login_advice: ClassVar[Text | None] = None  # shown after a rejected login
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
     is_hungarian: ClassVar[bool] = True  # its users mostly upload Hungarian subtitles
@@ -82,7 +83,9 @@ class Tracker(ABC):
         if query.by_name and not self.searches_names:
             return []
         if time.monotonic() < self._resting_until:
-            raise Unavailable(f"A(z) {self.name} többször hibázott, ezért két percig kihagyom.")
+            raise Unavailable(
+                "A(z) {tracker} többször hibázott, ezért két percig kihagyom.", tracker=self.name
+            )
         try:
             hits = await self._search_all(query)
         except NotAllowed:
@@ -112,7 +115,7 @@ class Tracker(ABC):
     async def download(self, url: str) -> bytes:
         response = await self._get(url, max_bytes=_MAX_TORRENT_BYTES)
         if not response.is_success:
-            raise Unavailable(f"A(z) {self.name} nem adta oda a .torrent fájlt.")
+            raise Unavailable("A(z) {tracker} nem adta oda a .torrent fájlt.", tracker=self.name)
         return response.content
 
     async def log_in(self) -> None:
@@ -121,7 +124,7 @@ class Tracker(ABC):
         # can never start another login.
         response = await self._log_in(self._http, self._credentials)
         if response.is_server_error:
-            raise Unavailable(f"A(z) {self.name} most nem tud beléptetni.")
+            raise Unavailable("A(z) {tracker} most nem tud beléptetni.", tracker=self.name)
         if self._is_logged_out(response):
             self._rejected_at = time.monotonic()
             raise NotAllowed(self._rejected_message)
@@ -136,9 +139,11 @@ class Tracker(ABC):
         return self._credentials.username
 
     @property
-    def _rejected_message(self) -> str:
-        message = f"A(z) {self.name} nem fogadta el a bejelentkezési adatokat."
-        return f"{message} {self.login_advice}".strip()
+    def _rejected_message(self) -> Text:
+        message = Text("A(z) {tracker} nem fogadta el a bejelentkezési adatokat.", tracker=self.name)
+        if self.login_advice is None:
+            return message
+        return Text("{message} {advice}", message=message, advice=self.login_advice)
 
     def _absolute(self, link: str) -> str:
         return str(httpx.URL(self.base_url).join(link))
@@ -147,7 +152,7 @@ class Tracker(ABC):
         """A page where a missing item has consequences: accepts nothing but the page asked for."""
         response = await self._get(url, **kwargs)
         if not response.is_success or response.url.path != url:
-            raise Unavailable(f"A(z) {self.name} listája nem olvasható: {url}")
+            raise Unavailable("A(z) {tracker} listája nem olvasható: {url}", tracker=self.name, url=url)
         return LexborHTMLParser(response.text)
 
     def _read_rows(
@@ -168,7 +173,9 @@ class Tracker(ABC):
             else:
                 hits += [hit] if hit else []
         if unreadable and not hits:
-            raise Unavailable(f"A(z) {self.name} oldala megváltozott, a találatok nem olvashatók.")
+            raise Unavailable(
+                "A(z) {tracker} oldala megváltozott, a találatok nem olvashatók.", tracker=self.name
+            )
         return hits
 
     async def _get(self, url: str, *, max_bytes: int | None = None, **kwargs: Any) -> httpx.Response:
@@ -183,7 +190,7 @@ class Tracker(ABC):
                 await self.log_in()
         response = await self._send(url, max_bytes, kwargs)
         if self._is_logged_out(response):
-            raise Unavailable(f"A(z) {self.name} belépés után is a bejelentkező oldalt adja.")
+            raise Unavailable("A(z) {tracker} belépés után is a bejelentkező oldalt adja.", tracker=self.name)
         return response
 
     def _check_login_pause(self) -> None:
@@ -191,7 +198,7 @@ class Tracker(ABC):
         if self._rejected_at is None:
             return
         if time.monotonic() - self._rejected_at < _REJECTED_LOGIN_PAUSE_SECONDS:
-            raise NotAllowed(f"{self._rejected_message} 10 percig nem próbálom újra.")
+            raise NotAllowed("{message} 10 percig nem próbálom újra.", message=self._rejected_message)
 
     async def _send(self, url: str, max_bytes: int | None, kwargs: dict[str, Any]) -> httpx.Response:
         async with self._parallel, self._http.stream("GET", url, **kwargs) as response:
@@ -199,7 +206,7 @@ class Tracker(ABC):
             async for chunk in response.aiter_bytes():
                 content += chunk
                 if max_bytes is not None and len(content) > max_bytes:
-                    raise Unavailable(f"A(z) {self.name} válasza túl nagy.")
+                    raise Unavailable("A(z) {tracker} válasza túl nagy.", tracker=self.name)
             return httpx.Response(
                 response.status_code,
                 headers={"content-type": response.headers.get("content-type", "")},
@@ -212,4 +219,4 @@ class Tracker(ABC):
         """The request carries cookies: no redirect may lead to another site or to plain HTTP."""
         host = request.url.host
         if request.url.scheme != "https" or not (host == self._host or host.endswith(f".{self._host}")):
-            raise Unavailable(f"A(z) {self.name} idegen címre irányított át.")
+            raise Unavailable("A(z) {tracker} idegen címre irányított át.", tracker=self.name)

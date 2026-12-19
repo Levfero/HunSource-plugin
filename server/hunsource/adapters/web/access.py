@@ -84,7 +84,7 @@ def refuse_other_sites(request: Request) -> None:
     pages can add a header of their own without the browser asking us first.
     """
     if request.method not in ("GET", "HEAD") and _HEADER not in request.headers:
-        raise Forbidden(f"Hiányzik az {_HEADER} fejléc.")
+        raise Forbidden("Hiányzik az {header} fejléc.", header=_HEADER)
 
 
 def never_store(response: Response) -> None:

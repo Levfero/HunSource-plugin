@@ -1,6 +1,7 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { ago } from "../format";
+import { rich, t } from "../language";
 import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
 
 type Vpn = Schemas["VpnView"];
@@ -10,7 +11,9 @@ export function VpnPage() {
   return (
     <Page
       title="VPN"
-      intro="Csak a torrentforgalom megy át rajta. A lejátszás, a keresés és ez a felület a szokásos hálózaton marad."
+      intro={t(
+        "Csak a torrentforgalom megy át rajta. A lejátszás, a keresés és ez a felület a szokásos hálózaton marad.",
+      )}
     >
       <Loaded query={vpn}>
         {(state) => (
@@ -29,16 +32,16 @@ function Switch({ vpn }: { vpn: Vpn }) {
   const change = api.useMutation("put", "/web/vpn");
   const state = !vpn.is_on ? "off" : vpn.connected_since ? "works" : "problem";
   const description = !vpn.is_on
-    ? "A torrentek közvetlenül, a saját IP-címeddel forgalmaznak."
+    ? t("A torrentek közvetlenül, a saját IP-címeddel forgalmaznak.")
     : vpn.connected_since
-      ? `A torrentforgalom a VPN-en megy. Kapcsolódott: ${ago(vpn.connected_since)}.`
-      : "Kapcsolódás… Addig a torrentforgalom áll.";
+      ? t("A torrentforgalom a VPN-en megy. Kapcsolódott: {when}.", { when: ago(vpn.connected_since) })
+      : t("Kapcsolódás… Addig a torrentforgalom áll.");
   return (
     <Card
       title={
         <>
           <span className={`dot ${state}`} aria-hidden="true" />
-          {vpn.is_on ? "Bekapcsolva" : "Kikapcsolva"}
+          {vpn.is_on ? t("Bekapcsolva") : t("Kikapcsolva")}
         </>
       }
     >
@@ -46,10 +49,10 @@ function Switch({ vpn }: { vpn: Vpn }) {
       {vpn.problem && <p className="error">{vpn.problem}</p>}
       {vpn.is_on ? (
         <ConfirmButton
-          label="Kikapcsolás"
-          confirm="Kikapcsolás"
+          label={t("Kikapcsolás")}
+          confirm={t("Kikapcsolás")}
           disabled={change.isPending}
-          question="A futó torrentek is azonnal a saját IP-címeddel folytatják."
+          question={t("A futó torrentek is azonnal a saját IP-címeddel folytatják.")}
           onConfirm={() => change.mutate({ body: { is_on: false } })}
         />
       ) : (
@@ -59,12 +62,13 @@ function Switch({ vpn }: { vpn: Vpn }) {
           disabled={change.isPending || vpn.servers.length === 0}
           onClick={() => change.mutate({ body: { is_on: true } })}
         >
-          Bekapcsolás
+          {t("Bekapcsolás")}
         </button>
       )}
       <p className="hint">
-        Ha a kapcsolat megszakad, a torrentek megállnak, és maguktól folytatódnak, amint újra él. Közvetlenül
-        sosem forgalmaznak, amíg a VPN be van kapcsolva. Ami már letöltődött, közben is lejátszható.
+        {t(
+          "Ha a kapcsolat megszakad, a torrentek megállnak, és maguktól folytatódnak, amint újra él. Közvetlenül sosem forgalmaznak, amíg a VPN be van kapcsolva. Ami már letöltődött, közben is lejátszható.",
+        )}
       </p>
       <Result error={change.error} />
     </Card>
@@ -78,9 +82,9 @@ function Servers({ vpn }: { vpn: Vpn }) {
     return null;
   }
   return (
-    <Card title="Szerverek">
+    <Card title={t("Szerverek")}>
       {vpn.servers.length > 1 && (
-        <p className="hint">Ha az egyik egy percig nem válaszol, automatikusan a következő jön.</p>
+        <p className="hint">{t("Ha az egyik egy percig nem válaszol, automatikusan a következő jön.")}</p>
       )}
       <ul className="list">
         {vpn.servers.map((server) => {
@@ -89,19 +93,19 @@ function Servers({ vpn }: { vpn: Vpn }) {
             <li key={server.id}>
               <div>
                 <strong>{server.name}</strong>{" "}
-                {server.is_active && <span className="hint">(ezt használja)</span>}
+                {server.is_active && <span className="hint">{t("(ezt használja)")}</span>}
                 <small className="hint">{server.endpoint}</small>
               </div>
               {!server.is_active && (
                 <button type="button" disabled={use.isPending} onClick={() => use.mutate({ params })}>
-                  Ezt használja
+                  {t("Ezt használja")}
                 </button>
               )}
               <ConfirmButton
-                label="Törlés"
-                confirm="Törlés"
+                label={t("Törlés")}
+                confirm={t("Törlés")}
                 disabled={remove.isPending}
-                question={`Törlöd ezt a szervert: ${server.name}?`}
+                question={t("Törlöd ezt a szervert: {name}?", { name: server.name })}
                 onConfirm={() => remove.mutate({ params })}
               />
             </li>
@@ -138,16 +142,18 @@ function NewServer() {
   }
 
   return (
-    <Card title="Új szerver">
+    <Card title={t("Új szerver")}>
       <p>
-        A VPN-szolgáltatód oldalán tölts le egy WireGuard-konfigurációt (<code>.conf</code>), lehetőleg olyan
-        szerverhez, amely engedi a torrentezést. Ugyanazt a fájlt más eszközön ne használd.
+        {rich(
+          "A VPN-szolgáltatód oldalán tölts le egy WireGuard-konfigurációt ({extension}), lehetőleg olyan szerverhez, amely engedi a torrentezést. Ugyanazt a fájlt más eszközön ne használd.",
+          { extension: <code>.conf</code> },
+        )}
       </p>
       <form onSubmit={submit}>
-        <Field label="Fájl">
+        <Field label={t("Fájl")}>
           {(field) => <input {...field} type="file" accept=".conf" onChange={readFile} />}
         </Field>
-        <Field label="Vagy illeszd be a tartalmát">
+        <Field label={t("Vagy illeszd be a tartalmát")}>
           {(field) => (
             <textarea
               {...field}
@@ -160,7 +166,7 @@ function NewServer() {
             />
           )}
         </Field>
-        <Field label="Név" hint="Például: Budapest.">
+        <Field label={t("Név")} hint={t("Például: Budapest.")}>
           {(field) => (
             <input
               {...field}
@@ -171,9 +177,9 @@ function NewServer() {
             />
           )}
         </Field>
-        <Result error={add.error} done={add.isSuccess && "Elmentve."} />
+        <Result error={add.error} done={add.isSuccess && t("Elmentve.")} />
         <button type="submit" className="primary" disabled={add.isPending}>
-          Hozzáadás
+          {t("Hozzáadás")}
         </button>
       </form>
     </Card>
