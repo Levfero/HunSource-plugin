@@ -2,16 +2,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from hunsource.areas.retention._rules import Candidate, Policy, choose
+from hunsource.areas.retention._rules import Candidate, Policy, choose, next_cleanup
+from hunsource.areas.retention._service import LastCleanup
+from hunsource.core.clock import to_local, to_utc
 from tests.swarm import PIECE, Swarm
 
 NOW = datetime(2026, 1, 31)
 MOVIE = "tt1234567"
 
 
-def watched(name: str, days_ago: float, *, was_owed: bool = False) -> Candidate:
+def watched(name: str, days_ago: float, *, was_listed: bool = False) -> Candidate:
     watched_at = NOW - timedelta(days=days_ago)
-    return Candidate(name, name, 10 * 1024**3, "ncore", name, watched_at, was_owed)
+    return Candidate(name, name, 10 * 1024**3, "ncore", name, watched_at, was_listed)
 
 
 @pytest.mark.parametrize(
@@ -27,8 +29,8 @@ def watched(name: str, days_ago: float, *, was_owed: bool = False) -> Candidate:
         ([watched("a", 2.9), watched("b", 1)], 14, 1, []),
         ([watched("a", 2.9), watched("b", 3)], 0, None, ["b"]),
         # What has been there does not have to wait, only for the next day.
-        ([watched("a", 0.9, was_owed=True), watched("b", 1, was_owed=True)], 0, None, ["b"]),
-        ([watched("a", 0.9, was_owed=True), watched("b", 1, was_owed=True)], 14, 1, ["b"]),
+        ([watched("a", 0.9, was_listed=True), watched("b", 1, was_listed=True)], 0, None, ["b"]),
+        ([watched("a", 0.9, was_listed=True), watched("b", 1, was_listed=True)], 14, 1, ["b"]),
         # Nothing is too old, but the space may still be limited.
         ([watched("a", 2000), watched("b", 1000)], None, None, []),
         ([watched("a", 2000), watched("b", 1000)], None, 15, ["a"]),
@@ -38,6 +40,18 @@ def test_rules(torrents, days, limit, expected):
     stored = sum(torrent.size for torrent in torrents)
     chosen = choose(torrents, stored, NOW, Policy(keep_days=days, max_storage_gb=limit))
     assert [torrent.name for torrent in chosen] == expected
+
+
+@pytest.mark.parametrize(
+    ("after", "expected"),
+    [
+        (datetime(2026, 1, 31, 3, 59), datetime(2026, 1, 31, 4)),
+        (datetime(2026, 1, 31, 4), datetime(2026, 2, 1, 4)),
+        (datetime(2026, 1, 31, 23, 10, 5), datetime(2026, 2, 1, 4)),
+    ],
+)
+def test_cleanup_is_once_a_day_at_the_chosen_hour(after, expected):
+    assert next_cleanup(after, Policy()) == expected
 
 
 @pytest.fixture
@@ -91,6 +105,40 @@ def test_torrent_is_only_kept_while_the_tracker_requires_it(run_server, ncore, m
         assert server.call(retention.clean_up, later(2)) == []
         ncore.owed = []
         assert server.call(retention.clean_up, later(2)) == ["Film.2024.1080p"]
+
+
+def test_settled_torrent_does_not_have_to_wait_for_the_list(run_server, ncore, movie):
+    with run_server() as server:
+        retention = server.services.retention
+        server.call(retention.set_policy, Policy(keep_days=0))
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+        ncore.settled = ["100"]
+        assert server.call(retention.clean_up, later(0.9)) == []
+        assert server.call(retention.clean_up, later(1.1)) == ["Film.2024.1080p"]
+
+
+def test_torrents_are_only_deleted_at_the_daily_cleanup(run_server, ncore, movie):
+    tomorrow = next_cleanup(to_local(later(0)), Policy())
+    at = lambda days, hours: to_utc(tomorrow + timedelta(days=days, hours=hours))  # noqa: E731
+    with run_server() as server:
+        retention = server.services.retention
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+        assert server.call(retention.clean_up_if_time, at(0, 1)) == []  # this one has been done for the day
+        server.call(retention._settings.save, Policy(keep_days=0))
+        ncore.settled = ["100"]
+        assert server.call(retention.clean_up_if_time, at(0, 23)) == []
+        # The server did not run for days. Once it does, it makes up for what it has missed.
+        assert server.call(retention.clean_up_if_time, at(5, 7)) == ["Film.2024.1080p"]
+
+
+def test_new_settings_wait_for_the_next_cleanup(run_server):
+    now = to_local(later(0))
+    with run_server() as server:
+        retention = server.services.retention
+        server.call(retention._settings.save, LastCleanup(local_time=now - timedelta(hours=12)))
+        policy = Policy(cleanup_hour=(now - timedelta(hours=1)).hour)  # today it is too late for this one
+        server.call(retention.set_policy, policy)
+        assert next_cleanup(server.call(retention._last_cleanup), policy) > now
 
 
 def test_after_watching_again_the_tracker_has_to_list_it_again(run_server, ncore, movie):

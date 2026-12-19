@@ -267,8 +267,8 @@ export const ENGLISH = {
   Tárhely: "Storage",
   "Meddig maradjon meg, amit megnéztetek?": "How long should it keep what you have watched?",
   "Csak amíg seedelni kell": "Only as long as it has to be seeded",
-  "Amint a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.":
-    "It is deleted as soon as the tracker does not require it any more, but not within a day after watching.",
+  "Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.":
+    "It is deleted if the tracker does not require it any more, but not within a day after watching.",
   "Az utolsó nézés után még ennyi napig": "For this many days after it was last watched",
   "Tovább is, ha a tracker miatt még seedelni kell.": "Longer if the tracker still requires seeding.",
   "Napok száma": "Number of days",
@@ -278,6 +278,9 @@ export const ENGLISH = {
   "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.":
     "The server never deletes what still has to be seeded according to the tracker. A new download may show up late on the tracker's list, so what has not been there yet is kept for three days. You can keep single torrents on the Torrents page.",
   "Legfeljebb ennyi helyet foglaljon (GiB)": "Most space it may use (GiB)",
+  "A napi törlés ideje": "Time of the daily cleanup",
+  "Magától csak ekkor töröl. Ha éppen nem fut a szerver, a következő indulása után pótolja.":
+    "This is the only time it deletes anything on its own. If the server is not running then, it makes up for it after it starts again.",
   Torrentforgalom: "Torrent traffic",
   "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.":
     "Leave them empty for no limit. With a very low upload limit it takes longer until the tracker does not require seeding any more.",

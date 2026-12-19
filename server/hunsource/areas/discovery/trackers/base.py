@@ -81,6 +81,10 @@ class Tracker(ABC):
         Anything not in this set may be deleted. If the response is not clear, raise an error.
         """
 
+    async def settled_seeds(self) -> set[str]:
+        """The torrents that do not have to be seeded any more, if the tracker tells (most do not)."""
+        return set()
+
     async def search(self, query: Query) -> list[TrackerHit]:
         """The matching torrents. After repeated failures the tracker gets some rest."""
         if query.by_name and not self.searches_names:

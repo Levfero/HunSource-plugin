@@ -17,6 +17,7 @@ class FakeNcore:
         self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
         self.time_left: dict[str, str] = {}  # how long something still has to be seeded
+        self.settled: list[str] = []  # no longer has to be seeded; only on the full list
         self.is_down = False
         self.details: dict[str, str] = {}
         self.details_requests = 0
@@ -62,10 +63,13 @@ class FakeNcore:
             is_nfo = request.url.params["action"] == "nfo"
             return httpx.Response(404) if text is None else httpx.Response(200, text=text if is_nfo else "")
         if request.url.path == "/hitnrun.php":
-            self.owed_requests += 1
+            everything = request.url.params["showall"] == "true"
+            self.owed_requests += not everything
             if self.owed is None:
                 return httpx.Response(200, text="<html>Karbantartás</html>")
             rows = [self._owed_row(item, self.time_left.get(item)) for item in self.owed]
+            if everything:
+                rows += [self._owed_row(item, "-") for item in self.settled]
             return httpx.Response(200, text=f'<div id="main_tartalom">{"".join(rows)}</div>')
         if request.url.path != "/torrents.php":
             return httpx.Response(200, text="<html>Kezdőlap</html>")
@@ -82,7 +86,8 @@ class FakeNcore:
         cell = (
             f'<div class="hnr_ttimespent"><span class="stopped">{time_left}</span></div>' if time_left else ""
         )
-        return f'<div><a href="torrents.php?action=details&amp;id={item}">Film</a>{cell}</div>'
+        name = f'<div class="hnr_tname"><a href="torrents.php?action=details&amp;id={item}">Film</a></div>'
+        return f'<div class="hnr_all"><div class="hnr_torrents">{name}{cell}</div></div>'
 
     def _fits(self, item: dict[str, object], kind: str, text: str) -> bool:
         if kind == "imdb":

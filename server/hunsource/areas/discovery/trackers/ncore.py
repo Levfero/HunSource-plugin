@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 
 import httpx2 as httpx
-from selectolax.lexbor import LexborHTMLParser
+from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery._totp import one_time_code
@@ -18,6 +18,7 @@ _CATEGORIES = [
 ]
 
 _DETAILS = 'a[href*="action=details"]'
+_NOTHING_LEFT = "-"
 
 
 class Ncore(Tracker):
@@ -87,13 +88,27 @@ class Ncore(Tracker):
         return "\n".join(page.text for page in pages)
 
     async def owed_seeds(self) -> dict[str, str | None]:
-        page = await self._get_list("/hitnrun.php", params={"showall": "false"})
+        content = await self._hit_and_run_list(everything=False)
+        return dict.fromkeys(url_parameters(content, _DETAILS, "id")) | _times_left(content)
+
+    async def settled_seeds(self) -> set[str]:
+        content = await self._hit_and_run_list(everything=True)
+        return {torrent_id for torrent_id, left in _times_left(content).items() if left == _NOTHING_LEFT}
+
+    async def _hit_and_run_list(self, *, everything: bool) -> LexborNode:
+        """What still has to be seeded, or everything downloaded lately."""
+        page = await self._get_list("/hitnrun.php", params={"showall": "true" if everything else "false"})
         content = page.css_first("#main_tartalom")
         if content is None:
             raise Unavailable("Az nCore hit and run listája nem olvasható.")
-        owed: dict[str, str | None] = dict.fromkeys(url_parameters(content, _DETAILS, "id"))
-        for time_left in content.css(".hnr_ttimespent"):
-            row = url_parameters(time_left.parent, _DETAILS, "id") if time_left.parent else set()
-            if len(row) == 1:  # otherwise it is not clear which torrent it belongs to
-                owed[row.pop()] = time_left.text(strip=True) or None
-        return owed
+        return content
+
+
+def _times_left(content: LexborNode) -> dict[str, str | None]:
+    """By torrent, the way nCore writes it: `27ó 2p`, or a dash if nothing is left."""
+    found: dict[str, str | None] = {}
+    for row in content.css(".hnr_torrents"):
+        ids, left = url_parameters(row, _DETAILS, "id"), row.css_first(".hnr_ttimespent")
+        if len(ids) == 1 and left:  # otherwise it is not clear which torrent it belongs to
+            found[ids.pop()] = left.text(strip=True) or None
+    return found

@@ -419,6 +419,13 @@
       "Policy": {
         "description": "While the tracker still requires seeding, a torrent is kept regardless.",
         "properties": {
+          "cleanup_hour": {
+            "default": 4,
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Cleanup Hour",
+            "type": "integer"
+          },
           "keep_days": {
             "anyOf": [
               {

@@ -271,7 +271,7 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/settings"] = () => ({
     body: {
-      retention: { keep_days: 14, max_storage_gb: null },
+      retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       has_tmdb_key: false,
     },
@@ -280,6 +280,8 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
   open("/szerver");
   const card = within((await screen.findByRole("heading", { name: "Tárhely" })).parentElement as HTMLElement);
   expect((card.getByLabelText("Napok száma") as HTMLInputElement).value).toBe("14");
+  const hour = card.getByLabelText("A napi törlés ideje") as HTMLSelectElement;
+  expect(hour.selectedOptions[0]?.textContent).toBe("04:00");
   fireEvent.click(card.getByLabelText(/^Csak amíg seedelni kell/));
   expect(card.queryByLabelText("Napok száma")).toBeNull();
   fireEvent.click(card.getByRole("button", { name: "Mentés" }));
@@ -287,11 +289,12 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
   fireEvent.click(card.getByLabelText(/^Amíg kézzel nem törlöm/));
   fireEvent.click(card.getByRole("checkbox"));
   fireEvent.change(card.getByRole("spinbutton"), { target: { value: "500" } });
+  fireEvent.change(hour, { target: { value: "5" } });
   fireEvent.click(card.getByRole("button", { name: "Mentés" }));
   await card.findByRole("status");
   expect(requests.map((request) => request.body)).toEqual([
-    { keep_days: 0, max_storage_gb: null },
-    { keep_days: null, max_storage_gb: 500 },
+    { keep_days: 0, max_storage_gb: null, cleanup_hour: 4 },
+    { keep_days: null, max_storage_gb: 500, cleanup_hour: 5 },
   ]);
 });
 

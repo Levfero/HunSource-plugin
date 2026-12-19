@@ -89,7 +89,8 @@ Every packet that left the container went to the VPN server.
 - the newer pages of the web interface with real accounts; so far only with a pretended tracker
 - moving in with a real data folder of the old server; so far only with one made for the tests
 - downloading at full speed through a real VPN provider, and HTTPS with Stremio and Nuvio
-- the remaining seeding time from nCore's hit and run list; its place on the page comes from another open source project
+- the remaining seeding time on the page of the torrents; nCore's list has been read for real, but not with a torrent of this
+  server that still had to be seeded
 - a free name with the real DuckDNS, myaddr and Let's Encrypt; the certificate part has only been tried with the official
   test server of the latter
 - Kodi, Prowlarr, Sonarr and Radarr; their side is only known from their code and documentation
