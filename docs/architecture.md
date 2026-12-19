@@ -131,8 +131,8 @@ seeds, it keeps just the downloaders. Switching re-adds the torrent, keeping the
 | `torrents/<id>.resume` | the state of one torrent, used to continue after a restart |
 | `downloads/<id>/` | the files of one torrent |
 
-The state is saved at the first read, then every minute, and at shutdown. Cleanup runs 10 minutes after the start, then
-every 6 hours.
+The state is saved at the first read, then every minute, and at shutdown. Cleanup runs once a day, at
+the hour set under *Szerver*; if the server was not running then, it is made up for 10 minutes after the start.
 
 ## Tests
 

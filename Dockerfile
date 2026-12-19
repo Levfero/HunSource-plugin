@@ -41,6 +41,8 @@ RUN useradd --uid 1000 hunsource && install -d -o hunsource /data
 USER hunsource
 VOLUME /data
 
+# The clock of the daily cleanup.
+ENV TZ=Europe/Budapest
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 HUNSOURCE_DATA_DIR=/data HUNSOURCE_WEB_DIR=/app/web
 EXPOSE 7070 7443 6881/tcp 6881/udp
 HEALTHCHECK --interval=30s --start-period=10s --timeout=5s CMD ["python", "-c", "import os, urllib.request as r; r.urlopen(f'http://127.0.0.1:{os.environ.get(\"HUNSOURCE_PORT\", 7070)}/api/health')"]

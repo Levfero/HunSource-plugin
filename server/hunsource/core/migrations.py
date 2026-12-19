@@ -24,4 +24,5 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE tracker_accounts ADD COLUMN whole_torrents BOOLEAN",
         "ALTER TABLE watched_torrents ADD COLUMN was_owed BOOLEAN NOT NULL DEFAULT 0",
     ],
+    ["ALTER TABLE watched_torrents RENAME COLUMN was_owed TO was_listed"],
 ]

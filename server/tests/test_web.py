@@ -354,8 +354,17 @@ def test_torrent_page_tells_what_is_left(run_server, ncore, tmp_path, monkeypatc
                 assert time.monotonic() < deadline, torrent
                 time.sleep(0.05)
 
-        watched_at, due_at = (told(None, None)[name] for name in ("watched_at", "due_at"))
-        assert datetime.fromisoformat(due_at) - datetime.fromisoformat(watched_at) == timedelta(days=14)
+        times = lambda torrent: [datetime.fromisoformat(torrent[name]) for name in ("watched_at", "due_at")]  # noqa: E731
+        watched_at, due_at = times(told(None, None))
+        assert due_at - watched_at == timedelta(days=14)
+        ncore.settled = ["100"]
+        watched_at, due_at = times(told(False, None))
+        assert timedelta(days=14) < due_at - watched_at <= timedelta(days=15, hours=1)
+        assert (due_at.astimezone().hour, due_at.minute) == (
+            4,
+            0,
+        )  # when it really goes: at the daily cleanup
+        ncore.settled = []
         ncore.owed, ncore.time_left = ["100"], {"100": "1 nap 2 óra"}
         told(True, "1 nap 2 óra")
         ncore.owed = []
@@ -398,19 +407,21 @@ def test_settings_survive_a_restart(run_server, catalogs):
         browser = Browser(server)
         browser("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
         assert browser("GET", "/settings") == {
-            "retention": {"keep_days": 14, "max_storage_gb": None},
+            "retention": {"keep_days": 14, "max_storage_gb": None, "cleanup_hour": 4},
             "limits": {"download_mbps": None, "upload_mbps": None, "max_connections": 300},
             "has_tmdb_key": False,
         }
         browser("PUT", "/settings/retention", 422, {"keep_days": -1, "max_storage_gb": None})
         browser("PUT", "/settings/retention", 204, {"keep_days": None, "max_storage_gb": None})
         assert browser("GET", "/settings")["retention"]["keep_days"] is None
-        browser("PUT", "/settings/retention", 204, {"keep_days": 30, "max_storage_gb": 500})
+        browser(
+            "PUT", "/settings/retention", 204, {"keep_days": 30, "max_storage_gb": 500, "cleanup_hour": 5}
+        )
         browser("PUT", "/settings/tmdb", 204, {"api_key": "titkos-kulcs"})
     with run_server() as server:
         browser._http = server.client
         settings = browser("GET", "/settings")
-        assert settings["retention"] == {"keep_days": 30, "max_storage_gb": 500}
+        assert settings["retention"] == {"keep_days": 30, "max_storage_gb": 500, "cleanup_hour": 5}
         assert settings["has_tmdb_key"]
         assert server.services.metadata._tmdb._api_key == "titkos-kulcs"
         browser("PUT", "/settings/tmdb", 204, {"api_key": None})

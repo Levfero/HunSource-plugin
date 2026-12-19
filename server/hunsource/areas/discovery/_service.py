@@ -470,11 +470,19 @@ class Discovery:
 
     async def owed_seeds(self, tracker_id: str) -> dict[str, str | None]:
         """What still has to be seeded according to the tracker, and for how long if it tells."""
+        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
+            return await self._tracker(tracker_id).owed_seeds()
+
+    async def settled_seeds(self, tracker_id: str) -> set[str]:
+        """What the tracker says does not have to be seeded any more. Empty if it does not tell."""
+        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
+            return await self._tracker(tracker_id).settled_seeds()
+
+    def _tracker(self, tracker_id: str) -> Tracker:
         tracker = self._trackers.get(tracker_id)
         if tracker is None:
             raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
-        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
-            return await tracker.owed_seeds()
+        return tracker
 
     async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
         """The .torrent file needed for playback, already downloaded by an earlier search."""

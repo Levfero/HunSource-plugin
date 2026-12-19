@@ -21,6 +21,8 @@ class Policy(BaseModel):
     keep_days: int | None = Field(default=14, ge=0, le=3650)
     # Above this, torrents not watched for longer may go earlier.
     max_storage_gb: int | None = Field(default=None, ge=1, le=1_000_000)
+    # Deleting happens once a day, at this hour by the local clock.
+    cleanup_hour: int = Field(default=4, ge=0, le=23)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,19 +33,25 @@ class Candidate:
     tracker_id: str
     torrent_id: str
     watched_at: datetime
-    was_owed: bool  # the tracker has had it on its list since then
+    was_listed: bool  # the tracker has told about it since then
 
 
-def is_listed_by_now(watched_at: datetime, now: datetime, *, was_owed: bool) -> bool:
+def is_listed_by_now(watched_at: datetime, now: datetime, *, was_listed: bool) -> bool:
     """Whether a torrent that is not on the tracker's list really does not have to be seeded."""
-    return was_owed or now - watched_at >= _UNTIL_LISTED
+    return was_listed or now - watched_at >= _UNTIL_LISTED
 
 
-def due_at(watched_at: datetime, policy: Policy, *, was_owed: bool) -> datetime | None:
+def due_at(watched_at: datetime, policy: Policy, *, was_listed: bool) -> datetime | None:
     """From when it may be deleted, if the tracker does not require seeding it; `None`: not by its age."""
     if policy.keep_days is None:
         return None
-    return watched_at + max(timedelta(days=policy.keep_days), _shortest_stay(was_owed))
+    return watched_at + max(timedelta(days=policy.keep_days), _shortest_stay(was_listed))
+
+
+def next_cleanup(after: datetime, policy: Policy) -> datetime:
+    """The first daily cleanup later than the given moment. Both are local times."""
+    today = after.replace(hour=policy.cleanup_hour, minute=0, second=0, microsecond=0)
+    return today if today > after else today + timedelta(days=1)
 
 
 def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: Policy) -> list[Candidate]:
@@ -51,14 +59,14 @@ def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: 
     limit = policy.max_storage_gb * 1024**3 if policy.max_storage_gb else None
     chosen: list[Candidate] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.watched_at):
-        due = due_at(candidate.watched_at, policy, was_owed=candidate.was_owed)
+        due = due_at(candidate.watched_at, policy, was_listed=candidate.was_listed)
         is_full = limit is not None and stored > limit
-        may_go = now - candidate.watched_at >= _shortest_stay(candidate.was_owed)
+        may_go = now - candidate.watched_at >= _shortest_stay(candidate.was_listed)
         if (due is not None and now >= due) or (is_full and may_go):
             chosen.append(candidate)
             stored -= candidate.size
     return chosen
 
 
-def _shortest_stay(was_owed: bool) -> timedelta:
-    return _AFTER_WATCHING if was_owed else _UNTIL_LISTED
+def _shortest_stay(was_listed: bool) -> timedelta:
+    return _AFTER_WATCHING if was_listed else _UNTIL_LISTED

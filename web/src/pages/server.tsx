@@ -1,7 +1,19 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { t } from "../language";
-import { Badge, Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Page, Radio, Result } from "../ui";
+import {
+  Badge,
+  Card,
+  Check,
+  ConfirmButton,
+  Elsewhere,
+  Field,
+  Loaded,
+  Page,
+  Radio,
+  Result,
+  Select,
+} from "../ui";
 import { HttpsCard } from "./https";
 
 type Policy = Schemas["Policy"];
@@ -26,6 +38,11 @@ export function ServerPage() {
 
 type Stay = "owed" | "days" | "always";
 
+const HOURS = Array.from({ length: 24 }, (_, hour) => ({
+  value: String(hour),
+  label: `${String(hour).padStart(2, "0")}:00`,
+}));
+
 function StorageForm({ saved }: { saved: Policy }) {
   const [stay, setStay] = useState<Stay>(
     saved.keep_days === null ? "always" : saved.keep_days === 0 ? "owed" : "days",
@@ -33,12 +50,15 @@ function StorageForm({ saved }: { saved: Policy }) {
   const [days, setDays] = useState(String(saved.keep_days || 14));
   const [isLimited, setLimited] = useState(saved.max_storage_gb !== null);
   const [limit, setLimit] = useState(String(saved.max_storage_gb ?? ""));
+  const [hour, setHour] = useState(String(saved.cleanup_hour));
   const save = api.useMutation("put", "/web/settings/retention");
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const keep_days = { owed: 0, days: Number(days), always: null }[stay];
-    save.mutate({ body: { keep_days, max_storage_gb: isLimited ? Number(limit) : null } });
+    save.mutate({
+      body: { keep_days, max_storage_gb: isLimited ? Number(limit) : null, cleanup_hour: Number(hour) },
+    });
   }
 
   return (
@@ -49,7 +69,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           <Radio
             name="stay"
             label={t("Csak amíg seedelni kell")}
-            hint={t("Amint a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.")}
+            hint={t("Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.")}
             checked={stay === "owed"}
             onChoose={() => setStay("owed")}
           />
@@ -97,6 +117,12 @@ function StorageForm({ saved }: { saved: Policy }) {
             onChange={(event) => setLimit(event.target.value)}
           />
         )}
+        <Field
+          label={t("A napi törlés ideje")}
+          hint={t("Magától csak ekkor töröl. Ha éppen nem fut a szerver, a következő indulása után pótolja.")}
+        >
+          {(field) => <Select {...field} options={HOURS} value={hour} onChange={setHour} />}
+        </Field>
         <p className="hint">
           {t(
             "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.",

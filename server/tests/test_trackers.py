@@ -52,11 +52,19 @@ async def test_owed_seeds_are_read_from_the_hit_and_run_page(tracker: Tracker, n
     assert await tracker.owed_seeds() == {}
 
 
+async def test_settled_seeds_are_the_ones_with_nothing_left(tracker: Tracker, ncore):
+    ncore.owed, ncore.time_left, ncore.settled = ["12", "345"], {"345": "27ó 2p"}, ["6", "78"]
+    assert await tracker.owed_seeds() == {"12": None, "345": "27ó 2p"}
+    assert await tracker.settled_seeds() == {"6", "78"}
+
+
 async def test_unreadable_hit_and_run_page_is_an_error_not_an_empty_list(tracker: Tracker, ncore):
     for unreadable in (None, [""]):
         ncore.owed = unreadable
         with pytest.raises(Unavailable):
             await tracker.owed_seeds()
+        with pytest.raises(Unavailable):
+            await tracker.settled_seeds()
 
 
 async def test_no_results_is_not_an_error(tracker: Tracker):

@@ -54,6 +54,13 @@ A new download may show up on the list late, so a torrent that is not there may 
 since it was last watched, its absence means that it is settled, and it may go a day after watching. If it has never been
 there, three days have to pass. Watching it again starts this over, because something new may be downloaded from it.
 
+nCore also has a full list, with a dash instead of the time left where nothing is owed. A torrent with a dash there counts as
+having been on the list, so it does not have to wait three days. What is owed is still read from the short list: the full one
+only ever confirms that something is settled.
+
+Deleting happens once a day, at a set hour, and the trackers are asked again right before it. Changing the settings never
+deletes anything on the spot, so there is time to change them back or to keep a torrent.
+
 ## A wrong episode is worse than a missing one
 
 Anime episodes are numbered by season or from the beginning of the series, and catalogues do not always agree. A number is

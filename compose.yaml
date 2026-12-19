@@ -3,6 +3,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      TZ: ${TZ:-Europe/Budapest}  # the clock of the daily cleanup
       HUNSOURCE_PUBLIC_URL: ${HUNSOURCE_PUBLIC_URL:-}  # only behind a proxy, see README.md
     ports:
       - "7070:7070"
