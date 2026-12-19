@@ -38,6 +38,7 @@ A change is done when `python scripts/check.py` passes.
 | Downloading, seeding, peers, pieces | `areas/engine` |
 | VPN | `areas/vpn`; what libtorrent may use is in `areas/engine/_settings.py` |
 | HTTPS, addresses of the server | `adapters/https.py`, `adapters/address.py` |
+| Moving in from StremHU Source | `adapters/stremhu.py` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `PAGES` in `web/src/app.tsx` |

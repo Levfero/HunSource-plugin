@@ -1,19 +1,23 @@
-"""Command line: `python -m hunsource serve | reset-password NAME`."""
+"""Command line: `python -m hunsource serve | reset-password NAME | import-stremhu | forget-stremhu`."""
 
 import argparse
 import asyncio
 import getpass
 import sys
+from pathlib import Path
 
 import uvicorn
 
 from hunsource.adapters.https import GOODBYE_SECONDS
+from hunsource.adapters.stremhu import OldServer, forget, give_to_user, take_over
 from hunsource.areas.accounts import Accounts
 from hunsource.core.config import Config
 from hunsource.core.db import Database
-from hunsource.core.errors import AppError
+from hunsource.core.errors import AppError, InvalidRequest
 from hunsource.core.log import configure_logging
 from hunsource.startup import Services, create_app
+
+_USER_ID = 1000  # the user of the container, see the Dockerfile
 
 
 def main() -> int:
@@ -22,6 +26,10 @@ def main() -> int:
     commands.add_parser("serve", help="a szerver indítása")
     reset = commands.add_parser("reset-password", help="új jelszó, ha a régi elveszett; futás közben is")
     reset.add_argument("name")
+    import_old = commands.add_parser("import-stremhu", help="átköltözés a StremHU Source adataival")
+    forget_old = commands.add_parser("forget-stremhu", help="a régi szerver adatainak végleges törlése")
+    for command in (import_old, forget_old):
+        command.add_argument("folder", nargs="?", type=Path, help="a régi adatmappa; alapból a mostani")
     arguments = parser.parse_args()
 
     configure_logging()
@@ -38,11 +46,16 @@ def main() -> int:
         )
         return 0
     try:
-        asyncio.run(_reset_password(config, arguments.name))
+        match arguments.command:
+            case "reset-password":
+                asyncio.run(_reset_password(config, arguments.name))
+            case "import-stremhu":
+                asyncio.run(_import(config, arguments.folder or config.data_dir))
+            case "forget-stremhu":
+                _forget(arguments.folder or config.data_dir)
     except AppError as error:
         print(error, file=sys.stderr)
         return 1
-    print("Az új jelszó elmentve.")
     return 0
 
 
@@ -53,8 +66,43 @@ async def _reset_password(config: Config, name: str) -> None:
         accounts = Accounts(db)
         user = await accounts.by_name(name)
         await accounts.set_password(user.id, getpass.getpass("Új jelszó: "))
+        print("Az új jelszó elmentve.")
     finally:
         db.close()
+
+
+async def _import(config: Config, folder: Path) -> None:
+    old = OldServer(folder)
+    services = Services(config)
+    try:
+        report = await take_over(
+            old,
+            services.accounts,
+            services.preferences,
+            services.discovery,
+            services.engine,
+            services.retention,
+        )
+    finally:
+        services.db.close()
+    if key := old.signing_key():
+        config.signing_key_file.write_text(key, encoding="utf-8")
+    give_to_user(config.data_dir, _USER_ID)
+    print(f"Átköltözött: {report.users} felhasználó, {report.trackers} tracker, {report.torrents} torrent.")
+    if not key:
+        print("A régi lejátszási hivatkozások nem fognak működni: nincs meg a régi aláírókulcs.")
+    for problem in report.problems:
+        print(f"Kimaradt: {problem}")
+    print("A jelszavak nem költöztek át: a szervert megnyitva, a saját neveddel hozd létre a rendszergazdát.")
+
+
+def _forget(folder: Path) -> None:
+    old = OldServer(folder)
+    print("Ez végleg törli a régi szerver adatbázisát és fájljait. Utána nem lehet visszatérni rá.")
+    if input("Biztos? Írd be, hogy igen: ").strip().lower() != "igen":
+        raise InvalidRequest("Nem töröltem semmit.")
+    forget(old)
+    print("A régi szerver adatai törölve.")
 
 
 if __name__ == "__main__":

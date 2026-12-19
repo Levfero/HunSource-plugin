@@ -28,6 +28,7 @@ class KeptTorrent:
     torrent: StoredTorrent
     tracker_id: str | None
     watched_at: datetime | None
+    is_kept: bool  # until the user says otherwise
 
 
 class Retention:
@@ -51,9 +52,11 @@ class Retention:
         self._task.cancel()
         await asyncio.gather(self._task, return_exceptions=True)
 
-    async def watched(self, info_hash: str, tracker_id: str, torrent_id: str) -> None:
+    async def watched(
+        self, info_hash: str, tracker_id: str, torrent_id: str, *, at: datetime | None = None
+    ) -> None:
         """Notes that a torrent is watched. Call it before downloading, so that no torrent lacks a source."""
-        now = utc_now()
+        now = at or utc_now()
         noted = self._noted.get(info_hash)
         if noted is not None and (now - noted).total_seconds() < _NOTE_SECONDS:
             return
@@ -83,20 +86,38 @@ class Retention:
         sources = await self._sources()
         found: list[KeptTorrent] = []
         for torrent in self._engine.torrents():
-            tracker_id, _, watched_at = sources.get(torrent.info_hash, (None, None, None))
-            found.append(KeptTorrent(torrent, tracker_id, watched_at))
+            row = sources.get(torrent.info_hash)
+            found.append(
+                KeptTorrent(
+                    torrent,
+                    tracker_id=row.tracker_id if row else None,
+                    watched_at=row.watched_at if row else None,
+                    is_kept=row is not None and row.is_kept,
+                )
+            )
         return sorted(found, key=lambda kept: kept.watched_at or datetime.min, reverse=True)
+
+    async def keep(self, info_hash: str, *, is_kept: bool) -> None:
+        """A kept torrent is only deleted by hand."""
+
+        def work(session: Session) -> None:
+            row = session.get(WatchedTorrentRow, info_hash)
+            if row is None:
+                raise NotFound("Nincs ilyen torrent.")
+            row.is_kept = is_kept
+
+        await self._db.run(work)
 
     async def delete(self, info_hash: str, *, confirmed: bool) -> None:
         """Deletes a torrent at the user's request. Has to be confirmed if it may still have to be seeded."""
         if all(torrent.info_hash != info_hash for torrent in self._engine.torrents()):
             raise NotFound("Nincs ilyen torrent.")
-        tracker_id, torrent_id, _ = (await self._sources()).get(info_hash, (None, None, None))
+        row = (await self._sources()).get(info_hash)
         if not confirmed:
-            owed = await self._owed(tracker_id) if tracker_id else None
-            if owed is None:
+            owed = await self._owed(row.tracker_id) if row else None
+            if row is None or owed is None:
                 raise NeedsConfirmation("Nem deríthető ki, hogy kell-e még seedelni.")
-            if torrent_id in owed:
+            if row.torrent_id in owed:
                 raise NeedsConfirmation("A tracker szerint ezt még seedelni kell.")
         if not await self._engine.remove(info_hash):
             raise Unavailable(
@@ -113,9 +134,11 @@ class Retention:
         stored = sum(torrent.size for torrent in torrents)
         sources = await self._sources()
         candidates = [
-            Candidate(torrent.info_hash, torrent.name, torrent.size, *sources[torrent.info_hash])
+            Candidate(
+                torrent.info_hash, torrent.name, torrent.size, row.tracker_id, row.torrent_id, row.watched_at
+            )
             for torrent in torrents
-            if not torrent.in_use and torrent.info_hash in sources
+            if not torrent.in_use and (row := sources.get(torrent.info_hash)) and not row.is_kept
         ]
         if not choose(candidates, stored, now, policy):
             return []  # only ask the trackers if there is a reason to
@@ -152,10 +175,13 @@ class Retention:
             )
             return None
 
-    async def _sources(self) -> dict[str, tuple[str, str, datetime]]:
-        def work(session: Session) -> dict[str, tuple[str, str, datetime]]:
-            rows = session.scalars(select(WatchedTorrentRow))
-            return {row.info_hash: (row.tracker_id, row.torrent_id, row.watched_at) for row in rows}
+    async def _sources(self) -> dict[str, WatchedTorrentRow]:
+        """By torrent. The rows are only for reading: they do not belong to a session any more."""
+
+        def work(session: Session) -> dict[str, WatchedTorrentRow]:
+            rows = {row.info_hash: row for row in session.scalars(select(WatchedTorrentRow))}
+            session.expunge_all()
+            return rows
 
         return await self._db.run(work)
 

@@ -80,5 +80,5 @@ def test_watching_again_extends_the_stay_but_keeps_the_original_tracker(run_serv
         # The same torrent from another tracker: the engine still seeds on the first one.
         server.call(retention.watched, torrent.info_hash, "masik", "5")
         after = server.call(retention._sources)[torrent.info_hash]
-        assert after[:2] == before[:2] == ("ncore", "100")
-        assert after[2] > before[2]
+        assert (after.tracker_id, after.torrent_id) == ("ncore", "100")
+        assert after.watched_at > before.watched_at

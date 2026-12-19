@@ -79,14 +79,7 @@ class Discovery:
                 await tracker.log_in()
             except httpx.HTTPError:
                 raise Unavailable(f"A(z) {kind.name} most nem érhető el.") from None
-            await self._save(
-                TrackerAccountRow(
-                    tracker_id=tracker_id,
-                    username=credentials.username,
-                    password=credentials.password,
-                    totp_secret=credentials.totp_secret,
-                )
-            )
+            await self.save_account(tracker_id, credentials)
         except BaseException:
             await tracker.close()
             raise
@@ -95,6 +88,17 @@ class Discovery:
         self._trackers[tracker_id] = tracker
 
         self._problems.pop(tracker_id, None)
+
+    async def save_account(self, tracker_id: str, credentials: Credentials) -> None:
+        """Stores the account without trying it; it is used from the next start."""
+        await self._save(
+            TrackerAccountRow(
+                tracker_id=tracker_id,
+                username=credentials.username,
+                password=credentials.password,
+                totp_secret=credentials.totp_secret,
+            )
+        )
 
     async def remove_tracker(self, tracker_id: str) -> None:
         """Forgets the account. What was downloaded from there stays, because it has to be seeded."""
@@ -287,9 +291,12 @@ class Discovery:
         if stored is not None:
             return stored
         data = await tracker.download(hit.download_url)
-        read_torrent(data)  # do not store a broken file
-        await self._save(TorrentFileRow(tracker_id=hit.tracker_id, torrent_id=hit.torrent_id, data=data))
+        await self.save_torrent(hit.tracker_id, hit.torrent_id, data)
         return data
+
+    async def save_torrent(self, tracker_id: str, torrent_id: str, data: bytes) -> None:
+        read_torrent(data)  # do not store a broken file
+        await self._save(TorrentFileRow(tracker_id=tracker_id, torrent_id=torrent_id, data=data))
 
     async def _save(self, row: Table) -> None:
         """Inserts the row, or replaces the one with the same key."""

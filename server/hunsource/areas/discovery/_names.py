@@ -19,6 +19,7 @@ _AUDIO = {
     "jpn": re.compile(r"\b(?:jpn|jap|japanese|japán)\b", re.IGNORECASE),
 }
 _SOURCES = {
+    "CAM": re.compile(r"\b(?:(?:hd)?cam(?:-?rip)?|hd-?ts|telesync)\b", re.IGNORECASE),
     "Remux": re.compile(r"\b(?:bd)?remux\b", re.IGNORECASE),
     "BluRay": re.compile(r"\b(?:blu-?ray|bdrip|brrip|bd)\b", re.IGNORECASE),
     "WEB-DL": re.compile(r"\bweb(?:-?dl)?\b", re.IGNORECASE),

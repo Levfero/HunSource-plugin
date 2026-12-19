@@ -12,6 +12,8 @@ extend. The original program, and the knowledge of how the trackers work, is the
 > [!WARNING]
 > Early stage, not ready for everyday use. What is missing: [docs/migration.md](docs/migration.md).
 
+Moving from StremHU Source: [docs/switching.md](docs/switching.md).
+
 ## Getting started
 
 ```sh

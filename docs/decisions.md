@@ -135,6 +135,15 @@ told about the direct connection while the VPN is on. For the same reason unread
 
 The price is that peers cannot connect to us, and uTP is turned off.
 
+## Moving in links the files instead of copying them
+
+The old server kept every download in one folder, this one gives each torrent its own. A hard link gives the same data a
+second name: no time, no space, and the old server still finds everything in its place. It only works within one volume, so the
+data folder of the old server becomes the data folder of this one.
+
+Passwords are not taken over, because checking them would need the old server's hashing library forever. Everybody can be
+given a new one in a moment.
+
 ## A web interface with few packages
 
 React, because the old interface was made with it too. Apart from that only a query library and a typed API client: no
