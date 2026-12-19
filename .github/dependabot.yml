@@ -21,6 +21,9 @@ updates:
       # The Python version depends on the prebuilt libtorrent wheels, see docs/decisions.md.
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Odd versions of Node.js are not supported for long, so the next one is chosen by hand.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

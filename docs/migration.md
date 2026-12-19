@@ -42,15 +42,12 @@ into this project. This is the single list of what is done, what comes next, and
 - users and web interface (milestone 6): login, administrators, and an add-on address for each user; tracker accounts that
   can be changed while the server is running; torrents, with a warning before deleting one that still has to be seeded;
   storage limits, TMDb key and log; for each user the order of the stream list, what to hide, and borrowing subtitles
+- network (milestone 7): HTTPS with a certificate for local addresses, with one's own, or behind a reverse proxy; torrent
+  traffic through WireGuard, which stops when the connection is lost, with several servers to fall back on
 
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 7. Network
-
-HTTPS with a certificate for the local network, with your own certificate, or behind a reverse proxy. Torrent traffic through
-WireGuard, stopping when the connection is lost, with several servers to fall back on.
 
 ### 8. Switching over
 
@@ -78,13 +75,17 @@ Automatic certificates with dynamic DNS, Torznab, Kodi with pairing, and search 
 ## Tried for real
 
 With nCore and Nuvio on Windows, 2026-12-18: login, search, playing a movie and an episode from a large pack (only that
-episode was downloaded), switching to the next episode, the subtitle menu, the languages from the details page, and the hit and run list. nCore asks for
-about 48 hours of seeding, and counts the time of partly downloaded torrents too.
+episode was downloaded), switching to the next episode, the subtitle menu, the languages from the details page, and the hit
+and run list. nCore asks for about 48 hours of seeding, and counts the time of partly downloaded torrents too.
+
+With real WireGuard in an isolated network, 2026-12-18: downloading, losing the tunnel in the middle of it, and continuing.
+The packets were captured, and nothing got past the tunnel, not even a name lookup.
 
 ## Not tried for real yet
 
 - the other six trackers; their pages are only known from the old project's code
 - two-factor login
 - the web interface with real accounts; so far only with a pretended tracker
+- the VPN with a real provider, and HTTPS with Stremio and Nuvio
 - deleting torrents that no longer have to be seeded
 - Stremio, and Nuvio on phones and TVs

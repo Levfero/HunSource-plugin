@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+import { HttpsCard } from "./https";
 
 type Policy = Schemas["Policy"];
 
@@ -12,6 +13,7 @@ export function ServerPage() {
         {({ retention, has_tmdb_key }) => (
           <>
             <StorageForm saved={retention} />
+            <HttpsCard />
             <TmdbForm isOn={has_tmdb_key} />
           </>
         )}

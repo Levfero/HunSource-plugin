@@ -1,10 +1,29 @@
+from dataclasses import dataclass, field
+
 import libtorrent as lt
 
 
-def session_settings(listen: str) -> "lt.settings_pack":
+@dataclass(frozen=True, slots=True)
+class Direct:
+    """The torrents use the network of this machine."""
+
+
+@dataclass(frozen=True, slots=True)
+class Proxy:
+    """The torrents may only go through this SOCKS5 proxy on this machine."""
+
+    port: int
+    username: str = field(repr=False)
+    password: str = field(repr=False)
+
+
+type Network = Direct | Proxy
+
+
+def session_settings(listen: str, network: Network) -> "lt.settings_pack":
     """The libtorrent settings. The values are based on measurements made for StremHU Source."""
     return {
-        "listen_interfaces": listen,
+        **network_settings(listen, network),
         # On private trackers only the tracker may provide peers, and port forwarding is up to the user.
         "enable_dht": False,
         "enable_lsd": False,
@@ -29,4 +48,32 @@ def session_settings(listen: str) -> "lt.settings_pack":
         "active_downloads": -1,
         "active_seeds": -1,
         "active_limit": -1,
+    }
+
+
+def network_settings(listen: str, network: Network) -> "lt.settings_pack":
+    """Where the torrents may connect. Both cases set the same names, so they can follow each other."""
+    if isinstance(network, Direct):
+        return {
+            "listen_interfaces": listen,
+            "outgoing_interfaces": "",
+            "proxy_type": int(lt.proxy_type_t.none),
+            "enable_outgoing_utp": True,
+            "enable_incoming_utp": True,
+        }
+    # StremHU Source proved with packet captures that nothing gets past the proxy with these, not even a
+    # name lookup. uTP does not work through it, and peers cannot connect to us.
+    return {
+        "listen_interfaces": "127.0.0.1:0",
+        "outgoing_interfaces": "127.0.0.1",
+        "proxy_type": int(lt.proxy_type_t.socks5_pw),
+        "proxy_hostname": "127.0.0.1",
+        "proxy_port": network.port,
+        "proxy_username": network.username,
+        "proxy_password": network.password,
+        "proxy_hostnames": True,
+        "proxy_peer_connections": True,
+        "proxy_tracker_connections": True,
+        "enable_outgoing_utp": False,
+        "enable_incoming_utp": False,
     }

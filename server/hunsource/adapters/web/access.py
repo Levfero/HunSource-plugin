@@ -18,13 +18,13 @@ class UserView(BaseModel):
     addon_url: str  # contains the user's key
 
 
-def view(user: User, base_url: str) -> UserView:
+def view(user: User, address: str) -> UserView:
     return UserView(
         id=user.id,
         name=user.name,
         is_admin=user.is_admin,
         can_log_in=user.can_log_in,
-        addon_url=f"{base_url}/api/{user.api_key}/stremio/manifest.json",
+        addon_url=f"{address}/api/{user.api_key}/stremio/manifest.json",
     )
 
 
@@ -59,13 +59,13 @@ def session_token(request: Request) -> str | None:
     return request.cookies.get(_COOKIE)
 
 
-def start_session(request: Request, response: Response, token: str) -> None:
+def start_session(response: Response, token: str, *, is_secure: bool) -> None:
     response.set_cookie(
         _COOKIE,
         token,
         max_age=int(SESSION_LENGTH.total_seconds()),
         path="/web",
-        secure=request.url.scheme == "https",
+        secure=is_secure,
         httponly=True,
         samesite="strict",
     )

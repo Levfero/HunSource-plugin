@@ -9,6 +9,12 @@ export function PlayerPage({ user }: PageProps) {
       <Card title="Nuvio">
         <p>A Nuvio beállításaiban, a kiegészítőknél illeszd be ezt a címet:</p>
         <CopyField label="A kiegészítő címe" value={user.addon_url} />
+        {/^https?:\/\/(localhost|127\.)/.test(user.addon_url) && (
+          <p className="hint">
+            Ez a cím csak ezen a gépen működik. Más eszközhöz nyisd meg ezt az oldalt a szerver hálózati
+            címén, és onnan másold ki.
+          </p>
+        )}
       </Card>
       <Card title="Stremio">
         <p>Ha ezen az eszközön van Stremio, egy kattintással felveheted.</p>

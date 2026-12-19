@@ -199,3 +199,59 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
     { what: "PUT /web/trackers/ncore", body: { username: "anna", password: "rossz", totp_secret: null } },
   ]);
 });
+
+test("turning the VPN off has to be confirmed", async () => {
+  const server = { id: "s1", name: "Budapest", endpoint: "1.2.3.4:51820", is_active: true };
+  let is_on = false;
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/vpn"] = () => ({
+    body: { is_on, servers: [server], problem: null, connected_since: is_on ? "2026-01-01T10:00:00Z" : null },
+  });
+  answers["PUT /web/vpn"] = (body) => {
+    is_on = (body as { is_on: boolean }).is_on;
+    return {};
+  };
+  open("/vpn");
+  fireEvent.click(await screen.findByRole("button", { name: "Bekapcsolás" }));
+  await screen.findByRole("heading", { name: "Bekapcsolva" });
+  click("Kikapcsolás");
+  expect(requests).toHaveLength(1);
+  fireEvent.click(screen.getAllByRole("button", { name: "Kikapcsolás" }).at(-1) as HTMLElement);
+  await screen.findByRole("heading", { name: "Kikapcsolva" });
+  expect(requests.map((request) => request.body)).toEqual([{ is_on: true }, { is_on: false }]);
+});
+
+test("a VPN server can be added from its file", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/vpn"] = () => ({
+    body: { is_on: false, servers: [], problem: null, connected_since: null },
+  });
+  answers["POST /web/vpn/servers"] = () => ({});
+  open("/vpn");
+  const file = new File(["[Interface]"], "Budapest-35.conf");
+  fireEvent.change(await screen.findByLabelText("Fájl"), { target: { files: [file] } });
+  await screen.findByDisplayValue("Budapest-35");
+  click("Hozzáadás");
+  await screen.findByRole("status");
+  expect(requests).toEqual([
+    { what: "POST /web/vpn/servers", body: { name: "Budapest-35", config: "[Interface]" } },
+  ]);
+  expect((screen.getByLabelText("Vagy illeszd be a tartalmát") as HTMLTextAreaElement).value).toBe("");
+});
+
+test("turning HTTPS on shows the new address", async () => {
+  const local_address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
+  let source = "off";
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: { retention: { keep_days: 14, max_storage_gb: null }, has_tmdb_key: false },
+  });
+  answers["GET /web/https"] = () => ({ body: { source, port: 7443, problem: null, local_address } });
+  answers["PUT /web/https"] = (body) => {
+    source = (body as { source: string }).source;
+    return {};
+  };
+  open("/szerver");
+  fireEvent.click(await screen.findByRole("button", { name: "Bekapcsolás az otthoni hálózaton" }));
+  expect(await screen.findByRole("link", { name: local_address })).toBeTruthy();
+});

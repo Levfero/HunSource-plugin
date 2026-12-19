@@ -9,7 +9,7 @@ from contextlib import suppress
 import libtorrent as lt
 
 from hunsource.areas.engine._pieces import PieceReader
-from hunsource.areas.engine._settings import session_settings
+from hunsource.areas.engine._settings import Network, network_settings, session_settings
 from hunsource.core.log import describe
 
 logger = logging.getLogger(__name__)
@@ -34,8 +34,8 @@ class TorrentSession:
         self._signing_off: set[str] = set()  # the tracker has not confirmed yet that they signed off
         self._quiet = asyncio.Event()  # both sets are empty
 
-    async def start(self) -> None:
-        self._session = lt.session(session_settings(self._listen))
+    async def start(self, network: Network) -> None:
+        self._session = lt.session(session_settings(self._listen, network))
         # libtorrent writes one byte when there are events to process. It cannot be given a Python
         # function, because it would call that on its own thread, waiting for the GIL.
         self._wakeup, self._signal = socket.socketpair()
@@ -43,6 +43,16 @@ class TorrentSession:
         self._signal.setblocking(False)
         self._session.set_alert_fd(self._signal.fileno())
         self._alerts = asyncio.create_task(self._pump_alerts(), name="torrent-alerts")
+
+    async def use_network(self, network: Network) -> None:
+        """Switches every torrent over. Nothing of the old connections remains."""
+        await self._say_goodbye()
+        self._session.apply_settings(network_settings(self._listen, network))
+        self._session.resume()
+
+    def announce(self, handle: "lt.torrent_handle") -> None:
+        """Calls the trackers now; after a failure libtorrent would wait longer and longer."""
+        handle.force_reannounce(0, -1, lt.reannounce_flags_t.ignore_min_interval)
 
     def stop_waiting(self) -> None:
         """Call before `close`: checking a large torrent can take minutes, and shutdown must not wait."""
@@ -170,6 +180,8 @@ class TorrentSession:
                 self._signing_off.discard(info_hash)
             case lt.torrent_paused_alert():
                 self._running.discard(info_hash)
+            case lt.torrent_resumed_alert():
+                self._running.add(info_hash)
             case lt.torrent_error_alert() | lt.file_error_alert():
                 logger.error("Torrenthiba: %s", alert.error.message())
             case lt.fastresume_rejected_alert():

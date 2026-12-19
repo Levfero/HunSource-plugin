@@ -21,14 +21,20 @@ class SettingsStore:
     def __init__(self, db: Database) -> None:
         self._db = db
 
-    async def load[M: BaseModel](self, model: type[M]) -> M:
-        """The saved settings, or the defaults."""
+    async def load[M: BaseModel](self, model: type[M], *, or_default: bool = True) -> M:
+        """The saved settings, or the defaults if nothing was saved.
+
+        If they cannot be read, the defaults are used too, or `ValueError` is raised without `or_default`.
+        """
 
         def work(session: Session) -> str | None:
             row = session.get(SettingsRow, model.__name__)
             return row.value if row else None
 
-        return parse_or_default(model, await self._db.run(work))
+        value = await self._db.run(work)
+        if value is not None and not or_default:
+            return model.model_validate_json(value)
+        return parse_or_default(model, value)
 
     async def save(self, settings: BaseModel) -> None:
         row = SettingsRow(name=type(settings).__name__, value=settings.model_dump_json())

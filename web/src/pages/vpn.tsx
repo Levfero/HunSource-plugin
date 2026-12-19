@@ -1,0 +1,181 @@
+import { type ChangeEvent, type FormEvent, useState } from "react";
+import { api, type Schemas } from "../api";
+import { ago } from "../format";
+import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
+
+type Vpn = Schemas["VpnView"];
+
+export function VpnPage() {
+  const vpn = api.useQuery("get", "/web/vpn", {}, { refetchInterval: 2000 });
+  return (
+    <Page
+      title="VPN"
+      intro="Csak a torrentforgalom megy át rajta. A lejátszás, a keresés és ez a felület a szokásos hálózaton marad."
+    >
+      <Loaded query={vpn}>
+        {(state) => (
+          <>
+            <Switch vpn={state} />
+            <Servers vpn={state} />
+          </>
+        )}
+      </Loaded>
+      <NewServer />
+    </Page>
+  );
+}
+
+function Switch({ vpn }: { vpn: Vpn }) {
+  const change = api.useMutation("put", "/web/vpn");
+  const state = !vpn.is_on ? "off" : vpn.connected_since ? "works" : "problem";
+  const description = !vpn.is_on
+    ? "A torrentek közvetlenül, a saját IP-címeddel forgalmaznak."
+    : vpn.connected_since
+      ? `A torrentforgalom a VPN-en megy. Kapcsolódott: ${ago(vpn.connected_since)}.`
+      : "Kapcsolódás… Addig a torrentforgalom áll.";
+  return (
+    <Card
+      title={
+        <>
+          <span className={`dot ${state}`} aria-hidden="true" />
+          {vpn.is_on ? "Bekapcsolva" : "Kikapcsolva"}
+        </>
+      }
+    >
+      <p>{description}</p>
+      {vpn.problem && <p className="error">{vpn.problem}</p>}
+      {vpn.is_on ? (
+        <ConfirmButton
+          label="Kikapcsolás"
+          confirm="Kikapcsolás"
+          disabled={change.isPending}
+          question="A futó torrentek is azonnal a saját IP-címeddel folytatják."
+          onConfirm={() => change.mutate({ body: { is_on: false } })}
+        />
+      ) : (
+        <button
+          type="button"
+          className="primary"
+          disabled={change.isPending || vpn.servers.length === 0}
+          onClick={() => change.mutate({ body: { is_on: true } })}
+        >
+          Bekapcsolás
+        </button>
+      )}
+      <p className="hint">
+        Ha a kapcsolat megszakad, a torrentek megállnak, és maguktól folytatódnak, amint újra él. Közvetlenül
+        sosem forgalmaznak, amíg a VPN be van kapcsolva. Ami már letöltődött, közben is lejátszható.
+      </p>
+      <Result error={change.error} />
+    </Card>
+  );
+}
+
+function Servers({ vpn }: { vpn: Vpn }) {
+  const use = api.useMutation("post", "/web/vpn/servers/{server_id}/use");
+  const remove = api.useMutation("delete", "/web/vpn/servers/{server_id}");
+  if (vpn.servers.length === 0) {
+    return null;
+  }
+  return (
+    <Card title="Szerverek">
+      {vpn.servers.length > 1 && (
+        <p className="hint">Ha az egyik egy percig nem válaszol, automatikusan a következő jön.</p>
+      )}
+      <ul className="list">
+        {vpn.servers.map((server) => {
+          const params = { path: { server_id: server.id } };
+          return (
+            <li key={server.id}>
+              <div>
+                <strong>{server.name}</strong>{" "}
+                {server.is_active && <span className="hint">(ezt használja)</span>}
+                <small className="hint">{server.endpoint}</small>
+              </div>
+              {!server.is_active && (
+                <button type="button" disabled={use.isPending} onClick={() => use.mutate({ params })}>
+                  Ezt használja
+                </button>
+              )}
+              <ConfirmButton
+                label="Törlés"
+                confirm="Törlés"
+                disabled={remove.isPending}
+                question={`Törlöd ezt a szervert: ${server.name}?`}
+                onConfirm={() => remove.mutate({ params })}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <Result error={use.error ?? remove.error} />
+    </Card>
+  );
+}
+
+function NewServer() {
+  const [name, setName] = useState("");
+  const [config, setConfig] = useState("");
+  const add = api.useMutation("post", "/web/vpn/servers", {
+    onSuccess: () => {
+      setName("");
+      setConfig("");
+    },
+  });
+
+  async function readFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) {
+      setConfig(await file.text());
+      setName((name) => name || file.name.replace(/\.conf$/i, ""));
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    add.mutate({ body: { name, config } });
+  }
+
+  return (
+    <Card title="Új szerver">
+      <p>
+        A VPN-szolgáltatód oldalán tölts le egy WireGuard-konfigurációt (<code>.conf</code>), lehetőleg olyan
+        szerverhez, amely engedi a torrentezést. Ugyanazt a fájlt más eszközön ne használd.
+      </p>
+      <form onSubmit={submit}>
+        <Field label="Fájl">
+          {(field) => <input {...field} type="file" accept=".conf" onChange={readFile} />}
+        </Field>
+        <Field label="Vagy illeszd be a tartalmát">
+          {(field) => (
+            <textarea
+              {...field}
+              required
+              rows={6}
+              spellCheck={false}
+              autoComplete="off"
+              value={config}
+              onChange={(event) => setConfig(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Név" hint="Például: Budapest.">
+          {(field) => (
+            <input
+              {...field}
+              required
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          )}
+        </Field>
+        <Result error={add.error} done={add.isSuccess && "Elmentve."} />
+        <button type="submit" className="primary" disabled={add.isPending}>
+          Hozzáadás
+        </button>
+      </form>
+    </Card>
+  );
+}

@@ -36,6 +36,8 @@ A change is done when `python scripts/check.py` passes.
 | Quality and language from names | `discovery/_names.py` |
 | New catalogue of movies or series | one new file in `areas/metadata/catalogs`, used in `areas/metadata/_service.py` |
 | Downloading, seeding, peers, pieces | `areas/engine` |
+| VPN | `areas/vpn`; what libtorrent may use is in `areas/engine/_settings.py` |
+| HTTPS, addresses of the server | `adapters/https.py`, `adapters/address.py` |
 | What may be deleted, and when | `areas/retention/_rules.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `PAGES` in `web/src/app.tsx` |
@@ -67,6 +69,8 @@ A change is done when `python scripts/check.py` passes.
 - **A torrent with no wanted piece introduces itself as upload-only**: seeders disconnect, and libtorrent does not try
   them again later. For watching, always add it together with the first *missing* piece (`Engine._add`), even if it was
   seeding until then (`Engine._readd`).
+- **With the VPN on, nothing may use the direct connection.** If something goes wrong, the torrents have to stop. After
+  changing `engine/_settings.py` or `areas/vpn`, look at the packets too, not only at the tests.
 - **Delete only when you are certain.** If the result of a tracker's `owed_seeds` is not clear, it must raise an error,
   not return an empty set: an empty set means that everything may be deleted.
 - **`pop_alerts` frees the earlier events.** Never keep a reference to an event, only data copied from it.

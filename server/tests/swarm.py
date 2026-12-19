@@ -19,6 +19,7 @@ _SETTINGS: "lt.settings_pack" = {
     "enable_lsd": False,
     "enable_upnp": False,
     "enable_natpmp": False,
+    "alert_mask": lt.alert_category.peer,
     "allow_multiple_connections_per_ip": True,  # here every participant is on 127.0.0.1
     "seeding_outgoing_connections": False,  # the engine under test has to make the connection
 }
@@ -44,12 +45,15 @@ def torrent_file(name: str, paths: list[str]) -> bytes:
     )
 
 
+def port_of(address: str) -> int:
+    return int(address.rpartition(":")[2])
+
+
 class Peer:
     """Another torrent client on the network."""
 
-    def __init__(self, torrent: bytes, folder: Path, *, seed: bool) -> None:
-        address = listen_address()
-        self.port = int(address.rpartition(":")[2])
+    def __init__(self, address: str, torrent: bytes, folder: Path, *, seed: bool) -> None:
+        self.port = port_of(address)
         self.session = lt.session({**_SETTINGS, "listen_interfaces": address})
         params = lt.add_torrent_params()
         params.ti = lt.torrent_info(torrent)
@@ -83,13 +87,16 @@ class Swarm:
         self._name = name
         self._write_files(first_bytes)
         self._online: set[int] = set()  # ports of the clients signed in to the tracker
+        self._peers: list[str] = []
         self._own_ports: set[int] = set()  # the ones among them that belong to the test network
         self._changed = threading.Condition()
+        # Every call of the engine under test to the tracker: the event, and the address it came from.
+        self.visits: list[tuple[str | None, str]] = []
         self.client_events: list[str] = []  # what the engine under test reported to the tracker
         self._tracker = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         threading.Thread(target=self._tracker.serve_forever, daemon=True).start()
         self.torrent = self._create(name, f"http://127.0.0.1:{self._tracker.server_port}/announce")
-        self._seed = self._join(Peer(self.torrent, root, seed=first_bytes is None))
+        self._seed = self._join(root, seed=first_bytes is None)
 
     def _write_files(self, first_bytes: int | None) -> None:
         for path, content in self.contents.items():
@@ -97,11 +104,17 @@ class Swarm:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content if first_bytes is None else content[:first_bytes].ljust(len(content)))
 
-    def _join(self, peer: Peer) -> Peer:
-        self._own_ports.add(peer.port)
+    def _join(self, folder: Path, *, seed: bool) -> Peer:
+        address = listen_address()
+        # It calls the tracker as soon as it exists, and must not be taken for the engine under test.
+        self._own_ports.add(port_of(address))
+        peer = Peer(address, self.torrent, folder, seed=seed)
+        self._wait_online(peer)
+        return peer
+
+    def _wait_online(self, peer: Peer) -> None:
         with self._changed:
             assert self._changed.wait_for(lambda: peer.port in self._online, 5)
-        return peer
 
     def _leave(self, peer: Peer) -> None:
         # Wait for the sign-off before destroying the session: otherwise libtorrent would wait for the
@@ -132,6 +145,8 @@ class Swarm:
             def do_GET(self) -> None:
                 query = dict(parse_qsl(urlsplit(self.path).query, encoding="latin-1"))
                 port, event = int(query["port"]), query.get("event")
+                if port not in swarm._own_ports:
+                    swarm.visits.append((event, self.client_address[0]))
                 if event != "stopped":
                     swarm._note(port, event)
                 body = swarm._answer(port)
@@ -170,6 +185,13 @@ class Swarm:
         return self._seed.handle.status().total_payload_upload
 
     @property
+    def peers(self) -> list[str]:
+        """The address each connection to the seeder came from."""
+        alerts = self._seed.session.pop_alerts()
+        self._peers += [str(a.endpoint[0]) for a in alerts if isinstance(a, lt.incoming_connection_alert)]
+        return list(self._peers)
+
+    @property
     def seed_connections(self) -> int:
         return self._seed.handle.status().num_peers
 
@@ -178,19 +200,19 @@ class Swarm:
         self._leave(self._seed)
         del self._seed
         self._write_files(None)
-        self._seed = self._join(Peer(self.torrent, self._root, seed=True))
+        self._seed = self._join(self._root, seed=True)
 
     def stop_seeding(self) -> None:
         self._leave(self._seed)
 
     def resume_seeding(self) -> None:
         self._seed.session.resume()
-        self._join(self._seed)
+        self._wait_online(self._seed)
 
     @contextmanager
     def leecher(self, folder: Path) -> Iterator["lt.torrent_handle"]:
         """Another client that wants everything from whoever the tracker offers."""
-        peer = self._join(Peer(self.torrent, folder, seed=False))
+        peer = self._join(folder, seed=False)
         try:
             yield peer.handle
         finally:
