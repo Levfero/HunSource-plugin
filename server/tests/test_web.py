@@ -251,14 +251,14 @@ def test_managing_users(server, admin):
     assert not cili["can_log_in"]
     Browser(server).log_in("cili", "-", 401)
     admin("POST", "/users", 400, {"name": " cili "})
-    admin("PUT", f"/users/{cili['id']}", 400, {"name": "anna", "is_admin": False})
+    admin("PUT", f"/users/{cili['id']}", 400, {"name": "anna", "is_admin": False, "max_age": None})
 
     # There is always somebody who can manage the server; an administrator without a password cannot.
-    admin("PUT", f"/users/{cili['id']}", 200, {"name": "Cili", "is_admin": True})
-    admin("PUT", f"/users/{anna}", 400, {"name": "anna", "is_admin": False})
+    admin("PUT", f"/users/{cili['id']}", 200, {"name": "Cili", "is_admin": True, "max_age": None})
+    admin("PUT", f"/users/{anna}", 400, {"name": "anna", "is_admin": False, "max_age": None})
     admin("PUT", f"/users/{cili['id']}/password", 204, {"new": PASSWORD})
     admin("DELETE", f"/users/{anna}", 400)
-    admin("PUT", f"/users/{anna}", 200, {"name": "anna", "is_admin": False})
+    admin("PUT", f"/users/{anna}", 200, {"name": "anna", "is_admin": False, "max_age": None})
     admin("GET", "/users", 403)
 
     browser = Browser(server)

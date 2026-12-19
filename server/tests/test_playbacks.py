@@ -92,7 +92,7 @@ def test_limit_is_set_for_each_user(run_server, pack):
         admin = Admin(server)
         (anna,) = admin("GET", "/users")
         assert anna["max_streams"] is None
-        change = {"name": "anna", "is_admin": True, "max_streams": 2}
+        change = {"name": "anna", "is_admin": True, "max_streams": 2, "max_age": None}
         assert admin("PUT", f"/users/{anna['id']}", 200, change)["max_streams"] == 2
         admin("PUT", f"/users/{anna['id']}", 422, change | {"max_streams": 0})
 
