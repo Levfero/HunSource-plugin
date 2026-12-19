@@ -1,7 +1,7 @@
 import { type ComponentType, useEffect } from "react";
 import { api, type Schemas } from "./api";
 import { Icon, type IconName } from "./icons";
-import { t } from "./language";
+import { language, t } from "./language";
 import { AccountPage } from "./pages/account";
 import { DevicePage } from "./pages/device";
 import { LogPage } from "./pages/log";
@@ -15,7 +15,7 @@ import { TrackersPage } from "./pages/trackers";
 import { UsersPage } from "./pages/users";
 import { VpnPage } from "./pages/vpn";
 import { usePath } from "./router";
-import { LanguageChoice, Loaded } from "./ui";
+import { Elsewhere, LanguageChoice, Loaded } from "./ui";
 
 export type User = Schemas["UserView"];
 export type PageProps = { user: User };
@@ -69,6 +69,8 @@ export function App() {
   );
 }
 
+const GUIDE = "https://levfero.github.io/HunSource-plugin/";
+
 function Layout({ user, version }: { user: User; version: string }) {
   const path = usePath();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top
@@ -112,6 +114,16 @@ function Layout({ user, version }: { user: User; version: string }) {
             </section>
           ))}
         </nav>
+        <div className="links">
+          <Elsewhere href={language === "en" ? `${GUIDE}en/` : GUIDE}>
+            <Icon name="book" size={16} />
+            {t("Útmutató és tippek")}
+          </Elsewhere>
+          <Elsewhere href="https://github.com/Levfero/HunSource-plugin">
+            <Icon name="star" size={16} />
+            {t("Tetszik? Dobj csillagot!")}
+          </Elsewhere>
+        </div>
         <div className="who">
           <strong>{user.name}</strong>
           <button
