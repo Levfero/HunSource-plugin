@@ -1,6 +1,7 @@
 """The contents of a .torrent file, without libtorrent types."""
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
 import libtorrent as lt
@@ -27,13 +28,16 @@ class Torrent:
     piece_size: int
     files: tuple[TorrentFile, ...]
     data: bytes = field(repr=False)  # the whole .torrent file; needed to start the download
+    created_at: datetime | None = None  # if its maker has told
 
 
 def read_torrent(data: bytes) -> Torrent:
     try:
-        info = lt.torrent_info(data)
+        contents = lt.load_torrent_buffer(data)
     except RuntimeError as error:
         raise InvalidRequest("A letöltött .torrent fájl hibás.") from error
+    info = contents.ti
+    assert info is not None
     layout = info.layout()
     return Torrent(
         info_hash=str(info.info_hash()),
@@ -49,4 +53,5 @@ def read_torrent(data: bytes) -> Torrent:
             for index in range(layout.num_files())
         ),
         data=data,
+        created_at=datetime.fromtimestamp(contents.creation_date, UTC) if contents.creation_date else None,
     )

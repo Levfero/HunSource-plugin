@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from dataclasses import replace
 
 import httpx2 as httpx
 from sqlalchemy import delete
@@ -15,6 +16,7 @@ from hunsource.areas.discovery._model import (
     TrackerHit,
     TrackerState,
 )
+from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.discovery._picking import largest_video, list_episodes, pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
@@ -168,7 +170,45 @@ class Discovery:
             seeders=hit.seeders,
             size=sum(file.size for file in torrent.files),
             episodes=list_episodes(torrent),
+            info_hash=torrent.info_hash,
+            audio=parse_quality(torrent.name, hungarian=hit.hungarian).audio,
+            created_at=torrent.created_at,
         )
+
+    async def releases(self, media_id: MediaId, *, season: int | None, episode: int | None) -> list[Listing]:
+        """Every torrent of a movie or a series, for programs that choose by themselves.
+
+        With a season or an episode, only those that contain it, under any of its numbers.
+        """
+        if season is not None:
+            media_id = replace(media_id, season=season, episode=episode or 1)
+        media = await self._with_numbers(await self._metadata.identify(media_id))
+        searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in self._trackers.values()]
+        hits, _ = await self._search(searches, fresh=True)
+        if not hits:
+            hits = await self._hits_by_name(media)
+        found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in hits))
+        return [listing for listing in found if listing]
+
+    async def _hits_by_name(self, media: Media) -> list[TrackerHit]:
+        media = await self._metadata.add_title(media)
+        for text in queries(media):
+            query = Query(text, by_name=True)
+            hits, _ = await self._search([(tracker, query) for tracker in self._trackers.values()])
+            if hits:
+                return hits
+        return []
+
+    async def _release(
+        self, hit: TrackerHit, media: Media, season: int | None, episode: int | None
+    ) -> Listing | None:
+        torrent = await self._fetch(hit)
+        if torrent is None or (hit.imdb_id not in media.imdb_ids and not is_about(torrent.name, media)):
+            return None
+        listing = self._describe_listing(hit, torrent)
+        if season is None or (episode is None and listing.contains(season, None)):
+            return listing
+        return listing if episode is not None and pick_file(torrent, media) else None
 
     async def listing(self, tracker_id: str, torrent_id: str) -> Listing:
         """A torrent that an earlier search has found."""

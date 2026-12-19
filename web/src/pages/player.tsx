@@ -4,6 +4,9 @@ import { Card, ConfirmButton, CopyField, Page, Result } from "../ui";
 
 export function PlayerPage({ user }: PageProps) {
   const renew = api.useMutation("post", "/web/users/{user_id}/key");
+  // .../api/<key>/stremio/manifest.json
+  const [address, rest] = user.addon_url.split("/api/");
+  const key = rest?.split("/")[0];
   return (
     <Page title="Lejátszó" intro="Ezzel a címmel veszed fel a HunSource-ot a lejátszódba.">
       <Card title="Nuvio">
@@ -21,6 +24,13 @@ export function PlayerPage({ user }: PageProps) {
         <a className="button" href={user.addon_url.replace(/^https?:/, "stremio:")}>
           Megnyitás Stremióban
         </a>
+      </Card>
+      <Card title="Prowlarr, Sonarr, Radarr">
+        <p>
+          Ezek a programok is kereshetnek a trackereiden. Torznab-indexerként vedd fel, ezekkel az adatokkal:
+        </p>
+        <CopyField label="Torznab-cím" value={`${address}/api/torznab`} />
+        <CopyField label="API-kulcs" value={key ?? ""} />
       </Card>
       <Card title="Új cím">
         <p>

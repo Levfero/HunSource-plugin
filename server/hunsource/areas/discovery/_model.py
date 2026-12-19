@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from hunsource.areas.engine import TorrentFile
 
@@ -99,6 +100,13 @@ class Listing:
     seeders: int
     size: int
     episodes: tuple[ListedEpisode, ...]  # empty for a movie
+    info_hash: str
+    audio: tuple[str, ...]  # languages, as far as the name and the category tell
+    created_at: datetime | None
+
+    def contains(self, season: int, episode: int | None) -> bool:
+        """Whether it has this episode, or anything from this season."""
+        return any(e.season == season and episode in (None, e.number) for e in self.episodes)
 
 
 @dataclass(frozen=True, slots=True)

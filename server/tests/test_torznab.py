@@ -1,0 +1,114 @@
+"""The way Prowlarr, Sonarr and Radarr ask."""
+
+from xml.etree import ElementTree as ET
+
+import pytest
+
+from hunsource.areas.engine import read_torrent
+from tests.swarm import torrent_file
+
+IMDB = "tt1234567"
+ATTRIBUTE = "{http://torznab.com/schemas/2015/feed}attr"
+RESPONSE = "channel/{http://www.newznab.com/DTD/2010/feeds/attributes/}response"
+
+
+@pytest.fixture
+def server(run_server, ncore):
+    with run_server(public_url=None) as server:
+        yield server
+
+
+def ask(server, path: str = "/api/torznab", **parameters: str) -> ET.Element:
+    answer = server.client.get(path, params={"apikey": server.api_key} | parameters)
+    assert answer.status_code == 200
+    assert "xml" in answer.headers["content-type"]
+    return ET.fromstring(answer.content)
+
+
+def titles(feed: ET.Element) -> list[str | None]:
+    return [item.findtext("title") for item in feed.iter("item")]
+
+
+def test_capabilities(server):
+    caps = ask(server, "/api/torznab/api", t="caps")
+    supported = caps.find("searching/tv-search")
+    assert supported is not None
+    assert supported.get("supportedParams") == "q,imdbid,tvdbid,tmdbid,season,ep"
+    assert [category.get("id") for category in caps.iter("category")] == ["2000", "5000"]
+
+
+def test_movie_with_everything_a_program_needs(server, ncore):
+    data = torrent_file("Film.2024.1080p.HUN & ENG", ["film.mkv"])
+    ncore.add("1", data, imdb_id=IMDB, seeders=7)
+    feed = ask(server, t="movie", imdbid="1234567")
+    (item,) = feed.iter("item")
+    assert item.findtext("title") == "Film.2024.1080p.HUN & ENG"
+    attributes = {(attribute.get("name"), attribute.get("value")) for attribute in item.iter(ATTRIBUTE)}
+    assert {
+        ("seeders", "7"),
+        ("imdbid", IMDB),
+        ("category", "2000"),
+        ("infohash", read_torrent(data).info_hash),
+        ("language", "Hungarian"),
+        ("language", "English"),
+    } <= attributes
+    enclosure = item.find("enclosure")
+    assert enclosure is not None
+    url = enclosure.get("url") or ""
+    assert url == f"http://testserver/api/{server.api_key}/torrent/ncore/1.torrent"
+    assert server.client.get(url).content == data
+    assert server.client.get(url.replace(server.api_key, "masik")).status_code == 401
+
+
+def test_series_by_season_and_episode(server, ncore):
+    ncore.add("1", torrent_file("Sorozat.S01", ["s01e01.mkv", "s01e02.mkv"]), imdb_id=IMDB, seeders=9)
+    ncore.add("2", torrent_file("Sorozat.S01E02", ["sorozat.s01e02.mkv"]), imdb_id=IMDB, seeders=5)
+    ncore.add("3", torrent_file("Sorozat.S02E02", ["sorozat.s02e02.mkv"]), imdb_id=IMDB, seeders=1)
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep="2")) == [
+        "Sorozat.S01",
+        "Sorozat.S01E02",
+    ]
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="S02")) == ["Sorozat.S02E02"]
+    assert len(titles(ask(server, t="tvsearch", imdbid=IMDB))) == 3
+    assert titles(ask(server, t="tvsearch", q="sorozat", season="1", ep="1")) == ["Sorozat.S01"]
+
+
+def test_series_known_by_another_catalogue(server, ncore, catalogs):
+    catalogs.wikidata("P4835", "777", imdb=IMDB)
+    catalogs.answers["api.tvmaze.com/lookup/shows?thetvdb=777"] = {
+        "name": "Sorozat",
+        "externals": {"imdb": IMDB},
+    }
+    ncore.add("2", torrent_file("Sorozat.S01E02", ["sorozat.s01e02.mkv"]), imdb_id=IMDB)
+    assert titles(ask(server, t="tvsearch", tvdbid="777", season="1", ep="2")) == ["Sorozat.S01E02"]
+
+
+def test_pages(server, ncore):
+    for number in range(5):
+        data = torrent_file(f"Film.{number}.1080p", ["film.mkv"])
+        ncore.add(str(number), data, imdb_id=IMDB, seeders=10 - number)
+    feed = ask(server, t="search", q="film", offset="1", limit="2")
+    assert titles(feed) == ["Film.1.1080p", "Film.2.1080p"]
+    response = feed.find(RESPONSE)
+    assert response is not None
+    assert (response.get("offset"), response.get("total")) == ("1", "5")
+
+
+@pytest.mark.parametrize(
+    ("parameters", "code"),
+    [
+        ({"apikey": "rossz", "t": "caps"}, "100"),
+        ({}, "200"),
+        ({"t": "tvsearch", "imdbid": IMDB, "ep": "1"}, "200"),
+        ({"t": "movie", "imdbid": "abc"}, "201"),
+        ({"t": "tvsearch", "imdbid": IMDB, "season": "x"}, "201"),
+        ({"t": "music"}, "202"),
+    ],
+)
+def test_mistakes_have_their_own_numbers(server, parameters, code):
+    assert ask(server, **parameters).get("code") == code
+
+
+def test_questions_without_an_answer_are_empty_lists(server):
+    assert titles(ask(server, t="search")) == []  # this is how programs test the connection
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="2024", ep="05/13")) == []
