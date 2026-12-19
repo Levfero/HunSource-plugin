@@ -14,3 +14,4 @@ class WatchedTorrentRow(Table):
     tracker_id: Mapped[str]
     torrent_id: Mapped[str]
     watched_at: Mapped[datetime]  # UTC without a time zone, because SQLite does not store it
+    is_kept: Mapped[bool] = mapped_column(default=False)  # never deleted by itself

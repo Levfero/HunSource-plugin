@@ -15,6 +15,7 @@ class TorrentView(BaseModel):
     name: str
     tracker_id: str | None
     watched_at: datetime | None
+    is_kept: bool
     in_use: bool
     size: int
     full_size: int
@@ -22,6 +23,10 @@ class TorrentView(BaseModel):
     peers: int
     download_rate: int
     upload_rate: int
+
+
+class Keeping(BaseModel):
+    is_kept: bool
 
 
 class StorageView(BaseModel):
@@ -38,6 +43,10 @@ def torrents_router(retention: Retention, engine: Engine, access: Access) -> API
             torrents=[_view(kept) for kept in await retention.torrents()], free_space=engine.free_space()
         )
 
+    @router.put("/{info_hash}/kept", status_code=204)
+    async def keep_torrent(info_hash: str, keeping: Keeping) -> None:
+        await retention.keep(info_hash, is_kept=keeping.is_kept)
+
     @router.delete("/{info_hash}", status_code=204)
     async def delete_torrent(info_hash: str, confirmed: bool = False) -> None:
         """Answers 409 if it may still have to be seeded; then it has to be confirmed."""
@@ -53,6 +62,7 @@ def _view(kept: KeptTorrent) -> TorrentView:
         name=torrent.name,
         tracker_id=kept.tracker_id,
         watched_at=kept.watched_at.replace(tzinfo=UTC) if kept.watched_at else None,
+        is_kept=kept.is_kept,
         in_use=torrent.in_use,
         size=torrent.size,
         full_size=torrent.full_size,

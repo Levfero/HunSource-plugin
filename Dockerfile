@@ -1,4 +1,5 @@
-FROM node:24-slim AS web
+# Only makes files that are the same everywhere, so it does not have to be emulated.
+FROM --platform=$BUILDPLATFORM node:24-slim AS web
 
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./

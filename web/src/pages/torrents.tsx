@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ApiError, api, type Schemas } from "../api";
 import { ago, size } from "../format";
-import { Card, ConfirmButton, Loaded, Page, Result } from "../ui";
+import { Card, Check, ConfirmButton, Loaded, Page, Result } from "../ui";
 
 type Torrent = Schemas["TorrentView"];
 
@@ -47,6 +47,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function TorrentCard({ torrent }: { torrent: Torrent }) {
   const isComplete = torrent.size >= torrent.full_size;
+  const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
   return (
     <Card title={torrent.name}>
       <p className="facts">
@@ -58,6 +59,14 @@ function TorrentCard({ torrent }: { torrent: Torrent }) {
           {torrent.in_use ? "most nézik" : torrent.watched_at && `nézve ${ago(torrent.watched_at)}`}
         </span>
       </p>
+      <Check
+        label="Ne törlődjön magától"
+        checked={torrent.is_kept}
+        onChange={(is_kept) =>
+          keep.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_kept } })
+        }
+      />
+      <Result error={keep.error} />
       <DeleteTorrent torrent={torrent} />
     </Card>
   );

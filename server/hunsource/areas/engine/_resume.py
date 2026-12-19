@@ -19,6 +19,7 @@ class ResumeFiles:
             yield path.stem, path.read_bytes()
 
     def save(self, info_hash: str, data: bytes) -> None:
+        self._folder.mkdir(parents=True, exist_ok=True)
         # Write a separate file first: a power failure must not leave a half-written state behind.
         unfinished = self._path(info_hash).with_suffix(".tmp")
         unfinished.write_bytes(data)

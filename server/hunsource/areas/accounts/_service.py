@@ -49,14 +49,16 @@ class Accounts:
                 return user
         raise NotFound("Nincs ilyen felhasználó.")
 
-    async def create(self, name: str, password: str | None = None, *, is_admin: bool = False) -> User:
-        """Without a password the user can only use the add-on."""
+    async def create(
+        self, name: str, password: str | None = None, *, is_admin: bool = False, api_key: str | None = None
+    ) -> User:
+        """Without a password the user can only use the add-on. `api_key` is one from an earlier server."""
 
         def work(session: Session) -> User:
             row = UserRow(
                 id=str(uuid.uuid4()),
                 name=_free_name(session, name),
-                api_key=str(uuid.uuid4()),
+                api_key=api_key or str(uuid.uuid4()),
                 password_hash=hash_password(password) if password is not None else None,
                 is_admin=is_admin,
             )

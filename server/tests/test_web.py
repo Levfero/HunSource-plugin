@@ -156,6 +156,7 @@ ADMIN_ONLY = [
     ("DELETE", "/trackers/ncore"),
     ("GET", "/torrents"),
     ("DELETE", "/torrents/abc"),
+    ("PUT", "/torrents/abc/kept"),
     ("GET", "/settings"),
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
@@ -370,6 +371,8 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         CREATE TABLE users (id VARCHAR NOT NULL PRIMARY KEY, name VARCHAR NOT NULL UNIQUE,
                             api_key VARCHAR NOT NULL UNIQUE);
         INSERT INTO users VALUES ('1', 'anna', 'kulcs');
+        CREATE TABLE watched_torrents (info_hash VARCHAR NOT NULL PRIMARY KEY, tracker_id VARCHAR NOT NULL,
+                                       torrent_id VARCHAR NOT NULL, watched_at DATETIME NOT NULL);
         """
     )
     old.close()

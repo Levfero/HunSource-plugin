@@ -80,6 +80,19 @@
         "title": "HttpsView",
         "type": "object"
       },
+      "Keeping": {
+        "properties": {
+          "is_kept": {
+            "title": "Is Kept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_kept"
+        ],
+        "title": "Keeping",
+        "type": "object"
+      },
       "LogLine": {
         "properties": {
           "at": {
@@ -481,6 +494,10 @@
             "title": "Info Hash",
             "type": "string"
           },
+          "is_kept": {
+            "title": "Is Kept",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -530,6 +547,7 @@
           "name",
           "tracker_id",
           "watched_at",
+          "is_kept",
           "in_use",
           "size",
           "full_size",
@@ -1105,6 +1123,48 @@
           }
         },
         "summary": "Delete Torrent"
+      }
+    },
+    "/web/torrents/{info_hash}/kept": {
+      "put": {
+        "operationId": "keep_torrent_web_torrents__info_hash__kept_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "info_hash",
+            "required": true,
+            "schema": {
+              "title": "Info Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Keeping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Torrent"
       }
     },
     "/web/trackers": {

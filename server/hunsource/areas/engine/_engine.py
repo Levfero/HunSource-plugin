@@ -14,7 +14,7 @@ from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
 from hunsource.areas.engine._settings import Direct, Network
-from hunsource.core.errors import Unavailable
+from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
 
 logger = logging.getLogger(__name__)
@@ -98,6 +98,28 @@ class Engine:
         playing = whole and not complete
         handle = self._add(info_hash, params, wanted=None, whole=whole, playing=playing)
         return _Loaded(handle, playing, whole, last_read=float("-inf"))
+
+    def adopt(self, torrent: Torrent, state: bytes | None, folder: Path, *, whole: bool) -> None:
+        """Takes over a torrent from another program that uses libtorrent. Call it before `start`.
+
+        `state` is the resume data of that program. Its files are linked, so they stay in `folder` too.
+        """
+        original = lt.load_torrent_buffer(torrent.data)
+        assert original.ti is not None
+        params = lt.read_resume_data(state) if state else original
+        params.ti = original.ti
+        # Otherwise it would have the trackers of the saved state, which may be none.
+        params.trackers, params.tracker_tiers = original.trackers, original.tracker_tiers
+        params.piece_priorities = [] if whole else [_SKIP] * original.ti.num_pieces()
+        for file in torrent.files:
+            source, target = folder / file.path, self._downloads_dir / torrent.info_hash / file.path
+            if source.is_file() and not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    target.hardlink_to(source)
+                except OSError:
+                    raise InvalidRequest("A letöltött fájlok nem ugyanazon a köteten vannak.") from None
+        self._resume.save(torrent.info_hash, bytes(lt.write_resume_data_buf(params)))
 
     async def close(self) -> None:
         self._maintenance.cancel()

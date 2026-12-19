@@ -30,9 +30,13 @@ class Config(BaseSettings):
     def database_path(self) -> Path:
         return self.data_dir / "hunsource.db"
 
+    @property
+    def signing_key_file(self) -> Path:
+        return self.data_dir / "signing.key"
+
     def signing_key(self) -> str:
         """The key that signs the playback links; created on the first start, and must not change later."""
-        path = self.data_dir / "signing.key"
+        path = self.signing_key_file
         if not path.exists():
             self.data_dir.mkdir(parents=True, exist_ok=True)
             path.touch(mode=0o600)

@@ -31,6 +31,7 @@ const TORRENT = {
   tracker_id: "ncore",
   watched_at: "2026-01-01T10:00:00Z",
   in_use: false,
+  is_kept: false,
   size: 1024 ** 3,
   full_size: 2 * 1024 ** 3,
   uploaded: 0,

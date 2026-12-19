@@ -8,4 +8,5 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE users ADD COLUMN password_hash VARCHAR",
         "ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0",
     ],
+    ["ALTER TABLE watched_torrents ADD COLUMN is_kept BOOLEAN NOT NULL DEFAULT 0"],
 ]

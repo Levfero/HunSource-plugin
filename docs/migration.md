@@ -44,15 +44,13 @@ into this project. This is the single list of what is done, what comes next, and
   storage limits, TMDb key and log; for each user the order of the stream list, what to hide, and borrowing subtitles
 - network (milestone 7): HTTPS with a certificate for local addresses, with one's own, or behind a reverse proxy; torrent
   traffic through WireGuard, which stops when the connection is lost, with several servers to fall back on
+- switching over (milestone 8): users with their add-on addresses and preferences, tracker accounts, torrents and the key of
+  the playback links are taken over from the old database, without copying the downloads, and with a way back:
+  [switching.md](switching.md); torrents can be marked to be kept for good; an image is published from every state of `main`
 
 ## Milestones
 
 The order follows what is needed to replace the old server: first find everything, then play it well, then manage it.
-
-### 8. Switching over
-
-Importing users, tracker accounts, torrents and the signing key from the old database, so that seeding and the players' old
-links continue. A trial period next to the old server, a published Docker image, and a guide for going back.
 
 ### Later, if needed
 
@@ -86,6 +84,7 @@ The packets were captured, and nothing got past the tunnel, not even a name look
 - the other six trackers; their pages are only known from the old project's code
 - two-factor login
 - the web interface with real accounts; so far only with a pretended tracker
+- moving in with a real data folder of the old server; so far only with one made for the tests
 - the VPN with a real provider, and HTTPS with Stremio and Nuvio
 - deleting torrents that no longer have to be seeded
 - Stremio, and Nuvio on phones and TVs
