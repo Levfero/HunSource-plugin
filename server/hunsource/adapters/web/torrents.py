@@ -19,6 +19,8 @@ class TorrentView(BaseModel):
     page: str | None  # of the torrent on the tracker's site
     watched_at: datetime | None
     is_kept: bool
+    is_whole: bool  # everything is downloaded, not only what is watched
+    heeds_owed: bool  # whether it matters if it has to be seeded; if not, the next one is none
     is_owed: bool | None  # whether the tracker requires seeding it; none: not known (yet)
     time_left: str | None  # until then, in the tracker's own words
     due_at: datetime | None  # from when it may be deleted once it is not owed; none: not by its age
@@ -33,6 +35,10 @@ class TorrentView(BaseModel):
 
 class Keeping(BaseModel):
     is_kept: bool
+
+
+class WholeTorrent(BaseModel):
+    is_on: bool
 
 
 class StorageView(BaseModel):
@@ -59,6 +65,11 @@ def torrents_router(retention: Retention, engine: Engine, access: Access) -> API
     async def keep_torrent(info_hash: str, keeping: Keeping) -> None:
         await retention.keep(info_hash, is_kept=keeping.is_kept)
 
+    @router.put("/{info_hash}/whole", status_code=204)
+    async def use_whole_torrent(info_hash: str, whole: WholeTorrent) -> None:
+        """Takes effect at once. The setting of the tracker does not count for this torrent any more."""
+        await retention.use_whole(info_hash, whole.is_on)
+
     @router.delete("/{info_hash}", status_code=204)
     async def delete_torrent(info_hash: str, confirmed: bool = False) -> None:
         """Answers 409 if it may still have to be seeded; then it has to be confirmed."""
@@ -77,6 +88,8 @@ def _view(kept: KeptTorrent) -> TorrentView:
         page=tracker.page_of(kept.torrent_id) if tracker and kept.torrent_id else None,
         watched_at=_utc(kept.watched_at),
         is_kept=kept.is_kept,
+        is_whole=torrent.is_whole,
+        heeds_owed=kept.heeds_owed,
         is_owed=kept.is_owed,
         time_left=kept.time_left,
         due_at=_utc(kept.due_at),

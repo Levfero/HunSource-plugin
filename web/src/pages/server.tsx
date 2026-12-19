@@ -25,11 +25,11 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, has_tmdb_key }) => (
+        {({ retention, limits, connection, has_tmdb_key }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
-              <LimitsForm saved={limits} />
+              <Traffic limits={limits} connection={connection} />
             </div>
             <div>
               <HttpsCard />
@@ -215,23 +215,7 @@ function Backups() {
   );
 }
 
-function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
-  const [download, setDownload] = useState(String(saved.download_mbps ?? ""));
-  const [upload, setUpload] = useState(String(saved.upload_mbps ?? ""));
-  const [connections, setConnections] = useState(String(saved.max_connections));
-  const save = api.useMutation("put", "/web/settings/limits");
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    save.mutate({
-      body: {
-        download_mbps: download ? Number(download) : null,
-        upload_mbps: upload ? Number(upload) : null,
-        max_connections: Number(connections),
-      },
-    });
-  }
-
+function Traffic(props: { limits: Schemas["Limits"]; connection: Schemas["Connection"] }) {
   return (
     <Card
       title={t("Torrentforgalom")}
@@ -260,52 +244,151 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
           "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.",
         )}
       </p>
-      <form onSubmit={submit} onChange={() => save.reset()}>
-        <div className="row wrap">
-          <Field label={t("Letöltés (Mbit/s)")}>
-            {(field) => (
-              <input
-                {...field}
-                type="number"
-                min={1}
-                max={100000}
-                value={download}
-                onChange={(event) => setDownload(event.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t("Feltöltés (Mbit/s)")}>
-            {(field) => (
-              <input
-                {...field}
-                type="number"
-                min={1}
-                max={100000}
-                value={upload}
-                onChange={(event) => setUpload(event.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t("Kapcsolatok száma")}>
-            {(field) => (
-              <input
-                {...field}
-                required
-                type="number"
-                min={20}
-                max={5000}
-                value={connections}
-                onChange={(event) => setConnections(event.target.value)}
-              />
-            )}
-          </Field>
-        </div>
-        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
-        <button type="submit" className="primary" disabled={save.isPending}>
-          {t("Mentés")}
-        </button>
-      </form>
+      <LimitsForm saved={props.limits} />
+      <details>
+        <summary>{t("Kapcsolódás a többi letöltőhöz")}</summary>
+        <ConnectionForm saved={props.connection} />
+      </details>
     </Card>
+  );
+}
+
+function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
+  const [download, setDownload] = useState(String(saved.download_mbps ?? ""));
+  const [upload, setUpload] = useState(String(saved.upload_mbps ?? ""));
+  const [connections, setConnections] = useState(String(saved.max_connections));
+  const save = api.useMutation("put", "/web/settings/limits");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate({
+      body: {
+        download_mbps: download ? Number(download) : null,
+        upload_mbps: upload ? Number(upload) : null,
+        max_connections: Number(connections),
+      },
+    });
+  }
+
+  return (
+    <form onSubmit={submit} onChange={() => save.reset()}>
+      <div className="row wrap">
+        <Field label={t("Letöltés (Mbit/s)")}>
+          {(field) => (
+            <input
+              {...field}
+              type="number"
+              min={1}
+              max={100000}
+              value={download}
+              onChange={(event) => setDownload(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("Feltöltés (Mbit/s)")}>
+          {(field) => (
+            <input
+              {...field}
+              type="number"
+              min={1}
+              max={100000}
+              value={upload}
+              onChange={(event) => setUpload(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("Kapcsolatok száma")}>
+          {(field) => (
+            <input
+              {...field}
+              required
+              type="number"
+              min={20}
+              max={5000}
+              value={connections}
+              onChange={(event) => setConnections(event.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
+      <button type="submit" className="primary" disabled={save.isPending}>
+        {t("Mentés")}
+      </button>
+    </form>
+  );
+}
+
+function ConnectionForm({ saved }: { saved: Schemas["Connection"] }) {
+  const [wanted, setWanted] = useState(saved);
+  const save = api.useMutation("put", "/web/settings/connection");
+
+  function set(change: Partial<Schemas["Connection"]>) {
+    setWanted({ ...wanted, ...change });
+    save.reset();
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate({ body: wanted });
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <p className="hint">
+        {t("Alapból a legtöbb hálózaton ez a leggyorsabb. Csak akkor állítsd át, ha tudod, miért kell.")}
+      </p>
+      <Field
+        label={t("Port")}
+        hint={t(
+          "Üresen az indításkor megadott, általában a 6881. Dockerben a compose.yaml fájlban is át kell írni.",
+        )}
+      >
+        {(field) => (
+          <input
+            {...field}
+            type="number"
+            min={1024}
+            max={65535}
+            value={wanted.port ?? ""}
+            onChange={(event) => set({ port: event.target.valueAsNumber || null })}
+          />
+        )}
+      </Field>
+      <Check
+        label={t("Port megnyitása a routeren (UPnP)")}
+        hint={t("Megkéri a routert, hogy engedje be a letöltőket. Dockerben általában nem működik.")}
+        checked={wanted.forwards_port}
+        onChange={(forwards_port) => set({ forwards_port })}
+      />
+      <Field label={t("Titkosítás")}>
+        {(field) => (
+          <Select
+            {...field}
+            options={[
+              { value: "allowed", label: t("Engedélyezve (ajánlott)") },
+              { value: "required", label: t("Kötelező, kevesebb kapcsolattal") },
+              { value: "off", label: t("Kikapcsolva") },
+            ]}
+            value={wanted.encryption}
+            onChange={(encryption) => set({ encryption })}
+          />
+        )}
+      </Field>
+      <Check
+        label="uTP"
+        hint={t("Előreengedi a hálózat többi forgalmát. Kikapcsolva csak TCP-t használ.")}
+        checked={wanted.utp}
+        onChange={(utp) => set({ utp })}
+      />
+      <p className="hint">
+        {t("Bekapcsolt VPN mellett a port, a UPnP és az uTP nem számít: minden az alagúton megy át.")}
+      </p>
+      <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
+      <button type="submit" className="primary" disabled={save.isPending}>
+        {t("Mentés")}
+      </button>
+    </form>
   );
 }
 

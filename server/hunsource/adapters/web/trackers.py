@@ -16,12 +16,17 @@ class TrackerView(BaseModel):
     problem: str | None  # why the last search failed
     whole_torrents: bool  # downloads everything, not only what is watched
     must_be_whole: bool  # the tracker's rules require it
+    heeds_owed: bool  # what has to be seeded is not deleted
     needs_cookie: bool  # instead of a password
     site: str
 
 
 class WholeTorrents(BaseModel):
     is_on: bool
+
+
+class OwedSeeds(BaseModel):
+    count: bool
 
 
 class TrackerLogin(BaseModel):
@@ -61,6 +66,7 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
                 problem=state.problem.to(language) if state.problem else None,
                 whole_torrents=state.whole_torrents,
                 must_be_whole=state.must_be_whole,
+                heeds_owed=state.heeds_owed,
                 needs_cookie=state.needs_cookie,
                 site=state.site,
             )
@@ -83,6 +89,11 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
     @router.put("/{tracker_id}/whole", status_code=204)
     async def use_whole_torrents(tracker_id: str, whole: WholeTorrents) -> None:
         await discovery.use_whole_torrents(tracker_id, whole.is_on)
+
+    @router.put("/{tracker_id}/owed", status_code=204)
+    async def heed_owed_seeds(tracker_id: str, owed: OwedSeeds) -> None:
+        """Whether the hit and run list of the tracker counts when something is going to be deleted."""
+        await discovery.set_heeds_owed(tracker_id, owed.count)
 
     @router.delete("/{tracker_id}", status_code=204)
     async def remove_account(tracker_id: str) -> None:

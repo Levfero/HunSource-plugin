@@ -15,5 +15,6 @@ class WatchedTorrentRow(Table):
     torrent_id: Mapped[str]
     watched_at: Mapped[datetime]  # UTC without a time zone, because SQLite does not store it
     is_kept: Mapped[bool] = mapped_column(default=False)  # never deleted by itself
+    is_whole: Mapped[bool | None] = mapped_column(default=None)  # none: as set for the tracker
     # Since it was last watched, the tracker has told whether it has to be seeded.
     was_listed: Mapped[bool] = mapped_column(default=False)

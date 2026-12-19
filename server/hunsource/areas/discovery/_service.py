@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from datetime import datetime, timedelta
 
@@ -61,6 +61,7 @@ class Discovery:
         self._transport = transport
         self._trackers: dict[str, Tracker] = {}
         self._whole: dict[str, bool | None] = {}  # by tracker: what the administrator has chosen
+        self._heedless: set[str] = set()  # trackers whose list of what has to be seeded does not count
         self._problems: dict[str, Text] = {}  # by tracker: why the last search failed
         self._findings: Cache[MediaId, Findings] = Cache(max_entries=100, ttl_seconds=60)
         self._hits: Cache[tuple[str, Query], list[TrackerHit]] = Cache(
@@ -74,6 +75,7 @@ class Discovery:
         def work(session: Session) -> dict[str, Credentials]:
             rows = session.query(TrackerAccountRow).all()
             self._whole = {row.tracker_id: row.whole_torrents for row in rows}
+            self._heedless = {row.tracker_id for row in rows if not row.heeds_owed}
             return {
                 row.tracker_id: Credentials(
                     row.username, row.password, row.totp_secret, row.cookie, row.user_agent
@@ -131,7 +133,9 @@ class Discovery:
                 totp_secret=credentials.totp_secret,
                 cookie=credentials.cookie,
                 user_agent=credentials.user_agent,
-                whole_torrents=self._whole.get(tracker_id),  # a new password must not change it
+                # A new password must not change these.
+                whole_torrents=self._whole.get(tracker_id),
+                heeds_owed=self.heeds_owed(tracker_id),
             )
         )
 
@@ -142,6 +146,7 @@ class Discovery:
             raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
         self._problems.pop(tracker_id, None)
         self._whole.pop(tracker_id, None)
+        self._heedless.discard(tracker_id)
 
         def work(session: Session) -> None:
             session.execute(delete(TrackerAccountRow).where(TrackerAccountRow.tracker_id == tracker_id))
@@ -165,6 +170,7 @@ class Discovery:
                     problem,
                     whole_torrents=self.needs_whole_torrent(kind.id),
                     must_be_whole=kind.needs_whole_torrent,
+                    heeds_owed=self.heeds_owed(kind.id),
                     needs_cookie=kind.needs_cookie,
                     site=kind.base_url,
                 )
@@ -515,14 +521,31 @@ class Discovery:
     async def use_whole_torrents(self, tracker_id: str, wanted: bool) -> None:
         """Applies to a torrent from the next time it is opened. Nothing is deleted if it is turned off."""
 
+        def change(row: TrackerAccountRow) -> None:
+            row.whole_torrents = wanted
+
+        await self._change_account(tracker_id, change)
+        self._whole[tracker_id] = wanted
+
+    def heeds_owed(self, tracker_id: str) -> bool:
+        """Whether what the tracker wants to have seeded must not be deleted."""
+        return tracker_id not in self._heedless
+
+    async def set_heeds_owed(self, tracker_id: str, heeds: bool) -> None:
+        def change(row: TrackerAccountRow) -> None:
+            row.heeds_owed = heeds
+
+        await self._change_account(tracker_id, change)
+        (self._heedless.discard if heeds else self._heedless.add)(tracker_id)
+
+    async def _change_account(self, tracker_id: str, change: Callable[[TrackerAccountRow], None]) -> None:
         def work(session: Session) -> None:
             row = session.get(TrackerAccountRow, tracker_id)
             if row is None:
                 raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
-            row.whole_torrents = wanted
+            change(row)
 
         await self._db.run(work)
-        self._whole[tracker_id] = wanted
 
     async def owed_seeds(self, tracker_id: str) -> dict[str, str | None]:
         """What still has to be seeded according to the tracker, and for how long if it tells."""

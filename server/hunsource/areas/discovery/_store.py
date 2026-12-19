@@ -13,6 +13,7 @@ class TrackerAccountRow(Table):
     password: Mapped[str]
     totp_secret: Mapped[str | None]
     whole_torrents: Mapped[bool | None]  # none: as the tracker's rules say
+    heeds_owed: Mapped[bool] = mapped_column(default=True)  # what has to be seeded is not deleted
     cookie: Mapped[str | None] = mapped_column(default=None)  # instead of a password, see `Credentials`
     user_agent: Mapped[str | None] = mapped_column(default=None)
 

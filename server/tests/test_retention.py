@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -169,3 +170,74 @@ def test_watching_again_extends_the_stay_but_keeps_the_original_tracker(run_serv
         after = server.call(retention._sources)[torrent.info_hash]
         assert (after.tracker_id, after.torrent_id) == ("ncore", "100")
         assert after.watched_at > before.watched_at
+
+
+def test_hit_and_run_list_of_a_tracker_can_be_ignored(run_server, ncore, movie):
+    with run_server() as server:
+        retention, discovery = server.services.retention, server.services.discovery
+        server.call(retention.set_policy, Policy(keep_days=0))
+        server.client.get(server.path(server.streams("movie", MOVIE)[0]))
+        ncore.owed = ["100"]
+        assert server.call(retention.clean_up, later(1.1)) == []
+        asked = ncore.owed_requests
+        server.call(discovery.set_heeds_owed, "ncore", False)
+        (torrent,) = server.call(retention.torrents)
+        assert (torrent.heeds_owed, torrent.is_owed) == (False, None)
+        assert torrent.due_at is not None
+        assert server.call(retention.clean_up, later(0.9)) == []
+    with run_server() as server:
+        retention, discovery = server.services.retention, server.services.discovery
+        assert not discovery.heeds_owed("ncore")  # remembered
+        server.call(discovery.set_heeds_owed, "ncore", True)
+        assert server.call(retention.clean_up, later(1.1)) == []
+        server.call(discovery.set_heeds_owed, "ncore", False)
+        asked = ncore.owed_requests
+        assert server.call(retention.clean_up, later(1.1)) == ["Film.2024.1080p"]
+        assert ncore.owed_requests == asked
+
+
+def test_a_single_torrent_can_be_downloaded_as_a_whole(run_server, ncore, tmp_path):
+    def wait_for_size(size: int) -> None:
+        deadline = time.monotonic() + 20
+        while (found := engine.torrents()[0]).size != size:
+            assert time.monotonic() < deadline, found
+            time.sleep(0.05)
+
+    files = {"a.mkv": 40 * PIECE, "b.mkv": 160 * PIECE}
+    with run_server() as server, Swarm(tmp_path / "seed", "Film.1080p", files) as swarm:
+        engine, retention = server.services.engine, server.services.retention
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        url = server.path(server.streams("movie", MOVIE)[0])
+        server.client.get(url, headers={"Range": "bytes=0-9"})
+        (torrent,) = engine.torrents()
+        assert not torrent.is_whole
+        assert torrent.size < torrent.full_size
+        server.call(retention.use_whole, torrent.info_hash, True)
+        wait_for_size(torrent.full_size)
+        assert engine.torrents()[0].is_whole
+
+        server.call(retention.use_whole, torrent.info_hash, False)
+        server.call(server.services.discovery.use_whole_torrents, "ncore", True)
+        assert not retention.needs_whole(torrent.info_hash, "ncore")  # its own setting is stronger
+        assert retention.needs_whole("masik", "ncore")
+        server.client.get(url, headers={"Range": "bytes=0-9"})
+        assert not engine.torrents()[0].is_whole
+    with run_server() as server:
+        assert not server.services.retention.needs_whole(torrent.info_hash, "ncore")
+
+
+def test_giving_up_the_rest_does_not_disturb_the_viewer(run_server, ncore, tmp_path):
+    files = {"a.mkv": 40 * PIECE, "b.mkv": 400 * PIECE}
+    with run_server() as server, Swarm(tmp_path / "seed", "Film.1080p", files) as swarm:
+        engine, retention = server.services.engine, server.services.retention
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        server.call(server.services.discovery.use_whole_torrents, "ncore", True)
+        url = server.path(server.streams("movie", MOVIE)[0])
+        with server.client.stream("GET", url) as response:
+            chunks = response.iter_bytes()
+            received = len(next(chunks))
+            (torrent,) = engine.torrents()
+            server.call(retention.use_whole, torrent.info_hash, False)
+            received += sum(len(chunk) for chunk in chunks)
+        assert received == int(response.headers["Content-Length"])
+        assert not engine.torrents()[0].is_whole

@@ -16,7 +16,7 @@ from hunsource.areas.engine._metadata import Torrent
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
-from hunsource.areas.engine._settings import Direct, Limits, Network
+from hunsource.areas.engine._settings import Connection, Direct, Limits, Network
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
 
@@ -45,6 +45,7 @@ class StoredTorrent:
     name: str
     size: int  # how much of it is on disk
     full_size: int
+    is_whole: bool  # everything is downloaded, not only what is watched
     in_use: bool
     peers: int
     uploaded: int  # since it was added
@@ -116,8 +117,8 @@ class Engine:
         self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._tasks: set[asyncio.Task[object]] = set()
 
-    async def start(self, network: Network = Direct()) -> None:
-        await self._session.start(network)
+    async def start(self, network: Network = Direct(), connection: Connection = Connection()) -> None:
+        await self._session.start(network, connection)
         self.use_limits(Limits())
         for info_hash, data in await asyncio.to_thread(lambda: list(self._resume.load_all())):
             try:
@@ -171,6 +172,10 @@ class Engine:
     def use_limits(self, limits: Limits) -> None:
         self._session.use_limits(limits)
 
+    def use_connection(self, connection: Connection) -> None:
+        """Running connections stay as they are, the new ones follow it."""
+        self._session.use_connection(connection)
+
     async def use_network(self, network: Network) -> None:
         """Leads all the traffic another way from now on; running downloads continue there."""
         await self._session.use_network(network)
@@ -196,6 +201,7 @@ class Engine:
                         name=status.name,
                         size=status.total_done,
                         full_size=status.total,
+                        is_whole=loaded.whole,
                         in_use=loaded.in_use,
                         peers=status.num_peers,
                         uploaded=status.all_time_upload,
@@ -270,6 +276,37 @@ class Engine:
             await asyncio.to_thread(shutil.rmtree, self._downloads_dir / info_hash, ignore_errors=True)
             return True
 
+    async def use_whole(self, info_hash: str, wanted: bool) -> bool:
+        """Starts or stops downloading everything. What is on the disk stays. `False`: no such torrent."""
+        return await self._uninterrupted(self._use_whole(info_hash, wanted))
+
+    async def _use_whole(self, info_hash: str, wanted: bool) -> bool:
+        async with self._lock(info_hash):
+            loaded = self._loaded.get(info_hash)
+            if loaded is None or loaded.handle is None:
+                return False
+            if loaded.whole == wanted:
+                return True
+            await self._session.wait_checked(info_hash)
+            if wanted:
+                await self._want_whole(info_hash, loaded)
+            elif loaded.windows:  # somebody is watching it, so only the rest is given up
+                loaded.whole = False
+                ahead = {piece for window in loaded.windows.values() for piece in window}
+                for piece, is_here in enumerate(_pieces(loaded)):
+                    if not is_here and piece not in ahead:
+                        loaded.handle.piece_priority(piece, _SKIP)
+            else:
+                loaded.whole = False
+                await self._readd(info_hash, loaded, wanted=None)
+            await self._store(info_hash, loaded)
+            return True
+
+    async def _want_whole(self, info_hash: str, loaded: _Loaded) -> None:
+        loaded.whole = True
+        if (missing := self._first_missing(loaded, 0, len(_pieces(loaded)) - 1)) is not None:
+            await self._readd(info_hash, loaded, wanted=missing)
+
     async def read(
         self, torrent: Torrent, file_index: int, start: int, end: int, *, whole: bool = False
     ) -> AsyncGenerator[bytes]:
@@ -310,9 +347,7 @@ class Engine:
             loaded.last_read = time.monotonic()
             if whole and not loaded.whole:  # the setting of the tracker has changed since it was added
                 await self._session.wait_checked(info_hash)
-                loaded.whole = True
-                if (missing := self._first_missing(loaded, 0, len(_pieces(loaded)) - 1)) is not None:
-                    await self._readd(info_hash, loaded, wanted=missing)
+                await self._want_whole(info_hash, loaded)
             if not loaded.playing:
                 await self._session.wait_checked(info_hash)
                 if (missing := self._first_missing(loaded, first_piece, last_piece)) is not None:

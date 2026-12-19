@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.web.access import Access
-from hunsource.areas.engine import Engine, Limits
+from hunsource.areas.engine import Connection, Engine, Limits
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.retention import Policy, Retention
 from hunsource.core.backup import Backup, Backups
@@ -16,6 +16,7 @@ from hunsource.core.settings import SettingsStore
 class SettingsView(BaseModel):
     retention: Policy
     limits: Limits
+    connection: Connection
     has_tmdb_key: bool  # the key itself never leaves the server
 
 
@@ -39,6 +40,7 @@ def server_router(
         return SettingsView(
             retention=await retention.policy(),
             limits=await settings.load(Limits),
+            connection=await settings.load(Connection),
             has_tmdb_key=await metadata.has_tmdb_key(),
         )
 
@@ -50,6 +52,11 @@ def server_router(
     async def set_limits(limits: Limits) -> None:
         await settings.save(limits)
         engine.use_limits(limits)
+
+    @router.put("/settings/connection", status_code=204)
+    async def set_connection(connection: Connection) -> None:
+        await settings.save(connection)
+        engine.use_connection(connection)
 
     @router.put("/settings/tmdb", status_code=204)
     async def set_tmdb_key(key: TmdbKey) -> None:

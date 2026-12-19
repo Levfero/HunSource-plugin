@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
@@ -54,6 +54,7 @@ class KeptTorrent:
     torrent_id: str | None
     watched_at: datetime | None
     is_kept: bool  # until the user says otherwise
+    heeds_owed: bool  # whether it matters if it has to be seeded; if not, `is_owed` is none
     is_owed: bool | None  # whether the tracker requires seeding it; none: not known (yet)
     time_left: str | None  # until then, in the tracker's own words
     # When it will be deleted, or if it may still be owed, the earliest it could be; none: not by its age.
@@ -73,10 +74,13 @@ class Retention:
         self._engine = engine
         self._settings = settings
         self._noted: dict[str, datetime] = {}
+        self._whole: dict[str, bool] = {}  # where it was chosen for the torrent itself
         self._answers: dict[str, tuple[float, _Owed]] = {}  # by tracker: when it was asked, and what it said
         self._asking: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
+        sources = await self._sources()
+        self._whole = {id: row.is_whole for id, row in sources.items() if row.is_whole is not None}
         self._task = asyncio.create_task(self._clean_up_daily(), name="retention")
 
     async def close(self) -> None:
@@ -132,8 +136,11 @@ class Retention:
                 and not is_listed_by_now(row.watched_at, now, was_listed=row.was_listed)
             ):
                 is_owed = None
+            heeds_owed = row is None or self._discovery.heeds_owed(row.tracker_id)
+            if not heeds_owed:
+                is_owed = None
             due = due_at(row.watched_at, policy, was_listed=row.was_listed) if row else None
-            if due and is_owed is False:
+            if due and (is_owed is False or not heeds_owed):
                 due = to_utc(max(upcoming, next_cleanup(to_local(due), policy)))
             found.append(
                 KeptTorrent(
@@ -142,6 +149,7 @@ class Retention:
                     torrent_id=row.torrent_id if row else None,
                     watched_at=row.watched_at if row else None,
                     is_kept=row is not None and row.is_kept,
+                    heeds_owed=heeds_owed,
                     is_owed=is_owed,
                     time_left=owed.get(row.torrent_id) if row and owed else None,
                     due_at=due,
@@ -164,11 +172,32 @@ class Retention:
     async def keep(self, info_hash: str, *, is_kept: bool) -> None:
         """A kept torrent is only deleted by hand."""
 
+        def change(row: WatchedTorrentRow) -> None:
+            row.is_kept = is_kept
+
+        await self._change(info_hash, change)
+
+    def needs_whole(self, info_hash: str, tracker_id: str) -> bool:
+        """Whether to download the whole torrent, not just what is watched."""
+        chosen = self._whole.get(info_hash)
+        return self._discovery.needs_whole_torrent(tracker_id) if chosen is None else chosen
+
+    async def use_whole(self, info_hash: str, wanted: bool) -> None:
+        """Takes effect at once. From now on the setting of the tracker does not count for this torrent."""
+
+        def change(row: WatchedTorrentRow) -> None:
+            row.is_whole = wanted
+
+        await self._change(info_hash, change)
+        self._whole[info_hash] = wanted
+        await self._engine.use_whole(info_hash, wanted)
+
+    async def _change(self, info_hash: str, change: Callable[[WatchedTorrentRow], None]) -> None:
         def work(session: Session) -> None:
             row = session.get(WatchedTorrentRow, info_hash)
             if row is None:
                 raise NotFound("Nincs ilyen torrent.")
-            row.is_kept = is_kept
+            change(row)
 
         await self._db.run(work)
 
@@ -262,6 +291,8 @@ class Retention:
         ]
 
     async def _owed(self, tracker_id: str) -> _Owed:
+        if not self._discovery.heeds_owed(tracker_id):
+            return {}
         try:
             owed = await self._discovery.owed_seeds(tracker_id)
             listed = {*owed, *await self._discovery.settled_seeds(tracker_id)}
@@ -292,7 +323,11 @@ class Retention:
             session.expunge_all()
             return rows
 
-        return await self._db.run(work)
+        rows = await self._db.run(work)
+        for row in rows.values():
+            # Where the list does not count, there is no point in waiting until it appears there.
+            row.was_listed |= not self._discovery.heeds_owed(row.tracker_id)
+        return rows
 
     async def _forget(self, info_hash: str) -> None:
         def work(session: Session) -> None:
@@ -300,3 +335,4 @@ class Retention:
 
         await self._db.run(work)
         self._noted.pop(info_hash, None)
+        self._whole.pop(info_hash, None)

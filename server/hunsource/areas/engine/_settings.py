@@ -1,4 +1,6 @@
+import re
 from dataclasses import dataclass, field
+from typing import Literal
 
 import libtorrent as lt
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,6 +14,17 @@ class Limits(BaseModel):
     download_mbps: int | None = Field(default=None, ge=1, le=100_000)  # megabits per second
     upload_mbps: int | None = Field(default=None, ge=1, le=100_000)
     max_connections: int = Field(default=300, ge=20, le=5000)
+
+
+class Connection(BaseModel):
+    """How to connect to other peers. The defaults are the best for nearly everybody."""
+
+    model_config = ConfigDict(frozen=True)
+
+    port: int | None = Field(default=None, ge=1024, le=65535)  # none: the one given before the start
+    forwards_port: bool = False  # asks the router to let peers in (UPnP, NAT-PMP)
+    encryption: Literal["allowed", "required", "off"] = "allowed"
+    utp: bool = True  # gives way to the other traffic of the network
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,15 +44,13 @@ class Proxy:
 type Network = Direct | Proxy
 
 
-def session_settings(listen: str, network: Network) -> "lt.settings_pack":
+def session_settings(listen: str, network: Network, connection: Connection) -> "lt.settings_pack":
     """The libtorrent settings. The values are based on measurements made for StremHU Source."""
     return {
-        **network_settings(listen, network),
-        # On private trackers only the tracker may provide peers, and port forwarding is up to the user.
+        **network_settings(listen, network, connection),
+        # On private trackers only the tracker may provide peers.
         "enable_dht": False,
         "enable_lsd": False,
-        "enable_upnp": False,
-        "enable_natpmp": False,
         "alert_mask": lt.alert_category.error
         | lt.alert_category.storage
         | lt.alert_category.status
@@ -69,19 +80,33 @@ def limit_settings(limits: Limits) -> "lt.settings_pack":
     }
 
 
-def network_settings(listen: str, network: Network) -> "lt.settings_pack":
+def network_settings(listen: str, network: Network, connection: Connection) -> "lt.settings_pack":
     """Where the torrents may connect. Both cases set the same names, so they can follow each other."""
+    policies = {
+        "allowed": lt.enc_policy.pe_enabled,
+        "required": lt.enc_policy.pe_forced,
+        "off": lt.enc_policy.pe_disabled,
+    }
+    policy = int(policies[connection.encryption])
+    encryption: lt.settings_pack = {"out_enc_policy": policy, "in_enc_policy": policy}
     if isinstance(network, Direct):
+        if connection.port:
+            listen = re.sub(r":\d+(?=s?(?:,|$))", f":{connection.port}", listen)
         return {
+            **encryption,
             "listen_interfaces": listen,
             "outgoing_interfaces": "",
             "proxy_type": int(lt.proxy_type_t.none),
-            "enable_outgoing_utp": True,
-            "enable_incoming_utp": True,
+            "enable_outgoing_utp": connection.utp,
+            "enable_incoming_utp": connection.utp,
+            "enable_upnp": connection.forwards_port,
+            "enable_natpmp": connection.forwards_port,
         }
     # StremHU Source proved with packet captures that nothing gets past the proxy with these, not even a
-    # name lookup. uTP does not work through it, and peers cannot connect to us.
+    # name lookup. uTP does not work through it, and peers cannot connect to us, so those wishes do not
+    # count here.
     return {
+        **encryption,
         "listen_interfaces": "127.0.0.1:0",
         "outgoing_interfaces": "127.0.0.1",
         "proxy_type": int(lt.proxy_type_t.socks5_pw),
@@ -94,4 +119,6 @@ def network_settings(listen: str, network: Network) -> "lt.settings_pack":
         "proxy_tracker_connections": True,
         "enable_outgoing_utp": False,
         "enable_incoming_utp": False,
+        "enable_upnp": False,
+        "enable_natpmp": False,
     }
