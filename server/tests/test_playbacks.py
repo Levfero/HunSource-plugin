@@ -9,6 +9,7 @@ from hunsource.areas.discovery import Findings, Quality, Source
 from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.engine import Limits, TorrentFile
 from hunsource.areas.playback import Choice, Playback
+from hunsource.areas.playback._history import History
 from hunsource.areas.preferences import Preferences, arrange, best_few
 from hunsource.core.db import Database
 from tests.swarm import PIECE, Swarm
@@ -138,7 +139,6 @@ def test_watched_torrents_of_an_earlier_version_still_count(tmp_path):
     old.close()
     db = Database(path)
     db.prepare()
-    from hunsource.areas.playback._history import History
 
     async def ask() -> tuple[str | None, int]:
         history = History(db)

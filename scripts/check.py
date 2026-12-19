@@ -22,17 +22,23 @@ SERVER_TOOLS = ("ruff", "basedpyright", "importlinter", "pytest")
 
 def server_steps() -> list[tuple[str, list[str]]]:
     if all(importlib.util.find_spec(tool) for tool in SERVER_TOOLS):
-        python = [sys.executable]  # already running in the project environment (CI, container)
+        # Already running in the environment of the project (CI, container).
+        python, zizmor = [sys.executable], [str(Path(sys.executable).with_name("zizmor"))]
     elif uv := shutil.which("uv"):
-        python = [uv, "run", "--frozen", "python"]
+        python, zizmor = [uv, "run", "--frozen", "python"], [uv, "run", "--frozen", "zizmor"]
     else:
         sys.exit("Checking the server requires uv: https://docs.astral.sh/uv/")
+    ruff = ["--config", "pyproject.toml", ".", "../scripts"]
     return [
-        ("formatting", [*python, "-m", "ruff", "format", "--check", "."]),
-        ("Ruff", [*python, "-m", "ruff", "check", "."]),
+        ("formatting", [*python, "-m", "ruff", "format", "--check", *ruff]),
+        ("Ruff", [*python, "-m", "ruff", "check", *ruff]),
         ("basedpyright", [*python, "-m", "basedpyright"]),
-        ("module boundaries", [*python, "-c", "from importlinter.cli import lint_imports_command as run; run()"]),
+        (
+            "module boundaries",
+            [*python, "-c", "from importlinter.cli import lint_imports_command as run; run()"],
+        ),
         ("description of the API", [*python, "../scripts/update_api.py", "--check"]),
+        ("security of the pipeline", [*zizmor, "--offline", "--quiet", "../.github"]),
         ("pytest", [*python, "-m", "pytest", "-q"]),
     ]
 
@@ -45,6 +51,7 @@ def web_steps() -> list[tuple[str, list[str]]]:
         sys.exit("The packages of the web interface are missing: cd web && npm ci")
     return [
         ("Biome", [npm, "run", "--silent", "lint"]),
+        ("unused code", [npm, "run", "--silent", "unused"]),
         ("types and build", [npm, "run", "--silent", "build"]),
         ("Vitest", [npm, "run", "--silent", "test"]),
     ]

@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from itertools import chain, count
 from pathlib import Path
 
+from hunsource.core.clock import to_local, utc_now
 from hunsource.core.db import Database
 from hunsource.core.errors import InvalidRequest, NotFound
 from hunsource.core.log import describe
@@ -69,7 +70,7 @@ class Backups:
     def make_now(self) -> Backup:
         """Safe while the server is running. Also removes the old ones."""
         self._folder.mkdir(parents=True, exist_ok=True)
-        stem = f"hunsource-{datetime.now():%Y-%m-%d-%H%M%S}"
+        stem = f"hunsource-{to_local(utc_now()):%Y-%m-%d-%H%M%S}"
         taken = {backup.name for backup in self.all()}
         name = next(
             n for n in chain([f"{stem}.zip"], (f"{stem}-{i}.zip" for i in count(2))) if n not in taken
@@ -86,7 +87,7 @@ class Backups:
                             target.write(file, file.relative_to(self._data_dir).as_posix())
             archive.chmod(0o600)  # it contains the passwords of the trackers
             archive.replace(self._folder / name)
-        for backup in _superfluous(self.all(), datetime.now().date()):
+        for backup in _superfluous(self.all(), to_local(utc_now()).date()):
             (self._folder / backup.name).unlink(missing_ok=True)
         return next(backup for backup in self.all() if backup.name == name)
 

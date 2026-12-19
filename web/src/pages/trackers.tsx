@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { rich, t } from "../language";
 import { Help } from "../puli";
@@ -160,7 +160,7 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
   const [cookie, setCookie] = useState("");
   const save = api.useMutation("put", "/web/trackers/{tracker_id}", { onSuccess: onClose });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({
       params: { path: { tracker_id: tracker.id } },

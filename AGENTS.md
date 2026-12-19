@@ -7,7 +7,8 @@ what is still missing: [docs/migration.md](docs/migration.md).
 ## Commands
 
 ```sh
-python scripts/check.py                  # formatting, lint, types, module boundaries, tests; CI runs the same
+python scripts/check.py                  # formatting, lint, types, module boundaries, unused code, security, tests;
+                                         # CI runs the same, and only publishes the image of `main` if it passes
 python scripts/check.py server           # only one half; the other one is `web`
 cd server
 uv run ruff format .                     # fix formatting
@@ -56,6 +57,7 @@ A change is done when `python scripts/check.py` passes.
 | New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |
 | A text that the user sees | an error or a `Text` on the server, `t("...")` on the pages; a test tells if it has no translation |
 | Another language | `core/texts.py` and a file like `core/english.py`; `web/src/language.ts` and a file like `web/src/english.ts` |
+| What is checked, and how strictly | `scripts/check.py`, `[tool.ruff.lint]` in `server/pyproject.toml`, `web/biome.json` |
 | Backups, and what they contain | `core/backup.py` |
 | Change to an existing table | a new step at the end of `core/migrations.py` |
 
@@ -77,6 +79,8 @@ A change is done when `python scripts/check.py` passes.
 - What the program shows is written in Hungarian in the code, and its English translation is in `core/english.py` or
   `web/src/english.ts`. Values go into a text as parameters (`{name}`), never with an f-string: it could not be
   translated. The log and the command line are only in Hungarian.
+- If a check complains, change the code. An exception (`noqa`, `biome-ignore`) needs its reason next to it, unless the
+  line itself makes it plain.
 - Comments explain why, not what the code already says. Use plain, common words for new concepts.
 
 ## Traps

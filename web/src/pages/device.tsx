@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
 import { t } from "../language";
 import { Card, CopyField, Field, Page, Result } from "../ui";
@@ -7,7 +7,7 @@ export function DevicePage() {
   const [code, setCode] = useState("");
   const approve = api.useMutation("post", "/web/pairing", { onSuccess: () => setCode("") });
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     approve.mutate({ body: { code } });
   }

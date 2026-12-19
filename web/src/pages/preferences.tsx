@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import type { PageProps } from "../app";
 import { LANGUAGE_OPTIONS, t } from "../language";
@@ -72,7 +72,7 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
     save.reset();
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     save.mutate({ params: { path: { user_id: userId } }, body: wanted });
   }

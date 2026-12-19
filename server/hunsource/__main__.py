@@ -68,13 +68,17 @@ def _serve(config: Config) -> int:
     app = create_app(config, Services(config), restart)
     # A player keeps its connection open for hours; without a limit the server would wait for it to leave.
     options = uvicorn.Config(
-        app, host="0.0.0.0", port=config.port, access_log=False, timeout_graceful_shutdown=GOODBYE_SECONDS
+        app,
+        host="0.0.0.0",  # noqa: S104 - the players are on other devices
+        port=config.port,
+        access_log=False,
+        timeout_graceful_shutdown=GOODBYE_SECONDS,
     )
     server = uvicorn.Server(options)
     server.run()
     if starts_again:
         # The same process goes on as a new program, so a container does not even notice it.
-        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])  # noqa: S606
     return 0 if server.started else 1
 
 

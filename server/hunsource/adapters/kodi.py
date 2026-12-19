@@ -89,9 +89,8 @@ def _stream(source: Source, url: str) -> dict[str, Any]:
 
 
 def _attributes(quality: Quality) -> list[dict[str, str]]:
-    found: list[tuple[str, str, str]] = []  # what it is about, the identifier, the text
-    for code in quality.audio:
-        found.append(("language", *_LANGUAGES.get(code, (code, code))))
+    # What it is about, the identifier, the text.
+    found = [("language", *_LANGUAGES.get(code, (code, code))) for code in quality.audio]
     if quality.resolution:
         found.append(("resolution", f"{quality.resolution}p", f"{quality.resolution}p"))
     if quality.dolby_vision:
