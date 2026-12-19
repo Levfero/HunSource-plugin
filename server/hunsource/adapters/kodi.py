@@ -11,7 +11,7 @@ from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Quality, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Playback
-from hunsource.areas.preferences import PreferenceStore, arrange
+from hunsource.areas.preferences import PreferenceStore, arrange, best_few
 from hunsource.core.errors import InvalidRequest
 
 # Our code, the one of the add-on, and what it shows.
@@ -67,7 +67,7 @@ def kodi_router(
         return {
             "streams": [
                 _stream(choice.source, f"{address}/{playback.token(choice.source, choice.source.file)}")
-                for choice in await playback.choices(user.id, findings.sources)
+                for choice in best_few(await playback.choices(user.id, findings.sources), wanted)
             ],
             "errors": [problem.to(wanted.text_language) for problem in findings.problems],
         }

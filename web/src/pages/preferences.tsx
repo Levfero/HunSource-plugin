@@ -98,6 +98,11 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                     "Például ha a hang nyelve az első, egy magyar 720p megelőzi az angol 4K-t. Ha a felbontást teszed előre, akkor fordítva. Új szempontot a lista alatti gombokkal vehetsz fel.",
                   )}
                 </p>
+                <p>
+                  {t(
+                    "Alapból a seederek száma az első, mert ami sokaknál megvan, az indul a leggyorsabban és akad a legkevésbé. Két torrentnek ritkán van ugyanannyi seedere, ezért a mögötte álló szempontok alig számítanak. Ha neked a nyelv vagy a felbontás fontosabb, tedd elé.",
+                  )}
+                </p>
                 <p>{t("Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.")}</p>
               </Help>
             }
@@ -139,6 +144,24 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               value={wanted.resolutions}
               onChange={(resolutions) => set({ resolutions })}
             />
+            <Check
+              label={t("Felbontásonként csak a legjobbak")}
+              hint={t("Minden felbontásból csak az első néhány találat marad, a fenti sorrend szerint.")}
+              checked={wanted.max_per_resolution != null}
+              onChange={(isOn) => set({ max_per_resolution: isOn ? 2 : null })}
+            />
+            {wanted.max_per_resolution != null && (
+              <Field label={t("Ennyi maradjon felbontásonként")}>
+                {(field) => (
+                  <Select
+                    {...field}
+                    options={limitOptions(wanted.max_per_resolution ?? 2)}
+                    value={String(wanted.max_per_resolution)}
+                    onChange={(limit) => set({ max_per_resolution: Number(limit) })}
+                  />
+                )}
+              </Field>
+            )}
           </Card>
           {wanted.order.includes("source") && (
             <Favourites
@@ -186,11 +209,6 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                     "Az AV1 és az x265 kisebb fájlt ad, de régebbi tévék nem tudják lejátszani. Ha akadozik vagy fekete a kép, próbáld meg elrejteni őket.",
                   )}
                 </p>
-                <p>
-                  {t(
-                    "Ha hármat írsz a „Felbontásonként ennyi után a többi” mezőbe, minden felbontásból csak az első három találat marad.",
-                  )}
-                </p>
               </Help>
             }
           >
@@ -228,19 +246,6 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                     max={1000}
                     value={wanted.min_seeders}
                     onChange={(event) => set({ min_seeders: event.target.valueAsNumber || 0 })}
-                  />
-                )}
-              </Field>
-              <Field label={t("Felbontásonként ennyi után a többi")}>
-                {(field) => (
-                  <input
-                    {...field}
-                    type="number"
-                    min={1}
-                    max={100}
-                    placeholder={t("mindet mutatja")}
-                    value={wanted.max_per_resolution ?? ""}
-                    onChange={(event) => set({ max_per_resolution: event.target.valueAsNumber || null })}
                   />
                 )}
               </Field>
@@ -347,6 +352,11 @@ function Favourites<T extends string>(props: {
       <OrderedChoice options={props.options} value={props.value} onChange={props.onChange} />
     </Card>
   );
+}
+
+/** The usual limits, and the saved one if it is something else. */
+function limitOptions(saved: number) {
+  return asOptions([...new Set([1, 2, 3, 4, 5, 10, saved])].sort((a, b) => a - b).map(String));
 }
 
 function asOptions(values: string[]) {

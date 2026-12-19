@@ -2,7 +2,7 @@ import pytest
 
 from hunsource.areas.discovery import Quality, Source
 from hunsource.areas.discovery._names import names_hungarian_subtitles, parse_quality
-from hunsource.areas.discovery._steps import merge_duplicates, rank
+from hunsource.areas.discovery._steps import merge_duplicates
 from hunsource.areas.engine import TorrentFile
 
 
@@ -79,11 +79,3 @@ def source(tracker: str, info_hash: str, seeders: int, resolution: int, hungaria
 def test_same_torrent_from_two_trackers_is_one_result():
     merged = merge_duplicates([source("a", "x", 2, 720, True), source("b", "x", 3, 720, True)])
     assert [(item.trackers, item.seeders) for item in merged] == [(("a", "b"), 5)]
-
-
-def test_ranking_prefers_playable_then_hungarian_then_sharper():
-    best = source("a", "1", 1, 1080, True)
-    smaller = source("a", "2", 9, 720, True)
-    foreign = source("a", "3", 99, 2160, False)
-    dead = source("a", "4", 0, 2160, True)
-    assert rank([dead, foreign, smaller, best]) == [best, smaller, foreign, dead]

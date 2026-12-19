@@ -73,6 +73,7 @@ def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, nco
     ncore.add("2", torrent_file("B.Film.720p", ["b.720p.mkv"]), imdb_id=MOVIE, seeders=5)
     ncore.details = {"1": DESCRIPTION, "2": MEDIAINFO_HU}
     with run_server() as server:
+        server.prefer(order=("language", "resolution"))
         first, second = server.streams("movie", MOVIE)
         assert titles([first, second]) == ["720p", "1080p"]  # only the second one has Hungarian sound
         assert "🇭🇺 Magyar, 🇯🇵 Japán | 💬 Magyar felirat" in first["description"]
@@ -99,6 +100,17 @@ def test_texts_are_in_the_language_of_the_user(run_server, ncore):
         server.call(server.services.discovery.remove_tracker, "ncore")
         (problem,) = server.streams("movie", "tt7654321")
         assert problem["description"] == "No tracker is set up."
+
+
+def test_details_are_asked_for_what_most_people_have(run_server, ncore):
+    for number in range(12):
+        name = f"Film.{number}.2160p.HUN"
+        ncore.add(str(number), torrent_file(name, [f"{number}.mkv"]), imdb_id=MOVIE, seeders=number + 1)
+    ncore.add("99", torrent_file("Film.99.480p", ["99.mkv"]), imdb_id=MOVIE, seeders=99)
+    ncore.details = {"99": MEDIAINFO_HU}
+    with run_server() as server:
+        first = server.streams("movie", MOVIE)[0]
+        assert "🇭🇺 Magyar, 🇯🇵 Japán" in first["description"]
 
 
 def test_details_are_asked_for_once_even_after_a_restart(run_server, ncore):

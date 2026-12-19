@@ -155,7 +155,9 @@ def test_accounts_and_preferences_are_translated(old, monkeypatch):
         min_seeders=3,
         borrow_subtitles=True,
     )
-    assert bela == Preferences(languages=("eng",), hidden_sources=("CAM",))
+    assert bela == Preferences(
+        languages=("eng",), order=("language", "resolution", "seeders"), hidden_sources=("CAM",)
+    )
 
 
 def test_moving_in_needs_an_empty_server_and_an_old_one(old, tmp_path, monkeypatch, capsys):

@@ -16,7 +16,7 @@ from hunsource.areas.cards import draw
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Choice, Playback
-from hunsource.areas.preferences import Preferences, PreferenceStore, arrange
+from hunsource.areas.preferences import Preferences, PreferenceStore, arrange, best_few
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
@@ -125,7 +125,7 @@ def stremio_router(
                     wanted,
                 )
                 | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
-                for choice in await playback.choices(user.id, findings.sources)
+                for choice in best_few(await playback.choices(user.id, findings.sources), wanted)
             ]
             + [
                 {

@@ -94,7 +94,6 @@ class OldServer:
         query = "SELECT attribute_id FROM attribute_exclusions WHERE user_id = ? OR user_id IS NULL"
         excluded = {row["attribute_id"] for row in self.rows(query, user["id"])}
         criteria = list(dict.fromkeys(_CRITERIA[name] for name in chosen if name in _CRITERIA))
-        criteria += [name for name in ("language", "resolution") if name not in criteria]
         sounds = [*chosen.get("audio-spatial", ()), *chosen.get("audio-quality", ())]
         favourites = {
             "trackers": [name for name in chosen.get("site", ()) if name in available_trackers()],
@@ -102,6 +101,9 @@ class OldServer:
             "pictures": _known(chosen.get("video-quality", ()), _PICTURES),
             "sounds": _known(sounds, _SOUNDS),
         }
+        if criteria:
+            missing = [name for name in ("language", "resolution") if name not in criteria]
+            favourites["order"] = [*criteria, *missing, "seeders"]
         resolutions = _known(chosen.get("resolution", ()), _RESOLUTIONS)
         resolutions += [value for value in _RESOLUTIONS.values() if value not in resolutions]
         hidden = _known(excluded, _RESOLUTIONS)
@@ -109,7 +111,6 @@ class OldServer:
             {
                 "languages": _known(chosen.get("language", ()), _LANGUAGES) or ["hun"],
                 "resolutions": [value for value in resolutions if value not in hidden],
-                "order": [*criteria, "seeders"],
                 "hidden_sources": sorted(_known(excluded, _SOURCES)),
                 "hide_hdr": "hdr10" in excluded,
                 "hide_3d": "3d" in excluded,

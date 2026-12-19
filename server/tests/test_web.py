@@ -538,6 +538,7 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         CREATE TABLE torrent_files (tracker_id VARCHAR NOT NULL, torrent_id VARCHAR NOT NULL, data BLOB);
         CREATE TABLE tracker_accounts (tracker_id VARCHAR NOT NULL PRIMARY KEY, username VARCHAR NOT NULL,
                                        password VARCHAR NOT NULL, totp_secret VARCHAR);
+        CREATE TABLE preferences (user_id VARCHAR NOT NULL PRIMARY KEY, value VARCHAR NOT NULL);
         """
     )
     old.close()
