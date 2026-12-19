@@ -21,6 +21,8 @@ Nem kötelező, de ajánlott: ezzel több magyar sorozatot talál meg, és a [ko
 2. A fiókod beállításainál, az **API** résznél kérj kulcsot.
 3. Másold be a **Szerver → TMDb** mezőbe.
 
+A HunSource a TMDb API-t használja, de a TMDb nem támogatja és nem hitelesítette.
+
 ## 3. A lejátszó
 
 A **Lejátszó** oldalon másold ki **A kiegészítő címét**, és illeszd be a lejátszódba:
