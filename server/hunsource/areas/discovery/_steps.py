@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from hunsource.areas.discovery._model import Source, Subtitle, TrackerHit
-from hunsource.areas.discovery._names import parse_quality
+from hunsource.areas.discovery._names import names_hungarian_subtitles, parse_quality
 from hunsource.areas.discovery._tracks import Tracks
 from hunsource.areas.engine import Torrent, TorrentFile
 
@@ -21,6 +21,7 @@ def describe(
         seeders=hit.seeders,
         quality=parse_quality(file.name, torrent.name, hungarian=hit.hungarian, resolution=hit.resolution),
         subtitles=subtitles,
+        embedded_subtitles=("hun",) if names_hungarian_subtitles(file.name, torrent.name) else (),
         torrent_name=torrent.name,
         torrent_size=sum(file.size for file in torrent.files),
         created_at=torrent.created_at,
@@ -32,7 +33,7 @@ def apply_tracks(source: Source, tracks: Tracks | None) -> Source:
     if tracks is None:
         return source
     quality = replace(source.quality, audio=tracks.audio) if tracks.audio else source.quality
-    return replace(source, quality=quality, embedded_subtitles=tracks.subtitles)
+    return replace(source, quality=quality, embedded_subtitles=tracks.subtitles or source.embedded_subtitles)
 
 
 def merge_duplicates(sources: Iterable[Source]) -> list[Source]:

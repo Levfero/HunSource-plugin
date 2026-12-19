@@ -18,6 +18,12 @@ _AUDIO = {
     "eng": re.compile(r"\b(?:eng|english|angol)\b", re.IGNORECASE),
     "jpn": re.compile(r"\b(?:jpn|jap|japanese|japán)\b", re.IGNORECASE),
 }
+# "HunSub", "Eng.Sub", "magyar felirattal": a language that is not that of the sound.
+_SUBTITLES = re.compile(
+    r"\b(?:(?P<hun>hun(?:garian)?|magyar)|eng(?:lish)?|angol|jpn|jap)[ .-]?"
+    r"(?:sub(?:s|bed|titles?|titled)?|felirat(?:os|tal|ok)?)\b",
+    re.IGNORECASE,
+)
 _SOURCES = {
     "CAM": re.compile(r"\b(?:(?:hd)?cam(?:-?rip)?|hd-?ts|telesync)\b", re.IGNORECASE),
     "Remux": re.compile(r"\b(?:bd)?remux\b", re.IGNORECASE),
@@ -53,6 +59,10 @@ def is_video(name: str) -> bool:
     return name.lower().endswith(VIDEO_EXTENSIONS)
 
 
+def names_hungarian_subtitles(*names: str) -> bool:
+    return any(found["hun"] for name in names for found in _SUBTITLES.finditer(name.replace("_", " ")))
+
+
 def parse_quality(*names: str, hungarian: bool = False, resolution: int | None = None) -> Quality:
     """Quality from the names; earlier names come first, and the given values fill in what is missing."""
     names = tuple(name.replace("_", " ") for name in names)
@@ -61,6 +71,7 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
         named = 2160
     if named is None and (size := next((s for name in names if (s := _SIZE.search(name))), None)):
         named = next(height for width, height in _BY_WIDTH if int(size[1]) >= width)
+    of_sound = [_SUBTITLES.sub(" ", name) for name in names]
     return Quality(
         resolution=named or resolution,
         hdr=any(_HDR.search(name) for name in names),
@@ -72,7 +83,7 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
         audio=tuple(
             code
             for code, pattern in _AUDIO.items()
-            if (code == "hun" and hungarian) or any(pattern.search(name) for name in names)
+            if (code == "hun" and hungarian) or any(pattern.search(name) for name in of_sound)
         ),
     )
 

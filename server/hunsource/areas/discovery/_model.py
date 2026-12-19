@@ -72,7 +72,8 @@ class Source:
     seeders: int
     quality: Quality
     subtitles: tuple[Subtitle, ...] = ()  # Hungarian files from the same torrent
-    embedded_subtitles: tuple[str, ...] = ()  # languages inside the video, if the tracker tells
+    # Languages inside the video, if the tracker or the name tells.
+    embedded_subtitles: tuple[str, ...] = ()
     torrent_name: str = ""
     torrent_size: int = 0  # of all of its files
     created_at: datetime | None = None  # the torrent, if its maker has told; with a time zone
