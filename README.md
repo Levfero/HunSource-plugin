@@ -1,6 +1,6 @@
 <img src="web/public/logo.svg" alt="HunSource" width="440">
 
-# HunSource - Nuvio
+# HunSource-plugin
 
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
 downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.

@@ -1,5 +1,5 @@
 {
-  "name": "hunsource-web",
+  "name": "hunsource-plugin-web",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",

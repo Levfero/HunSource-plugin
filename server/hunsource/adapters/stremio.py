@@ -83,7 +83,7 @@ def stremio_router(
         language = (await preferences.of(user.id)).text_language
         # Players store this on installation, so it must not contain anything whose change would matter.
         return {
-            "id": "hu.hunsource-nuvio.addon",
+            "id": "hu.hunsource-nuvio.addon",  # players know the installed add-on by this, so it stays
             "name": "HunSource",
             "version": version,
             "logo": f"{addresses.of(request)}/icon.png",

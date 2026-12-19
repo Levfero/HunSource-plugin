@@ -1,6 +1,10 @@
+# Without this the name would depend on the folder, and after moving it the data would seem to be lost.
+name: hunsource-plugin
+
 services:
   hunsource:
     build: .
+    image: hunsource-plugin
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Europe/Budapest}  # the clock of the daily cleanup
