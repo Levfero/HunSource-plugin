@@ -12,6 +12,7 @@
 
   --text: #f4f4f5;
   --quiet: #a1a1aa;
+  --faint: #8b8b95;
 
   --accent: #2563eb;
   --accent-hover: #3b82f6;
@@ -25,6 +26,7 @@
   --good-highlight: rgb(16 185 129 / 12%);
   --warning: #fbbf24;
 
+  --edge: 1.75rem; /* at the two sides of a page */
   --radius: 8px;
   --radius-card: 12px;
 
@@ -68,6 +70,10 @@ a {
   text-underline-offset: 0.2em;
 }
 
+.icon {
+  flex: none;
+}
+
 code {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 0.9em;
@@ -83,7 +89,7 @@ code {
 .layout {
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);
-  background: radial-gradient(34rem 16rem at 13.5rem 0, rgb(37 99 235 / 12%), transparent) no-repeat;
+  background: radial-gradient(46rem 18rem at 60% 0, rgb(37 99 235 / 15%), transparent) no-repeat;
 }
 
 header {
@@ -109,14 +115,32 @@ nav {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 1.1rem;
   overflow-y: auto;
   padding-right: 0.75rem;
 }
 
+nav section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+nav h2 {
+  margin-bottom: 0.3rem;
+  padding: 0 1.1rem;
+  color: var(--faint);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* The stripe of the current page stands at the edge of the window. */
 nav a {
-  padding: 0.45rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.42rem 1rem;
   border-left: 3px solid transparent;
   border-radius: 0 var(--radius) var(--radius) 0;
   color: var(--quiet);
@@ -133,7 +157,7 @@ nav a:hover {
 
 nav a[aria-current] {
   border-left-color: var(--accent);
-  background: var(--highlight);
+  background: linear-gradient(90deg, rgb(37 99 235 / 22%), rgb(37 99 235 / 8%));
   color: var(--text);
   font-weight: 600;
 }
@@ -153,25 +177,94 @@ main {
   gap: 1rem;
   width: 100%;
   max-width: 46rem;
-  padding: 1.5rem 1.5rem 4rem;
+  padding: 1.75rem var(--edge) 4rem;
+}
+
+main.wide {
+  max-width: 84rem;
 }
 
 main.login {
+  align-items: center;
   max-width: 26rem;
-  margin: 12vh auto 0;
+  margin: 0 auto;
+  padding-top: max(1.5rem, 50vh - 25rem);
+  padding-bottom: 1.5rem;
 }
 
-main.login > img {
-  width: 18rem;
-  margin: 0 auto 0.5rem;
+main.login .logo {
+  width: 16rem;
+  margin-bottom: 0.5rem;
+}
+
+/* The fur is nearly as dark as the page, so there is always some light behind it. */
+.puli {
+  display: block;
+  height: auto;
+  background: radial-gradient(closest-side, rgb(37 99 235 / 38%), transparent);
+}
+
+.puli.welcome {
+  width: min(24rem, 90%);
+}
+
+.puli.watching {
+  width: min(15rem, 60%);
+}
+
+.puli.idle {
+  width: min(24rem, 90%);
+}
+
+/* The puli, and under it what it is watching. */
+.lounge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  color: var(--quiet);
+  text-align: center;
+}
+
+.status strong {
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+/* As many columns as fit. Each is a stack of cards. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  width: 100%;
+}
+
+.columns > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .intro {
-  max-width: 60ch;
+  max-width: 90ch;
   color: var(--quiet);
 }
 
 @media (max-width: 760px) {
+  :root {
+    --edge: 0.9rem;
+  }
+
   .layout {
     display: block;
   }
@@ -191,12 +284,25 @@ main.login > img {
   nav {
     flex: 1 0 100%;
     flex-flow: row wrap;
+    gap: 0;
     order: 1;
     padding: 0 0.5rem;
   }
 
+  nav section {
+    display: contents;
+  }
+
+  nav h2 {
+    display: none;
+  }
+
   nav a {
     padding: 0.4rem 0.7rem;
+  }
+
+  nav a .icon {
+    display: none;
   }
 
   .who {
@@ -209,7 +315,7 @@ main.login > img {
   }
 
   main {
-    padding: 1.25rem 0.9rem 3rem;
+    padding: 1.25rem var(--edge) 3rem;
   }
 }
 
@@ -227,8 +333,128 @@ main.login > img {
   background: var(--card);
 }
 
+.ask {
+  display: flex;
+  padding: 0.25rem;
+  border-color: transparent;
+  color: var(--quiet);
+}
+
+.ask:hover,
+.ask[aria-expanded="true"] {
+  color: var(--link);
+}
+
+.answer {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  width: min(36rem, 100%);
+  padding: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: #0d1526;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 60%);
+}
+
+.answer .puli {
+  flex: none;
+  width: 8rem;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid rgb(96 165 250 / 25%);
+  border-radius: var(--radius);
+  background: #14233f;
+  font-size: 0.9rem;
+}
+
+/* The corner that points to the puli. */
+.bubble::before {
+  position: absolute;
+  bottom: 4.2rem;
+  left: -0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid rgb(96 165 250 / 25%);
+  border-width: 0 0 1px 1px;
+  background: #14233f;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.bubble p,
+.bubble dd {
+  color: #cbd5e1;
+}
+
+.bubble dt {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.4rem 0.9rem;
+}
+
+@media (max-width: 560px) {
+  .answer {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem;
+  }
+
+  .answer .puli {
+    width: 6.5rem;
+  }
+
+  .bubble {
+    width: 100%;
+  }
+
+  .bubble::before {
+    top: -0.4rem;
+    bottom: auto;
+    left: calc(50% - 0.35rem);
+    border-width: 1px 0 0 1px;
+  }
+
+  .examples {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
 .card > p {
   color: var(--quiet);
+}
+
+/* The answer of the puli hangs down from here, over whatever is below. */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.head h2 {
+  flex: 1;
 }
 
 form {
@@ -269,6 +495,10 @@ details[open] > summary {
 .card > .field,
 .template > .field {
   max-width: none;
+}
+
+legend {
+  padding: 0;
 }
 
 .field label,
@@ -314,23 +544,58 @@ legend {
   width: 13rem;
 }
 
+/* Short inputs next to each other, in line even if one of the labels needs two lines. */
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  align-items: end;
+  gap: 0.8rem;
+  width: 100%;
+}
+
 .row.end {
   justify-content: flex-end;
 }
 
+/* Always in sight at the bottom, over the whole width of the page. */
 .actions {
   position: sticky;
+  z-index: 1;
   bottom: 0;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 1rem;
-  width: 100%;
-  padding: 0.75rem 0;
-  background: var(--canvas);
+  width: calc(100% + 2 * var(--edge));
+  margin: 0 calc(-1 * var(--edge));
+  padding: 0.75rem var(--edge);
+  border-top: 1px solid var(--line);
+  background: rgb(9 9 11 / 75%);
+  backdrop-filter: blur(12px);
+}
+
+.unsaved {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--warning);
+  font-size: 0.92rem;
+}
+
+.unsaved::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
 }
 
 details .actions {
   position: static;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: none;
 }
 
@@ -426,6 +691,10 @@ button.primary {
   color: #fff;
 }
 
+main.login button.primary {
+  width: 100%;
+}
+
 button.primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
@@ -508,8 +777,7 @@ dialog::backdrop {
 .ordered ol {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  max-width: 24rem;
+  gap: 0.45rem;
   counter-reset: place;
   list-style: none;
 }
@@ -517,17 +785,83 @@ dialog::backdrop {
 .ordered li {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 2%);
   counter-increment: place;
+}
+
+.ordered li > .icon {
+  color: var(--faint);
+  cursor: grab;
+}
+
+nav a[aria-current] .icon {
+  color: var(--link);
+}
+
+.ordered li.dragged {
+  border-color: var(--accent);
+  opacity: 0.6;
 }
 
 .ordered li span {
   flex: 1;
+  padding-left: 0.3rem;
 }
 
 .ordered li span::before {
   color: var(--quiet);
   content: counter(place) ". ";
+}
+
+.ordered button.small {
+  display: grid;
+  place-items: center;
+  min-width: 1.9rem;
+  padding: 0.3rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 500;
+}
+
+.chip.add {
+  border: 1px dashed rgb(255 255 255 / 22%);
+  color: var(--quiet);
+}
+
+.chip.exclude {
+  border-radius: var(--radius);
+  background: var(--highlight);
+}
+
+.chip.exclude:has(:checked) {
+  border-color: var(--danger-line);
+  background: var(--danger-highlight);
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+.chip:has(:focus-visible) {
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .list {
@@ -657,7 +991,7 @@ progress::-moz-progress-bar {
   font-size: 0.92rem;
 }
 
-/* Imitates the stream list of the players: the name on the left, the description next to it. */
+/* Imitates the stream list of the players: the name, and the description under it. */
 .stream-cards {
   display: flex;
   flex-direction: column;
@@ -667,10 +1001,11 @@ progress::-moz-progress-bar {
 }
 
 .stream-cards li {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
   padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--sunken);
   font-size: 0.87rem;
@@ -690,7 +1025,7 @@ progress::-moz-progress-bar {
 }
 
 /* The label around it is the button, and it can still be reached with the keyboard. */
-.button > input.unseen {
+input.unseen[type] {
   position: absolute;
   width: 1px;
   height: 1px;

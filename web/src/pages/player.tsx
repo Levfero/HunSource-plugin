@@ -1,6 +1,7 @@
 import { api } from "../api";
 import type { PageProps } from "../app";
 import { t } from "../language";
+import { Help } from "../puli";
 import { Card, ConfirmButton, CopyField, Page, Result } from "../ui";
 
 export function PlayerPage({ user }: PageProps) {
@@ -10,7 +11,23 @@ export function PlayerPage({ user }: PageProps) {
   const key = rest?.split("/")[0];
   return (
     <Page title={t("Lejátszó")} intro={t("Ezzel a címmel veszed fel a HunSource-ot a lejátszódba.")}>
-      <Card title="Nuvio">
+      <Card
+        title="Nuvio"
+        aside={
+          <Help about={t("Melyik címet add meg?")}>
+            <p>
+              {t(
+                "A lejátszó azon a címen éri el a szervert, amelyiken most megnyitottad ezt az oldalt. Nyisd meg tehát úgy, ahogy a lejátszód is el fogja érni.",
+              )}
+            </p>
+            <p>
+              {t(
+                "A localhost csak ezen a gépen működik, a 192.168-cal kezdődő az otthoni hálózaton. Ha a lejátszód ragaszkodik a https-hez, azt a Szerver oldalon kapcsolhatod be.",
+              )}
+            </p>
+          </Help>
+        }
+      >
         <p>{t("A Nuvio beállításaiban, a kiegészítőknél illeszd be ezt a címet:")}</p>
         <CopyField label={t("A kiegészítő címe")} value={user.addon_url} />
         {/^https?:\/\/(localhost|127\.)/.test(user.addon_url) && (

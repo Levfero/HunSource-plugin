@@ -178,6 +178,10 @@ React, because the old interface was made with it too. Apart from that only a qu
 component library, no styling framework, no router. The browser already has dialogs, form validation and dark mode, and
 every package less is one less to keep up to date.
 
+The icons are a few lines of our own (`icons.tsx`) for the same reason. The puli is a picture with a transparent background:
+it greets at the login, keeps the viewers company on the page of the playbacks, and answers the question marks on the cards.
+What the picture expresses is always written down as well.
+
 ## Hungarian texts are the keys of the translations
 
 The texts stay where they are used, so the code can be read without looking anything up, and there are no names to invent.

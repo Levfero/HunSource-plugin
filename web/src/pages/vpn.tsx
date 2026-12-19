@@ -2,6 +2,7 @@ import { type ChangeEvent, type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { ago } from "../format";
 import { rich, t } from "../language";
+import { Help } from "../puli";
 import { Card, ConfirmButton, Field, Loaded, Page, Result } from "../ui";
 
 type Vpn = Schemas["VpnView"];
@@ -10,20 +11,25 @@ export function VpnPage() {
   const vpn = api.useQuery("get", "/web/vpn", {}, { refetchInterval: 2000 });
   return (
     <Page
+      isWide
       title="VPN"
       intro={t(
         "Csak a torrentforgalom megy át rajta. A lejátszás, a keresés és ez a felület a szokásos hálózaton marad.",
       )}
     >
-      <Loaded query={vpn}>
-        {(state) => (
-          <>
-            <Switch vpn={state} />
-            <Servers vpn={state} />
-          </>
-        )}
-      </Loaded>
-      <NewServer />
+      <div className="columns">
+        <div>
+          <Loaded query={vpn}>
+            {(state) => (
+              <>
+                <Switch vpn={state} />
+                <Servers vpn={state} />
+              </>
+            )}
+          </Loaded>
+        </div>
+        <NewServer />
+      </div>
     </Page>
   );
 }
@@ -43,6 +49,25 @@ function Switch({ vpn }: { vpn: Vpn }) {
           <span className={`dot ${state}`} aria-hidden="true" />
           {vpn.is_on ? t("Bekapcsolva") : t("Kikapcsolva")}
         </>
+      }
+      aside={
+        <Help about={t("Mit csinál a VPN?")}>
+          <p>
+            {t(
+              "A torrentek forgalmát egy másik szerveren vezeti át, így a többi letöltő annak a címét látja, nem a tiédet.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ha a kapcsolat megszakad, a torrentek megállnak, és maguktól folytatódnak, amint újra él. Közvetlenül sosem forgalmaznak, amíg a VPN be van kapcsolva. Ami már letöltődött, közben is lejátszható.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Mások ilyenkor nem tudnak hozzád kapcsolódni, ezért lassabb lehet a feltöltés. Egyes trackerek szabályzata korlátozza a VPN-t, ezért előbb nézd meg.",
+            )}
+          </p>
+        </Help>
       }
     >
       <p>{description}</p>
@@ -65,11 +90,6 @@ function Switch({ vpn }: { vpn: Vpn }) {
           {t("Bekapcsolás")}
         </button>
       )}
-      <p className="hint">
-        {t(
-          "Ha a kapcsolat megszakad, a torrentek megállnak, és maguktól folytatódnak, amint újra él. Közvetlenül sosem forgalmaznak, amíg a VPN be van kapcsolva. Ami már letöltődött, közben is lejátszható.",
-        )}
-      </p>
       <Result error={change.error} />
     </Card>
   );

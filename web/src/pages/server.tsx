@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { t } from "../language";
+import { Help } from "../puli";
 import {
   Badge,
   Card,
@@ -21,15 +22,19 @@ type Policy = Schemas["Policy"];
 export function ServerPage() {
   const settings = api.useQuery("get", "/web/settings");
   return (
-    <Page title={t("Szerver")}>
+    <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
         {({ retention, limits, has_tmdb_key }) => (
-          <>
-            <StorageForm saved={retention} />
-            <LimitsForm saved={limits} />
-            <HttpsCard />
-            <TmdbForm isOn={has_tmdb_key} />
-          </>
+          <div className="columns">
+            <div>
+              <StorageForm saved={retention} />
+              <LimitsForm saved={limits} />
+            </div>
+            <div>
+              <HttpsCard />
+              <TmdbForm isOn={has_tmdb_key} />
+            </div>
+          </div>
         )}
       </Loaded>
     </Page>
@@ -62,7 +67,28 @@ function StorageForm({ saved }: { saved: Policy }) {
   }
 
   return (
-    <Card title={t("Tárhely")}>
+    <Card
+      title={t("Tárhely")}
+      aside={
+        <Help about={t("Mikor töröl a szerver?")}>
+          <p>
+            {t(
+              "Naponta egyszer, a beállított órában megkérdezi a trackereket, hogy mit kell még seedelni. Amit kell, azt semmiképp nem törli, és ha egy tracker nem válaszol, onnan semmit nem töröl.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Egy friss letöltés késve is felkerülhet a tracker listájára. Ezért amit ott még nem látott, azt három napig akkor is megtartja, ha minden más szerint mehetne.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ha egy torrentet végleg meg akarsz tartani, jelöld be nála a Torrentek oldalon, hogy „Megtartom”.",
+            )}
+          </p>
+        </Help>
+      }
+    >
       <form onSubmit={submit} onChange={() => save.reset()}>
         <fieldset className="options">
           <legend>{t("Meddig maradjon meg, amit megnéztetek?")}</legend>
@@ -124,9 +150,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           {(field) => <Select {...field} options={HOURS} value={hour} onChange={setHour} />}
         </Field>
         <p className="hint">
-          {t(
-            "Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli. Egy friss letöltés késve is felkerülhet a tracker listájára, ezért amit ott még nem látott, azt három napig őrzi. Egy-egy torrentet a Torrentek oldalon tarthatsz meg.",
-          )}
+          {t("Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli.")}
         </p>
         <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <button type="submit" className="primary" disabled={save.isPending}>
@@ -155,7 +179,28 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
   }
 
   return (
-    <Card title={t("Torrentforgalom")}>
+    <Card
+      title={t("Torrentforgalom")}
+      aside={
+        <Help about={t("Mekkora korlátot adj meg?")}>
+          <p>
+            {t(
+              "Ha feltöltés közben lassú a többi eszközöd internete, a feltöltésnek add meg a csomagod feltöltési sebességének nagyjából 80 százalékát.",
+            )}
+          </p>
+          <p>
+            {t(
+              "A szolgáltatók Mbit/s-ban adják meg a sebességet, itt is ez kell. 8 Mbit/s nagyjából 1 MB másodpercenként.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ha a routered sok kapcsolattól lefagy vagy belassul, vidd lejjebb a kapcsolatok számát, például 100-ra.",
+            )}
+          </p>
+        </Help>
+      }
+    >
       <p>
         {t(
           "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.",

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
 import { rich, t } from "../language";
+import { Help } from "../puli";
 import { Badge, Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Result } from "../ui";
 
 /** A part of the page about the server. */
@@ -10,7 +11,24 @@ export function HttpsCard() {
   });
   const choose = api.useMutation("put", "/web/https");
   return (
-    <Card title={t("Titkosított kapcsolat (HTTPS)")}>
+    <Card
+      title={t("Titkosított kapcsolat (HTTPS)")}
+      aside={
+        <Help about={t("Melyiket válaszd?")}>
+          <p>
+            {t(
+              "Ha csak otthon nézel filmet, a „Bekapcsolás az otthoni hálózaton” elég: egy kattintás, és nem kell hozzá semmit regisztrálni.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ha az otthonodon kívülről is el akarod érni a szervert, kérj ingyen saját nevet. A tanúsítványt a szerver intézi hozzá, de a routeredben a portot neked kell megnyitnod.",
+            )}
+          </p>
+          <p>{t("Saját tanúsítványt akkor adj meg, ha már van egy a saját nevedhez.")}</p>
+        </Help>
+      }
+    >
       <p>
         {t(
           "Egyes lejátszók és böngészők csak így fogadják el a kiegészítőt. A mostani címed mellette ugyanúgy működik tovább.",
