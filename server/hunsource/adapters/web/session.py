@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
+from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import UserView, end_session, session_token, start_session, view
 from hunsource.areas.accounts import Accounts
 
@@ -18,7 +19,7 @@ class SessionView(BaseModel):
     version: str
 
 
-def session_router(accounts: Accounts, base_url: str, version: str) -> APIRouter:
+def session_router(accounts: Accounts, addresses: Addresses, version: str) -> APIRouter:
     router = APIRouter(prefix="/session")
 
     @router.get("")
@@ -26,14 +27,15 @@ def session_router(accounts: Accounts, base_url: str, version: str) -> APIRouter
         token = session_token(request)
         user = await accounts.by_session(token) if token else None
         return SessionView(
-            user=view(user, base_url) if user else None,
+            user=view(user, addresses.of(request)) if user else None,
             needs_setup=user is None and await accounts.needs_setup(),
             version=version,
         )
 
     @router.post("", status_code=204)
     async def log_in(request: Request, response: Response, login: Login) -> None:
-        start_session(request, response, await accounts.log_in(login.name, login.password))
+        token = await accounts.log_in(login.name, login.password)
+        start_session(response, token, is_secure=addresses.is_secure(request))
 
     @router.delete("", status_code=204)
     async def log_out(request: Request, response: Response) -> None:
@@ -44,6 +46,6 @@ def session_router(accounts: Accounts, base_url: str, version: str) -> APIRouter
     @router.post("/setup", status_code=204)
     async def set_up(request: Request, response: Response, login: Login) -> None:
         user = await accounts.set_up(login.name, login.password)
-        start_session(request, response, await accounts.start_session(user.id))
+        start_session(response, await accounts.start_session(user.id), is_secure=addresses.is_secure(request))
 
     return router

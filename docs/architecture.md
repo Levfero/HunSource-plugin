@@ -20,6 +20,7 @@ flowchart TD
         retention --> discovery["discovery"]
         discovery --> engine["engine"]
         discovery --> metadata["metadata"]
+        vpn["vpn"] --> engine
         accounts["accounts"]
     end
     areas --> core["core · shared foundation"]
@@ -37,6 +38,7 @@ are at the end of `server/pyproject.toml`.
 | `areas/discovery` | trackers, reading names, ranking, the subtitle files of a video, downloaded `.torrent` files | how a result reaches the player |
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
+| `areas/vpn` | the tunnel for the torrent traffic, and the next server if one does not answer | torrents, trackers |
 | `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
 | `areas/accounts` | users, passwords, logging in, API keys | everything else |
 | `core` | settings, database, cache, errors, logging | any of the areas |
@@ -84,6 +86,21 @@ to the API, so there is still a single process and a single address.
 - `web/openapi.json` describes this API. The server writes it (`scripts/update_api.py`), and the TypeScript types are
   generated from it. If the two sides do not match, the check fails.
 - `src/app.tsx` lists the pages, `src/ui.tsx` contains the shared pieces, and `src/api.ts` the connection.
+
+## The network
+
+- Every answer uses the address that the question came to (`adapters/address.py`), so the links work on the local network,
+  over HTTPS and by name alike. `HUNSOURCE_PUBLIC_URL` overrides this behind a proxy.
+- `adapters/https.py` runs the same application on a second port. It looks for a newer certificate twice a day, and takes it
+  over without interrupting anybody.
+- The engine starts with a `Network`: `Direct`, or a `Proxy` on this machine. With the VPN on, it only ever gets the latter:
+  the entrance of the tunnel. `Vpn` runs `wireproxy`, which carries what comes in there over WireGuard.
+
+```mermaid
+flowchart LR
+    engine["engine · libtorrent"] -->|SOCKS5| wireproxy -->|WireGuard| provider["VPN provider"] --> swarm["peers, trackers' announce"]
+    rest["everything else"] --> network["players, catalogues, trackers' pages"]
+```
 
 ## The life of a torrent
 

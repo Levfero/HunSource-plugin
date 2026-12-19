@@ -14,17 +14,12 @@ extend. The original program, and the knowledge of how the trackers work, is the
 
 ## Getting started
 
-Put the address where your players reach the server into a file called `.env`, for example:
-
-```sh
-HUNSOURCE_PUBLIC_URL=http://192.168.1.10:7070
-```
-
-Then start it, and open that address in a browser:
-
 ```sh
 docker compose up -d --build
 ```
+
+Then open the server in a browser at its address on your network, for example `http://192.168.1.10:7070`. Players get the
+same address that you use here, so `localhost` is only good for players on the same machine.
 
 1. Create the administrator. Do this right after the first start: until then, anybody who opens the page can do it.
 2. Add your tracker accounts under *Trackerek*.
@@ -32,14 +27,23 @@ docker compose up -d --build
 
 Other people get their own address, stream list and history under *Felhasználók*.
 
+**HTTPS.** Some players only accept the add-on this way. It can be turned on under *Szerver*, with a free certificate for local
+addresses or with your own, and uses port 7443. Behind a reverse proxy that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL`
+to the address that the outside world sees.
+
+**VPN.** Under *VPN* you can add the WireGuard file of your provider. Only the torrent traffic goes through it, and while it is
+on, the torrents never use the direct connection: if the tunnel breaks, they wait. Peers cannot connect to you through it,
+so uploading may be slower. No extra rights or other containers are needed.
+
 If you lose the password: `docker compose exec hunsource python -m hunsource reset-password NAME`
 
 Everything else is set in the browser. These are only needed before the start:
 
 | Setting | Default | |
 | :--- | :--- | :--- |
-| `HUNSOURCE_PUBLIC_URL` | `http://127.0.0.1:7070` | the address where players reach the server |
+| `HUNSOURCE_PUBLIC_URL` | none | only behind a reverse proxy: the outside address of the server |
 | `HUNSOURCE_PORT` | `7070` | |
+| `HUNSOURCE_HTTPS_PORT` | `7443` | only used if HTTPS is turned on |
 | `HUNSOURCE_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
 | `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 
@@ -47,7 +51,7 @@ Whatever you have watched keeps seeding after a restart. The program only delete
 for at least three days and that, according to the tracker, no longer has to be seeded. If a tracker does not provide
 this information, nothing from that tracker is deleted.
 
-The data folder also contains your tracker passwords: do not share it, and protect its backups as well.
+The data folder also contains your tracker passwords and VPN keys: do not share it, and protect its backups as well.
 
 ## Development
 

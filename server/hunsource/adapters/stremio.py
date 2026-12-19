@@ -8,12 +8,14 @@ from urllib.parse import parse_qsl, quote
 
 from fastapi import APIRouter, Request
 
+from hunsource.adapters.address import Addresses
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Choice, Playback
 from hunsource.areas.preferences import Preferences, PreferenceStore, arrange
 from hunsource.areas.subtitles import Offer, Subtitles
+from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
@@ -44,7 +46,8 @@ def stremio_router(
     playback: Playback,
     subtitles: Subtitles,
     preferences: PreferenceStore,
-    base_url: str,
+    vpn: Vpn,
+    addresses: Addresses,
     version: str,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
@@ -59,7 +62,7 @@ def stremio_router(
             subtitles.offers(source, findings, may_borrow=wanted.borrow_subtitles), largest_styled or 0
         ):
             token = playback.token(offer.source, offer.subtitle.file)
-            url = f"{base_url}/api/{user.api_key}/subtitles/{token}/{quote(offer.file_name)}"
+            url = f"{addresses.of(request)}/api/{user.api_key}/subtitles/{token}/{quote(offer.file_name)}"
             # Nuvio's apps only recognise a subtitle they already have if the identifier is its address.
             # Others may show the identifier on screen, and the address contains the user's key.
             short_id = f"{offer.source.torrent_id}-{offer.subtitle.file.index}-{offer.file_name[-3:]}"
@@ -69,14 +72,14 @@ def stremio_router(
         return found
 
     @router.get("/manifest.json")
-    async def manifest(api_key: str) -> dict[str, Any]:
+    async def manifest(request: Request, api_key: str) -> dict[str, Any]:
         await accounts.by_api_key(api_key)
         # Players store this on installation, so it must not contain anything that depends on the user.
         return {
             "id": "hu.hunsource-nuvio.addon",
             "name": "HunSource - Nuvio",
             "version": version,
-            "logo": f"{base_url}/icon.png",
+            "logo": f"{addresses.of(request)}/icon.png",
             "description": "Saját trackereid torrentjei, letöltés közben lejátszva.",
             "types": _TYPES,
             "resources": [
@@ -92,9 +95,13 @@ def stremio_router(
         request: Request, api_key: str, media_type: MediaType, media_id: str
     ) -> dict[str, list[dict[str, Any]]]:
         user = await accounts.by_api_key(api_key)
+        base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
         everything = await discovery.find(_parse_media_id(media_id))
         findings = arrange(everything, wanted)
+        problems = findings.problems
+        if vpn.blocks_traffic:
+            problems += ("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.",)
         return {
             "streams": [
                 _stream(choice, f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}")
@@ -103,7 +110,7 @@ def stremio_router(
             ]
             + [
                 {"name": "⚠️ HunSource", "description": problem, "externalUrl": base_url}
-                for problem in findings.problems
+                for problem in problems
             ]
         }
 

@@ -22,6 +22,64 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HttpsChoice": {
+        "properties": {
+          "source": {
+            "enum": [
+              "off",
+              "local"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "HttpsChoice",
+        "type": "object"
+      },
+      "HttpsView": {
+        "properties": {
+          "local_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Address"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "source",
+          "port",
+          "problem",
+          "local_address"
+        ],
+        "title": "HttpsView",
+        "type": "object"
+      },
       "LogLine": {
         "properties": {
           "at": {
@@ -97,6 +155,43 @@
           "name"
         ],
         "title": "NewUser",
+        "type": "object"
+      },
+      "NewVpnServer": {
+        "properties": {
+          "config": {
+            "title": "Config",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config"
+        ],
+        "title": "NewVpnServer",
+        "type": "object"
+      },
+      "OwnCertificate": {
+        "properties": {
+          "certificate": {
+            "title": "Certificate",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "certificate",
+          "key"
+        ],
+        "title": "OwnCertificate",
         "type": "object"
       },
       "PasswordChange": {
@@ -244,6 +339,34 @@
         ],
         "type": "integer"
       },
+      "ServerState": {
+        "properties": {
+          "endpoint": {
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint",
+          "is_active"
+        ],
+        "title": "ServerState",
+        "type": "object"
+      },
       "SessionView": {
         "properties": {
           "needs_setup": {
@@ -289,6 +412,14 @@
         ],
         "title": "SettingsView",
         "type": "object"
+      },
+      "Source": {
+        "enum": [
+          "off",
+          "local",
+          "own"
+        ],
+        "type": "string"
       },
       "StorageView": {
         "properties": {
@@ -579,6 +710,65 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VpnSwitch": {
+        "properties": {
+          "is_on": {
+            "title": "Is On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_on"
+        ],
+        "title": "VpnSwitch",
+        "type": "object"
+      },
+      "VpnView": {
+        "properties": {
+          "connected_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected Since"
+          },
+          "is_on": {
+            "title": "Is On",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerState"
+            },
+            "title": "Servers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "is_on",
+          "connected_since",
+          "problem",
+          "servers"
+        ],
+        "title": "VpnView",
+        "type": "object"
       }
     }
   },
@@ -588,6 +778,84 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/web/https": {
+      "get": {
+        "operationId": "read_https_web_https_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Https"
+      },
+      "put": {
+        "operationId": "set_https_web_https_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HttpsChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Https"
+      }
+    },
+    "/web/https/certificate": {
+      "put": {
+        "operationId": "set_certificate_web_https_certificate_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnCertificate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Certificate"
+      }
+    },
     "/web/log": {
       "get": {
         "description": "The last lines since the start, the newest last.",
@@ -1236,6 +1504,148 @@
           }
         },
         "summary": "Save Preferences"
+      }
+    },
+    "/web/vpn": {
+      "get": {
+        "operationId": "read_vpn_web_vpn_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VpnView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Vpn"
+      },
+      "put": {
+        "operationId": "switch_vpn_web_vpn_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VpnSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch Vpn"
+      }
+    },
+    "/web/vpn/servers": {
+      "post": {
+        "operationId": "add_vpn_server_web_vpn_servers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVpnServer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Vpn Server"
+      }
+    },
+    "/web/vpn/servers/{server_id}": {
+      "delete": {
+        "operationId": "remove_vpn_server_web_vpn_servers__server_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Vpn Server"
+      }
+    },
+    "/web/vpn/servers/{server_id}/use": {
+      "post": {
+        "operationId": "use_vpn_server_web_vpn_servers__server_id__use_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Vpn Server"
       }
     }
   }

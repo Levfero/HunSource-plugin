@@ -13,6 +13,7 @@ from hunsource.areas.engine._metadata import Torrent
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
+from hunsource.areas.engine._settings import Direct, Network
 from hunsource.core.errors import Unavailable
 from hunsource.core.log import describe
 
@@ -78,8 +79,8 @@ class Engine:
         self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._tasks: set[asyncio.Task[object]] = set()
 
-    async def start(self) -> None:
-        await self._session.start()
+    async def start(self, network: Network = Direct()) -> None:
+        await self._session.start(network)
         for info_hash, data in await asyncio.to_thread(lambda: list(self._resume.load_all())):
             try:
                 loaded = self._restore(info_hash, lt.read_resume_data(data))
@@ -106,6 +107,20 @@ class Engine:
         await asyncio.gather(*(self._save(info_hash) for info_hash in list(self._loaded)))
         await self._session.close()
         self._loaded.clear()
+
+    async def use_network(self, network: Network) -> None:
+        """Leads all the traffic another way from now on; running downloads continue there."""
+        await self._session.use_network(network)
+        for loaded in self._loaded.values():
+            if not loaded.windows and not loaded.whole:
+                # It has just announced itself without a wanted piece, see `_add`. The next read re-adds it.
+                loaded.playing = False
+
+    def announce(self) -> None:
+        """Call it when the network works again after an interruption."""
+        for loaded in self._loaded.values():
+            if loaded.handle is not None:
+                self._session.announce(loaded.handle)
 
     def torrents(self) -> list[StoredTorrent]:
         found: list[StoredTorrent] = []

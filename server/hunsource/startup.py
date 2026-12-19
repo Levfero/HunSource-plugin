@@ -1,13 +1,15 @@
 """Puts the program together: every object is created here and passed to its users as a parameter."""
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 
 import httpx2 as httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from hunsource.adapters.address import Addresses
 from hunsource.adapters.errors import register_error_handlers
+from hunsource.adapters.https import HttpsServer
 from hunsource.adapters.media import media_router
 from hunsource.adapters.pages import add_pages
 from hunsource.adapters.stremio import stremio_router
@@ -20,6 +22,7 @@ from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.areas.subtitles import Subtitles
+from hunsource.areas.vpn import Vpn
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.log import RecentLog
@@ -29,27 +32,37 @@ VERSION = "0.1.0"
 
 
 class Services:
-    """The areas. `transport` is the connection to the internet; tests can replace it."""
+    """The areas. `transport` is the connection to the internet, and `wireproxy` is how to start the program
+    of the VPN; tests can replace them.
+    """
 
-    def __init__(self, config: Config, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        config: Config,
+        transport: httpx.AsyncBaseTransport | None = None,
+        wireproxy: Sequence[str] = ("wireproxy",),
+    ) -> None:
+        self.transport = transport
         self.db = Database(config.database_path)
         self.db.prepare()
         self.log = RecentLog()
-        settings = SettingsStore(self.db)
+        self.settings = SettingsStore(self.db)
         self.accounts = Accounts(self.db)
         self.preferences = PreferenceStore(self.db)
-        self.metadata = Metadata(settings, transport)
+        self.metadata = Metadata(self.settings, transport)
         self.discovery = Discovery(self.db, self.metadata, transport)
         self.engine = Engine(config.data_dir, config.torrent_listen)
-        self.retention = Retention(self.db, settings, self.discovery, self.engine)
+        self.vpn = Vpn(self.settings, self.engine, wireproxy)
+        self.retention = Retention(self.db, self.settings, self.discovery, self.engine)
         self.playback = Playback(self.db, self.discovery, self.engine, self.retention, config.signing_key())
         self.subtitles = Subtitles(self.discovery, self.playback)
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
         self.log.start()
-        await self.engine.start()
+        await self.engine.start(await self.vpn.network())
         try:
+            await self.vpn.start()
             await self.metadata.start()
             await self.discovery.start()
             await self.retention.start()
@@ -60,6 +73,7 @@ class Services:
                 await self.retention.close()
         finally:
             await self.engine.close()
+            await self.vpn.close()
             await self.discovery.close()
             await self.metadata.close()
             self.db.close()
@@ -67,10 +81,17 @@ class Services:
 
 
 def create_app(config: Config, services: Services) -> FastAPI:
+    https = HttpsServer(services.settings, config.data_dir / "tls", config.https_port, services.transport)
+    addresses = Addresses(config.base_url)
+
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         async with services.running():
-            yield
+            await https.start(app)
+            try:
+                yield
+            finally:
+                await https.close()
 
     app = FastAPI(
         title="HunSource - Nuvio", version=VERSION, lifespan=lifespan, openapi_url=None, docs_url=None
@@ -93,7 +114,8 @@ def create_app(config: Config, services: Services) -> FastAPI:
             services.playback,
             services.subtitles,
             services.preferences,
-            config.base_url,
+            services.vpn,
+            addresses,
             VERSION,
         )
     )
@@ -106,8 +128,10 @@ def create_app(config: Config, services: Services) -> FastAPI:
             services.engine,
             services.retention,
             services.metadata,
+            services.vpn,
+            https,
             services.log,
-            config.base_url,
+            addresses,
             VERSION,
         )
     )

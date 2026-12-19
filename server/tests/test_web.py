@@ -160,6 +160,14 @@ ADMIN_ONLY = [
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
     ("GET", "/log"),
+    ("GET", "/https"),
+    ("PUT", "/https"),
+    ("PUT", "/https/certificate"),
+    ("GET", "/vpn"),
+    ("PUT", "/vpn"),
+    ("POST", "/vpn/servers"),
+    ("DELETE", "/vpn/servers/abc"),
+    ("POST", "/vpn/servers/abc/use"),
 ]
 EVERYBODY = [
     ("GET", "/session"),
@@ -177,6 +185,7 @@ def test_every_address_is_listed_here(server):
         for method in methods:
             generic = path.removeprefix("/web").replace("{user_id}", "{self}")
             generic = generic.replace("{tracker_id}", "ncore").replace("{info_hash}", "abc")
+            generic = generic.replace("{server_id}", "abc")
             assert (method.upper(), generic) in known
 
 

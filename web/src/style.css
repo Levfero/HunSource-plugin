@@ -281,6 +281,7 @@ fieldset {
   border: 0;
 }
 
+textarea,
 input:not([type="checkbox"]) {
   width: 100%;
   padding: 0.5rem 0.65rem;
@@ -289,6 +290,12 @@ input:not([type="checkbox"]) {
   background: var(--page);
   color: inherit;
   font: inherit;
+}
+
+textarea {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+  resize: vertical;
 }
 
 input[type="checkbox"] {
@@ -392,6 +399,29 @@ dialog::backdrop {
 .ordered li span::before {
   color: var(--quiet);
   content: counter(place) ". ";
+}
+
+.list {
+  width: 100%;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.list li > div {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.list small {
+  display: block;
 }
 
 .dot {

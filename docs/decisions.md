@@ -113,6 +113,28 @@ separate migration tool would be more than a single SQLite file needs.
 Only what has to be known before the start is an environment variable. Everything else is stored in the database and takes
 effect at once. A setting that could be given in both places would raise the question of which one is valid.
 
+## The address comes from the request
+
+It used to be a setting, and a wrong one was hard to notice: everything worked until a player tried to open a link. The
+server cannot know its own address from inside a container, but whoever asks does.
+
+## HTTPS at home uses a certificate that everybody knows
+
+Nobody issues a certificate for 192.168.1.10. A free service has one for names that lead to local addresses, and gives its key
+to everybody. It does not prove who the server is, but it satisfies players that insist on HTTPS, and needs no setup. Whoever
+wants more can use their own certificate or a reverse proxy.
+
+## The VPN is an ordinary program, and the torrents do not know another way
+
+WireGuard in the kernel needs extra rights for the container. `wireproxy` runs with none, and gives libtorrent a SOCKS5 proxy
+instead. StremHU Source had measured which settings keep libtorrent from going around it; they are in `engine/_settings.py`,
+and were measured again here.
+
+There is no switch that reacts to a lost connection, because such a switch may be late or fail. The engine is simply never
+told about the direct connection while the VPN is on. For the same reason unreadable VPN settings count as turned on.
+
+The price is that peers cannot connect to us, and uTP is turned off.
+
 ## A web interface with few packages
 
 React, because the old interface was made with it too. Apart from that only a query library and a typed API client: no
@@ -131,5 +153,5 @@ there is an administrator. A user from before the interface keeps their add-on i
 
 ## Tracker passwords are stored in readable form
 
-Logging in takes the original password, and encrypting it with a key stored next to it would only look like protection. The
+The same goes for the keys of the VPN. Logging in takes the original password, and encrypting it with a key stored next to it would only look like protection. The
 data folder is what has to be protected.

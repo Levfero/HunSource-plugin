@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
+from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import Access, UserView, start_session, view
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.preferences import Preferences, PreferenceStore
@@ -28,24 +29,25 @@ class PasswordChange(BaseModel):
 
 
 def users_router(
-    accounts: Accounts, preferences: PreferenceStore, access: Access, base_url: str
+    accounts: Accounts, preferences: PreferenceStore, access: Access, addresses: Addresses
 ) -> APIRouter:
     router = APIRouter(prefix="/users")
     admin = [Depends(access.admin)]
     self_or_admin = [Depends(access.self_or_admin)]
 
     @router.get("", dependencies=admin)
-    async def list_users() -> list[UserView]:
-        return [view(user, base_url) for user in await accounts.all()]
+    async def list_users(request: Request) -> list[UserView]:
+        return [view(user, addresses.of(request)) for user in await accounts.all()]
 
     @router.post("", dependencies=admin, status_code=201)
-    async def add_user(new: NewUser) -> UserView:
-        return view(await accounts.create(new.name, new.password, is_admin=new.is_admin), base_url)
+    async def add_user(request: Request, new: NewUser) -> UserView:
+        created = await accounts.create(new.name, new.password, is_admin=new.is_admin)
+        return view(created, addresses.of(request))
 
     @router.put("/{user_id}", dependencies=admin)
-    async def change_user(user_id: str, change: UserChange) -> UserView:
+    async def change_user(request: Request, user_id: str, change: UserChange) -> UserView:
         await accounts.set_admin(user_id, change.is_admin)
-        return view(await accounts.rename(user_id, change.name), base_url)
+        return view(await accounts.rename(user_id, change.name), addresses.of(request))
 
     @router.delete("/{user_id}", status_code=204)
     async def delete_user(user_id: str, asking: Annotated[User, Depends(access.admin)]) -> None:
@@ -65,11 +67,12 @@ def users_router(
             await accounts.check_password(asking, change.current or "")
         await accounts.set_password(user_id, change.new)
         if user_id == asking.id:  # the change has ended every session, this one too
-            start_session(request, response, await accounts.start_session(user_id))
+            token = await accounts.start_session(user_id)
+            start_session(response, token, is_secure=addresses.is_secure(request))
 
     @router.post("/{user_id}/key", dependencies=self_or_admin)
-    async def renew_key(user_id: str) -> UserView:
-        return view(await accounts.renew_api_key(user_id), base_url)
+    async def renew_key(request: Request, user_id: str) -> UserView:
+        return view(await accounts.renew_api_key(user_id), addresses.of(request))
 
     @router.get("/{user_id}/preferences", dependencies=self_or_admin)
     async def read_preferences(user_id: str) -> Preferences:

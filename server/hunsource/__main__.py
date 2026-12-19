@@ -7,6 +7,7 @@ import sys
 
 import uvicorn
 
+from hunsource.adapters.https import GOODBYE_SECONDS
 from hunsource.areas.accounts import Accounts
 from hunsource.core.config import Config
 from hunsource.core.db import Database
@@ -27,7 +28,14 @@ def main() -> int:
     config = Config()
     if arguments.command == "serve":
         app = create_app(config, Services(config))
-        uvicorn.run(app, host="0.0.0.0", port=config.port, access_log=False)
+        # A player keeps its connection open for hours; without a limit the server would wait for it to leave.
+        uvicorn.run(
+            app,
+            host="0.0.0.0",
+            port=config.port,
+            access_log=False,
+            timeout_graceful_shutdown=GOODBYE_SECONDS,
+        )
         return 0
     try:
         asyncio.run(_reset_password(config, arguments.name))

@@ -11,19 +11,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Config(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="HUNSOURCE_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="HUNSOURCE_", env_ignore_empty=True, extra="ignore")
 
     data_dir: Path = Path("data")
     port: int = Field(default=7070, ge=1, le=65535)
-    # The address where players reach the server; it goes into the playback links.
-    public_url: HttpUrl = HttpUrl("http://127.0.0.1:7070")
+    https_port: int = Field(default=7443, ge=1, le=65535)  # only used if HTTPS is turned on
+    # Only behind a proxy that hides where the request was sent; otherwise the server sees its own address.
+    public_url: HttpUrl | None = None
     torrent_listen: str = "0.0.0.0:6881,[::]:6881"
     # The built web interface; without it the server still works, only has no pages.
     web_dir: Path = Path(__file__).parents[3] / "web" / "dist"
 
     @property
-    def base_url(self) -> str:
-        return str(self.public_url).rstrip("/")
+    def base_url(self) -> str | None:
+        return str(self.public_url).rstrip("/") if self.public_url else None
 
     @property
     def database_path(self) -> Path:

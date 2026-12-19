@@ -49,12 +49,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t hunsource-nuvio .
+      - run: docker build -t hunsource-plugin .
       - name: The server starts and responds
         run: |
-          docker run -d --name hunsource -p 7070:7070 hunsource-nuvio
+          docker run -d --name hunsource -p 7070:7070 hunsource-plugin
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:7070/api/health
           curl -fsS http://127.0.0.1:7070/ | grep -q '<div id="root">'
+          docker exec hunsource wireproxy --version
           docker stop hunsource
           test "$(docker inspect -f '{{.State.ExitCode}}' hunsource)" = 0
       - if: failure()

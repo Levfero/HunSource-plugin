@@ -9,6 +9,7 @@ import { ServerPage } from "./pages/server";
 import { TorrentsPage } from "./pages/torrents";
 import { TrackersPage } from "./pages/trackers";
 import { UsersPage } from "./pages/users";
+import { VpnPage } from "./pages/vpn";
 import { usePath } from "./router";
 import { Loaded } from "./ui";
 
@@ -23,6 +24,7 @@ const PAGES: { path: string; title: string; admin?: boolean; view: ComponentType
   { path: "/trackerek", title: "Trackerek", admin: true, view: TrackersPage },
   { path: "/torrentek", title: "Torrentek", admin: true, view: TorrentsPage },
   { path: "/felhasznalok", title: "Felhasználók", admin: true, view: UsersPage },
+  { path: "/vpn", title: "VPN", admin: true, view: VpnPage },
   { path: "/szerver", title: "Szerver", admin: true, view: ServerPage },
   { path: "/naplo", title: "Napló", admin: true, view: LogPage },
 ];

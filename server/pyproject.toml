@@ -59,7 +59,7 @@ exhaustive = true
 [[tool.importlinter.contracts]]
 name = "The order of the areas"
 type = "layers"
-layers = ["subtitles | preferences", "playback", "retention", "discovery", "engine | accounts | metadata"]
+layers = ["subtitles | preferences", "playback", "retention", "discovery | vpn", "engine | accounts | metadata"]
 containers = ["hunsource.areas"]
 exhaustive = true
 
@@ -85,4 +85,5 @@ dev = [
     "import-linter==2.18",
     "pytest==9.2.0",
     "ruff==0.17.7",
+    "trustme==1.2.1",
 ]

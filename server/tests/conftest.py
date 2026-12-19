@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any
@@ -6,7 +6,6 @@ from typing import Any
 import httpx2 as httpx
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import HttpUrl
 
 from hunsource.areas.discovery import Credentials
 from hunsource.areas.preferences import Preferences
@@ -77,14 +76,10 @@ def run_server(
         return ncore.handle(request) if request.url.host == "ncore.pro" else catalogs.handle(request)
 
     @contextmanager
-    def run(**settings: Any) -> Iterator[Server]:
-        config = Config(
-            data_dir=tmp_path / "data",
-            public_url=HttpUrl(BASE_URL),
-            torrent_listen=listen_address(),
-            **settings,
-        )
-        services = Services(config, httpx.MockTransport(internet))
+    def run(wireproxy: Sequence[str] = ("wireproxy",), **settings: Any) -> Iterator[Server]:
+        usual = {"data_dir": tmp_path / "data", "public_url": BASE_URL, "torrent_listen": listen_address()}
+        config = Config(**(usual | settings))
+        services = Services(config, httpx.MockTransport(internet), wireproxy)
         with TestClient(create_app(config, services)) as client:
             assert client.portal is not None
             if not keys:

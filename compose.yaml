@@ -3,9 +3,10 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      HUNSOURCE_PUBLIC_URL: ${HUNSOURCE_PUBLIC_URL:-http://127.0.0.1:7070}
+      HUNSOURCE_PUBLIC_URL: ${HUNSOURCE_PUBLIC_URL:-}  # only behind a proxy, see README.md
     ports:
       - "7070:7070"
+      - "7443:7443"  # HTTPS, if it is turned on
       - "6881:6881/tcp"
       - "6881:6881/udp"
     volumes:
