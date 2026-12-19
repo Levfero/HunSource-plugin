@@ -14,8 +14,9 @@ extend. The original program, and the knowledge of how the trackers work, is the
 > [!WARNING]
 > Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
 
-The user guide, in Hungarian and English, is in the [site](site/src/content/docs) folder: installation on Linux, Raspberry Pi, NAS
-and Windows, the first steps, everyday use and troubleshooting.
+**User guide: [magyarul](https://levfero.github.io/HunSource-plugin/) | [in English](https://levfero.github.io/HunSource-plugin/en/)**:
+installation on Linux, Raspberry Pi, NAS and Windows, the first steps, everyday use and troubleshooting. Its source is in the
+[site](site/src/content/docs) folder.
 
 Moving from StremHU Source: [docs/switching.md](docs/switching.md).
 
