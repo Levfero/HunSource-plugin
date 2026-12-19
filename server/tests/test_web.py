@@ -497,6 +497,9 @@ def test_log_shows_what_happened(server, admin, ncore):
     ncore.add("1", b"not a torrent", imdb_id=MOVIE)
     server.streams("movie", MOVIE)
     assert "A torrent kimarad: ncore/1" in admin("GET", "/log")[-1]["text"]
+    assert admin("GET", "/log?search=kimarad&limit=1")[0]["level"] == "WARNING"
+    assert admin("GET", "/log?search=nincs%20ilyen") == []
+    admin("GET", "/log?limit=100000", 422)
 
 
 def test_addon_has_the_logo_of_the_interface(server):

@@ -58,6 +58,7 @@ A change is done when `python scripts/check.py` passes.
 | A text that the user sees | an error or a `Text` on the server, `t("...")` on the pages; a test tells if it has no translation |
 | Another language | `core/texts.py` and a file like `core/english.py`; `web/src/language.ts` and a file like `web/src/english.ts` |
 | What is checked, and how strictly | `scripts/check.py`, `[tool.ruff.lint]` in `server/pyproject.toml`, `web/biome.json` |
+| The log: what is kept, and what is cut from it | `core/log.py`, `web/src/pages/log.tsx` |
 | Backups, and what they contain | `core/backup.py` |
 | Change to an existing table | a new step at the end of `core/migrations.py` |
 

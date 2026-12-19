@@ -92,7 +92,7 @@ def run_server(
         usual = {"data_dir": tmp_path / "data", "public_url": BASE_URL, "torrent_listen": listen_address()}
         config = Config(**(usual | settings))
         services = Services(config, httpx.MockTransport(internet), wireproxy)
-        with TestClient(create_app(config, services)) as client:
+        with services.log, TestClient(create_app(config, services)) as client:
             assert client.portal is not None
             if not keys:
                 keys.append(client.portal.call(services.accounts.create, "anna").api_key)

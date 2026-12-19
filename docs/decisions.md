@@ -240,3 +240,13 @@ every stream list fail. Rules that only prefer another style stay off.
 
 The actions of the pipeline are pinned to a commit, and new releases of anything wait a week, because stolen packages are
 usually found within days. Security updates do not wait.
+
+## The server keeps its own log
+
+The page of the log shows everything that the console of the container does. Reading it from Docker would need Docker's
+socket, which gives full control over the computer. So the same lines go to the console, to a file in the data folder (two
+files of 2 MB at most, easy on the memory card of a Raspberry Pi) and to the memory.
+
+Our own lines are written without secrets. The lines of other packages are cleaned with patterns. The text of an unexpected
+error could contain anything, so only its name and the places in the code are kept, except for a few kinds that only talk about
+the program itself.
