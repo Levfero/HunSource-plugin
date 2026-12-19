@@ -45,4 +45,5 @@ MIGRATIONS: list[list[str]] = [
         WHERE CASE WHEN json_valid(value) THEN json_extract(value, '$.order') END
             = '["language","resolution","seeders"]'""",
     ],
+    ["ALTER TABLE users ADD COLUMN max_age INTEGER"],
 ]

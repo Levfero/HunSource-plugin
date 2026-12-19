@@ -27,7 +27,8 @@ same address that you use here, so `localhost` is only good for players on the s
 2. Add your tracker accounts under *Trackerek*.
 3. Copy the address of the add-on from *Lejátszó* into Nuvio or Stremio. It contains your key, so treat it like a password.
 
-Other people get their own address, stream list and history under *Felhasználók*.
+Other people get their own address, stream list and history under *Felhasználók*. An age limit can be set there for children: they
+only get what is known to be meant for their age. This needs a free TMDb key, which can be entered under *Szerver*.
 
 What comes first in the stream list and what a result looks like can be set under *Streamlista*. Templates saved from
 AIOStreams can be loaded there too.

@@ -509,4 +509,16 @@ export const ENGLISH = {
   "Minden felbontásból csak az első néhány találat marad, a fenti sorrend szerint.":
     "Only the first few results of each resolution stay, in the order above.",
   "Ennyi maradjon felbontásonként": "How many of each resolution",
+  Korhatár: "Age limit",
+  "Csak olyan filmet és sorozatot ad, amely ennyi idős nézőnek is való. Amiről ez nem tudható, azt sem.":
+    "Only gives movies and series that are meant for this age too. If that is not known, it does not give them either.",
+  "Mit tud a korhatár?": "What does the age limit do?",
+  "A magyar besorolást veszi a TMDb-ről. Ha az nincs, akkor a németet, a hollandot, a franciát, a britet vagy az amerikait, ebben a sorrendben.":
+    "It takes the Hungarian rating from TMDb. Without one, the German, Dutch, French, British or American, in this order.",
+  "A lejátszó a korhatáros filmek adatlapját is megmutathatja, de lejátszható találatot nem kap hozzájuk. A trackereken név szerint keresni ilyenkor nem lehet, mert egy torrent nevéből nem derül ki, kinek való.":
+    "The player may still show the page of other movies, but gets nothing to play for them. Searching the trackers by name is not possible with a limit, because the name of a torrent does not tell who it is for.",
+  "A felhasználó ezt nem tudja átállítani. Amit korábban már elindított, azt a lejátszója a megjegyzett linkkel még folytathatja.":
+    "The user cannot change this. What they have already started, their player can still continue with the link it remembers.",
+  "{age} év": "{age} years",
+  "Nincs korlát": "No limit",
 };

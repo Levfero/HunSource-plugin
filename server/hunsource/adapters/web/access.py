@@ -3,7 +3,7 @@
 from fastapi import Request, Response
 from pydantic import BaseModel
 
-from hunsource.areas.accounts import SESSION_LENGTH, Accounts, User
+from hunsource.areas.accounts import SESSION_LENGTH, Accounts, AgeLimit, User
 from hunsource.core.errors import Forbidden, NotAllowed
 
 _COOKIE = "hunsource_session"
@@ -16,6 +16,7 @@ class UserView(BaseModel):
     is_admin: bool
     can_log_in: bool
     max_streams: int | None
+    max_age: AgeLimit | None
     addon_url: str  # contains the user's key
 
 
@@ -26,6 +27,7 @@ def view(user: User, address: str) -> UserView:
         is_admin=user.is_admin,
         can_log_in=user.can_log_in,
         max_streams=user.max_streams,
+        max_age=user.max_age,
         addon_url=f"{address}/api/{user.api_key}/stremio/manifest.json",
     )
 

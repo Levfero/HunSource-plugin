@@ -14,6 +14,7 @@ const USER = {
   is_admin: false,
   can_log_in: true,
   max_streams: null,
+  max_age: null,
   addon_url: "http://szerver/api/kulcs/stremio/manifest.json",
 };
 const PREFERENCES = {
@@ -747,4 +748,16 @@ test("only the best of each resolution can be kept", async () => {
   fireEvent.click(limit);
   click("Mentés");
   await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ max_per_resolution: null }));
+});
+
+test("the age limit of a user is saved at once", async () => {
+  const child = { ...USER, id: "2", name: "bela", is_admin: false };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/users"] = () => ({ body: [{ ...USER, is_admin: true }, child] });
+  answers["PUT /web/users/2"] = (body) => ({ body });
+  open("/felhasznalok");
+  const limit = await screen.findByLabelText<HTMLSelectElement>("Korhatár");
+  expect(limit.value).toBe("");
+  fireEvent.change(limit, { target: { value: "12" } });
+  await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ name: "bela", max_age: 12 }));
 });

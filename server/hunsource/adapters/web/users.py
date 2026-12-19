@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import Access, UserView, start_session, view
-from hunsource.areas.accounts import Accounts, User
+from hunsource.areas.accounts import Accounts, AgeLimit, User
+from hunsource.areas.metadata import Metadata
 from hunsource.areas.preferences import Preferences, PreferenceStore
 from hunsource.core.errors import InvalidRequest
 
@@ -22,6 +23,7 @@ class UserChange(BaseModel):
     name: str
     is_admin: bool
     max_streams: int | None = Field(default=None, ge=1, le=100)  # at the same time
+    max_age: AgeLimit | None  # without a default, so that it cannot be lifted by accident
 
 
 class PasswordChange(BaseModel):
@@ -30,7 +32,11 @@ class PasswordChange(BaseModel):
 
 
 def users_router(
-    accounts: Accounts, preferences: PreferenceStore, access: Access, addresses: Addresses
+    accounts: Accounts,
+    preferences: PreferenceStore,
+    metadata: Metadata,
+    access: Access,
+    addresses: Addresses,
 ) -> APIRouter:
     router = APIRouter(prefix="/users")
     admin = [Depends(access.admin)]
@@ -47,7 +53,11 @@ def users_router(
 
     @router.put("/{user_id}", dependencies=admin)
     async def change_user(request: Request, user_id: str, change: UserChange) -> UserView:
+        is_new_limit = change.max_age not in (None, (await accounts.get(user_id)).max_age)
+        if is_new_limit and not await metadata.has_tmdb_key():
+            raise InvalidRequest("A korhatárhoz TMDb-kulcs kell, a Szerver oldalon adhatod meg.")
         await accounts.set_admin(user_id, change.is_admin)
+        await accounts.limit_age(user_id, change.max_age)
         await accounts.limit_streams(user_id, change.max_streams)
         return view(await accounts.rename(user_id, change.name), addresses.of(request))
 

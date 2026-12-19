@@ -1,6 +1,15 @@
 {
   "components": {
     "schemas": {
+      "AgeLimit": {
+        "enum": [
+          6,
+          12,
+          16,
+          18
+        ],
+        "type": "integer"
+      },
       "Announcing": {
         "description": "How the tracker answers. Its address is left out, because it contains the user's key.",
         "properties": {
@@ -1478,6 +1487,16 @@
             "title": "Is Admin",
             "type": "boolean"
           },
+          "max_age": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max_streams": {
             "anyOf": [
               {
@@ -1498,7 +1517,8 @@
         },
         "required": [
           "name",
-          "is_admin"
+          "is_admin",
+          "max_age"
         ],
         "title": "UserChange",
         "type": "object"
@@ -1520,6 +1540,16 @@
           "is_admin": {
             "title": "Is Admin",
             "type": "boolean"
+          },
+          "max_age": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_streams": {
             "anyOf": [
@@ -1543,6 +1573,7 @@
           "is_admin",
           "can_log_in",
           "max_streams",
+          "max_age",
           "addon_url"
         ],
         "title": "UserView",

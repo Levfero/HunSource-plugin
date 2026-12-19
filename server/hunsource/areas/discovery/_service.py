@@ -50,6 +50,7 @@ _MAX_REMEMBERED_HITS = 2000
 # The details page is only asked for the results that the viewer is likely to see.
 _DESCRIBED_SOURCES = 10
 _TRACKS_TIMEOUT_SECONDS = 2
+_NO_ANSWER = Text("A katalógusok most nem válaszolnak, próbáld újra.")
 
 
 class Discovery:
@@ -275,8 +276,16 @@ class Discovery:
         unknown = TrackerHit(tracker_id, torrent_id, "", None, 0, hungarian=False, resolution=None)
         return self._listed.get((tracker_id, torrent_id), unknown), torrent
 
-    async def find(self, media_id: MediaId) -> Findings:
-        """Every playable source."""
+    async def find(self, media_id: MediaId, *, max_age: int | None) -> Findings:
+        """Every playable source; for a user with an age limit, only if it is meant for that age."""
+        if max_age is not None:
+            try:
+                async with asyncio.timeout(_IDENTIFY_TIMEOUT_SECONDS):
+                    await self._metadata.check_age(media_id, max_age)
+            except AppError as error:
+                return Findings((), (error.text,))
+            except TimeoutError:
+                return Findings((), (_NO_ANSWER,))
         # Players ask for the streams and the subtitles separately, at about the same time.
         return await self._findings.get(
             media_id, lambda: self._find(media_id), keep=lambda findings: not findings.problems
@@ -291,7 +300,7 @@ class Discovery:
         except NotFound as error:
             return Findings((), (error.text,))
         except TimeoutError:
-            return Findings((), (Text("A katalógusok most nem válaszolnak, próbáld újra."),))
+            return Findings((), (_NO_ANSWER,))
         searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in self._trackers.values()]
         expired = [(t, query) for t, query in searches if self._hits.is_expired((t.id, query))]
         (hits, problems), media = await asyncio.gather(self._search(searches), self._with_numbers(media))

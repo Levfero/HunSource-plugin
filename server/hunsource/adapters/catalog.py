@@ -10,7 +10,8 @@ from hunsource.adapters.address import Addresses
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.preferences import PreferenceStore
-from hunsource.core.errors import InvalidRequest
+from hunsource.core.errors import Forbidden, InvalidRequest
+from hunsource.core.texts import Text
 
 # `hunsource:<tracker>:<torrent>[:<file>]`. Players may still remember the ones of StremHU Source.
 TORRENT_PREFIXES = ["hunsource:", "stremhu-source:"]
@@ -20,6 +21,9 @@ _TORRENT = re.compile(
 _SEARCH = "search"
 # Players want a date for every episode, but a torrent does not tell it.
 _SOME_DAY = "2000-01-01T00:00:00.000Z"
+
+# A torrent found by its name can be anything, so it is not for users with an age limit.
+NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
 
 type Kind = Literal["movie", "series"]
 
@@ -52,7 +56,7 @@ def catalog_router(
         # The raw address, because an encoded `&` may be part of what was typed.
         raw = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2].removesuffix(".json")
         text = dict(parse_qsl(raw)).get("search", "").strip() if extra else ""
-        is_allowed = (await preferences.of(user.id)).player_search
+        is_allowed = user.max_age is None and (await preferences.of(user.id)).player_search
         if catalog_id != _SEARCH or not text or not is_allowed:
             return {"metas": []}
         found = await discovery.search(text, series=kind == "series")
@@ -60,7 +64,8 @@ def catalog_router(
 
     @router.get("/meta/{kind}/{meta_id}.json")
     async def meta(request: Request, api_key: str, kind: Kind, meta_id: str) -> dict[str, dict[str, Any]]:
-        await accounts.by_api_key(api_key)
+        if (await accounts.by_api_key(api_key)).max_age is not None:
+            raise Forbidden(NO_AGE_RATING)
         if (parsed := parse_torrent_id(meta_id)) is None:
             raise InvalidRequest("Ismeretlen azonosító.")
         listing = await discovery.listing(parsed[0], parsed[1])
