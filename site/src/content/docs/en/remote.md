@@ -1,0 +1,144 @@
+---
+title: Access from outside your home
+description: Tailscale step by step, Cloudflare Tunnel and a name of your own, and what each is good for.
+---
+
+By default, HunSource can only be reached on your home network. To watch while travelling or somewhere else, you can choose from three ways:
+
+| | Tailscale | A name of your own, with an open port | Cloudflare Tunnel |
+| :--- | :--- | :--- | :--- |
+| **Who is it for?** | you and your family | if you also need a device that cannot run Tailscale | if your provider gives no reachable IP address, and you have a domain |
+| **Price** | free | free | the yearly price of the domain |
+| **Open a port on the router** | no | 7443 | no |
+| **Who can reach it?** | only your own devices | anybody who knows the address | anybody who knows the address |
+| **App needed on the playing device?** | yes | no | no |
+
+**If you are not sure, choose Tailscale:** it is the simplest, and your server is not exposed to the internet.
+
+## Tailscale
+
+[Tailscale](https://tailscale.com/) connects your devices into a private network of their own, wherever they are. Your phone reaches the server on mobile data as if it were at home. The connection is encrypted, nothing has to be set on your router, and it is free for personal use.
+
+:::note
+This is not the same as the **VPN** page of HunSource. That one hides your IP address from the torrents, while Tailscale lets you in to your own server. Both can be used at the same time.
+:::
+
+### 1. On the server
+
+```sh
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+The second command prints a link. Open it on any computer, and log in (for example with a Google account). This becomes your Tailscale account.
+
+On Synology it is in the Package Center, for Windows on the [download page](https://tailscale.com/download).
+
+### 2. On your phone
+
+Install the Tailscale app from the store, log in with **the same account**, and turn it on. There are apps for Android TV, Apple TV and Fire TV too.
+
+### 3. Try it
+
+Ask for the Tailscale address of the server, on the server:
+
+```sh
+tailscale ip -4
+```
+
+You get an address that starts with `100.`. On your phone **turn off Wi-Fi**, and open `http://100.x.y.z:7070` in the browser. If HunSource appears, it works.
+
+If you only use it on this one device, you are done: open the web page at this address, and copy the address of the add-on from there.
+
+### 4. One address at home and away
+
+The `100.` address can only be reached by devices that run Tailscale. The TV in the living room often does not, or cannot. It is better to make **the home address** reachable through Tailscale. Then the same add-on works everywhere, and you do not have to add it twice.
+
+In the example the home address of the server is `192.168.1.10`; change it to yours:
+
+```sh
+echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf
+sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+sudo tailscale set --advertise-routes=192.168.1.10/32
+```
+
+Then allow it:
+
+1. Open **Machines** in the [admin console of Tailscale](https://login.tailscale.com/admin/machines).
+2. Choose the server. Under **Subnets**, click **Review**.
+3. Tick the address, and save.
+
+From now on your phone reaches `http://192.168.1.10:7070` on mobile data too, if Tailscale is on. Fix the address of the server in your router, so that it does not change. The [HTTPS address for the home network](../https-vpn/) works the same way.
+
+### 5. So that it does not expire
+
+By default, Tailscale asks you to log in again every 180 days. It is worth turning this off for the server, otherwise one day it becomes unreachable: on the **Machines** page, choose **Disable key expiry** in the menu at the end of its row.
+
+### Sharing it with somebody
+
+On the **Machines** page, **Share** in the menu of the server makes an invitation. They accept it with their own Tailscale account, and only see this one machine. Give them the `100.` address, and add a [separate user](../family/) in HunSource.
+
+### If it is slow
+
+`tailscale status` shows how your device is connected. `direct` means directly, `relay` means through a relay, which is slower. Try another network then. The limit is usually the **upload** speed of your home: 1080p needs about 10–20 Mbit/s.
+
+## A name of your own, with an open port
+
+HunSource can get a free name and a certificate by itself, in the [HTTPS settings](../https-vpn/). For this, forward **TCP port 7443** to the server on your router. Do not open 7070, because it is not encrypted.
+
+It does not work if your provider gives you a shared IP address (CGNAT). You can tell from the outside address of your router: it is different from what a “what is my IP” site shows. Ask them for an address of your own then, or choose Tailscale.
+
+## Cloudflare Tunnel
+
+**Tunnel** is part of Cloudflare Zero Trust: a small program on your server, `cloudflared`, connects out to Cloudflare, and the requests to your domain arrive through it. No port has to be opened, and your address is not visible.
+
+:::caution[Read this first]
+According to the [terms](https://www.cloudflare.com/service-specific-terms-application-services/) of Cloudflare, **video may only be served through their network with their paid services**. If you watch movies through it without those, they may limit your access. For watching movies we recommend Tailscale instead.
+:::
+
+What you need: a Cloudflare account, and a domain managed by Cloudflare (you can buy one there too).
+
+1. **Set up HunSource from home first**, with a strong password for the administrator. After this, anybody can open the login page.
+2. In the [Cloudflare dashboard](https://dash.cloudflare.com/) open **Networking → Tunnels → Create a tunnel**. Give it a name.
+3. Copy only the **token** from the installation command: the long text at its end. Treat it like a password.
+4. In `compose.yaml`, set the future address under `hunsource`, and add `cloudflared` next to it:
+
+   ```yaml
+   services:
+     hunsource:
+       # the other lines stay
+       environment:
+         TZ: Europe/Budapest
+         HUNSOURCE_PUBLIC_URL: https://movies.yourdomain.com
+
+     cloudflared:
+       image: cloudflare/cloudflared:latest
+       restart: unless-stopped
+       command: tunnel run
+       environment:
+         TUNNEL_TOKEN: the-token
+   ```
+
+5. Start it again: `docker compose up -d`. In a few seconds the state of the tunnel becomes **Healthy** at Cloudflare.
+6. On the **Routes** tab of the tunnel: **Add route → Published application**. Enter the subdomain (`movies`) and your domain, and as the **Service URL**: `http://hunsource:7070`
+7. Open `https://movies.yourdomain.com`, and add the add-on again from the **Player** page.
+
+What to look out for:
+
+- Because of `HUNSOURCE_PUBLIC_URL`, **every** player gets this address, those at home too. So movies go through the internet even at home.
+- Do not put the login page of Cloudflare Access in front of the whole address: players cannot log in there. If you protect the web page with it, leave the `/api` path open.
+
+The [guide of stremio-ncore-addon](https://github.com/detarkende/stremio-ncore-addon/blob/master/docs/installation-guides/beginners/remote-with-domain.md) shows how to create a tunnel with pictures, with CasaOS and buying a domain. The add-on is a different one there, and the menus of Cloudflare may have changed since, but the steps are the same.
+
+### Cloudflare without a public address
+
+Zero Trust can also be used as a private network, similar to Tailscale: you add the home address of the server to the tunnel (**Networking → Routes → Create route → Tunnel CIDR**), and install the Cloudflare One Client on your devices. It needs more settings, because by default it leaves out home addresses. The [official guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-cidr/) leads you through it.
+
+## Reverse proxy
+
+If you already have a proxy (Caddy, Nginx, Traefik), forward it to port 7070, and set the outside address in `compose.yaml`:
+
+```yaml
+    environment:
+      HUNSOURCE_PUBLIC_URL: https://movies.yourdomain.com
+```

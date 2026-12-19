@@ -9,7 +9,8 @@ It is made for a small Linux server that is always on, such as a Raspberry Pi or
 
 It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
 extend. The original program, and the knowledge of how the trackers work, is the work of
-[Sappi (s4pp1)](https://github.com/s4pp1).
+[Sappi (s4pp1)](https://github.com/s4pp1), and of its contributors. In between there was a
+[fork](https://github.com/Levfero/stremhu-source-VibeCodedEdition) of it. Thank you!
 
 > [!WARNING]
 > Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).

@@ -3,9 +3,14 @@ title: Katalógus (AIOMetadata)
 description: Honnan jönnek a kezdőképernyő sávjai, a borítók és a magyar leírások.
 ---
 
-A HunSource csak a **forrást** adja: azt, hogy honnan játszható le egy film. A kezdőképernyő sávjait, a **Felfedezés** kategóriáit, a borítókat és a leírásokat egy másik kiegészítő, a **katalógus** adja.
+A HunSource csak a **forrást** adja: azt, hogy honnan játszható le egy film. Két másik dolog is kell, hogy a lejátszódban böngészni tudj:
 
-Az [AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/) ingyenes, testre szabható, és magyar leírásokat is tud.
+- **Katalógus:** a kezdőképernyő sávjai, a **Felfedezés** kategóriái és a keresés.
+- **Metaadat:** a borítók, a leírások, a szereplők, az évadok és az epizódok.
+
+Ha **Nuviót** használsz, ezek nélkül üres marad a kezdőképernyő, ezért mindenképp vegyél fel hozzá egy ilyen kiegészítőt. A Stremióban van beépített katalógus, de csak angolul.
+
+Az [AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/) mindkettőt adja, ingyenes, testre szabható, és magyar leírásokat is tud. Ezt ajánljuk.
 
 :::note
 Az AIOMetadata nem a mi szolgáltatásunk, önkéntesek működtetik. A trackereidhez és a HunSource-hoz nem fér hozzá.
@@ -20,7 +25,7 @@ Van egy kész összeállításunk: magyar nyelv, 37 katalógus filmekkel, soroza
 3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 37 enabled catalogs*.
 4. Ha valamelyik kulcsot hiányolja, az **Integrations** menüben a **Get Key** linkkel ingyen kérhetsz. A TMDb-kulcsod itt is jó.
 5. Kattints a **Save Configuration** gombra, és adj meg egy jelszót. Később ezzel tudod módosítani, ezért jegyezd fel.
-6. A kapott **Install URL-t** vedd fel a lejátszódba, ugyanúgy, mint a HunSource címét.
+6. A kapott **Install URL-t** vedd fel a lejátszódba, ugyanúgy, mint a HunSource címét. A Nuvióban ezt [lépésről lépésre is leírtuk](../nuvio/#a-kiegészítők-felvétele).
 
 ## Egyénileg
 

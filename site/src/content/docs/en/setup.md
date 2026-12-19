@@ -27,7 +27,7 @@ Optional, but recommended: it finds more Hungarian series, and the [age limit](.
 
 On the **Player** page copy the **Address of the add-on**, and paste it into your player:
 
-- **Nuvio:** in the part of the settings about add-ons.
+- **Nuvio:** Settings → Content & Discovery → Addons. In detail, with the installation: [Nuvio](../nuvio/).
 - **Stremio:** on the same device with the **Open in Stremio** button, elsewhere by pasting it into the search field of the add-ons.
 
 ![The Player page](../../../images/en/player.webp)
@@ -40,7 +40,7 @@ If your player only accepts `https` addresses, turn on [HTTPS](../https-vpn/).
 
 ## 4. Catalogue
 
-If the home screen is empty, or there are no posters and descriptions, add a [catalogue](../catalogue/) as well.
+HunSource only gives the source. To see movies on the home screen of Nuvio, with posters and descriptions, you also need an [add-on for catalogues and metadata](../catalogue/). We recommend AIOMetadata.
 
 ## 5. Try it
 

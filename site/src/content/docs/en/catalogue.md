@@ -3,9 +3,14 @@ title: Catalogue (AIOMetadata)
 description: Where the rows of the home screen, the posters and the descriptions come from.
 ---
 
-HunSource only gives the **source**: where a movie can be played from. The rows of the home screen, the categories of **Discover**, the posters and the descriptions come from another add-on, the **catalogue**.
+HunSource only gives the **source**: where a movie can be played from. Two more things are needed to browse in your player:
 
-[AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/) is free, can be customised, and has descriptions in many languages.
+- **Catalogue:** the rows of the home screen, the categories of **Discover**, and the search.
+- **Metadata:** the posters, the descriptions, the cast, the seasons and episodes.
+
+If you use **Nuvio**, the home screen stays empty without these, so you do need an add-on for them. Stremio has a built-in catalogue, but only in English.
+
+[AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/) gives both, is free, can be customised, and has descriptions in many languages. This is what we recommend.
 
 :::note
 AIOMetadata is not our service, it is run by volunteers. It has no access to your trackers or to HunSource.
@@ -21,7 +26,7 @@ We have a setup you can start from: 37 catalogues of movies, series and anime, b
 4. Choose your language under **General → Display Language**.
 5. If it misses one of the keys, you can get one for free with the **Get Key** link in the **Integrations** menu. Your TMDb key works here too.
 6. Click **Save Configuration**, and choose a password. You need it to change anything later, so write it down.
-7. Add the **Install URL** that you get to your player, just like the address of HunSource.
+7. Add the **Install URL** that you get to your player, just like the address of HunSource. For Nuvio it is [described step by step](../nuvio/#adding-the-add-ons).
 
 ## On your own
 
