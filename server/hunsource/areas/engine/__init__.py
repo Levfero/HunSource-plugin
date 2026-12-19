@@ -2,11 +2,12 @@
 
 from hunsource.areas.engine._engine import Engine, StoredTorrent
 from hunsource.areas.engine._metadata import Torrent, TorrentFile, read_torrent
-from hunsource.areas.engine._settings import Direct, Network, Proxy
+from hunsource.areas.engine._settings import Direct, Limits, Network, Proxy
 
 __all__ = [
     "Direct",
     "Engine",
+    "Limits",
     "Network",
     "Proxy",
     "StoredTorrent",

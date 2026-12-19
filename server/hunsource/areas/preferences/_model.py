@@ -21,14 +21,16 @@ class Preferences(BaseModel):
     )  # the favourite first; the rest is hidden
     order: tuple[Criterion, ...] = Field(default=("language", "resolution", "seeders"), min_length=3)
     hidden_sources: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "DVD"
+    hidden_codecs: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "AV1"
     hide_hdr: bool = False
     min_seeders: int = Field(default=0, ge=0, le=1000)
     max_size_gb: int | None = Field(default=None, ge=1, le=1000)
+    max_per_resolution: int | None = Field(default=None, ge=1, le=100)  # only the best few
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
     player_search: bool = True  # typing a title in the player also searches the trackers
 
-    @field_validator("languages", "resolutions", "order", "hidden_sources")
+    @field_validator("languages", "resolutions", "order", "hidden_sources", "hidden_codecs")
     @classmethod
     def _is_unique[T](cls, values: tuple[T, ...]) -> tuple[T, ...]:
         if len(set(values)) != len(values):

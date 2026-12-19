@@ -6,6 +6,7 @@ from hunsource.adapters.address import Addresses
 from hunsource.adapters.https import HttpsServer
 from hunsource.adapters.web.access import Access, never_store, refuse_other_sites
 from hunsource.adapters.web.network import network_router
+from hunsource.adapters.web.playbacks import playbacks_router
 from hunsource.adapters.web.server import server_router
 from hunsource.adapters.web.session import session_router
 from hunsource.adapters.web.torrents import torrents_router
@@ -15,16 +16,20 @@ from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine
 from hunsource.areas.metadata import Metadata
+from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.areas.vpn import Vpn
 from hunsource.core.log import RecentLog
+from hunsource.core.settings import SettingsStore
 
 
 def web_router(
     accounts: Accounts,
     preferences: PreferenceStore,
     discovery: Discovery,
+    playback: Playback,
+    settings: SettingsStore,
     engine: Engine,
     retention: Retention,
     metadata: Metadata,
@@ -40,6 +45,7 @@ def web_router(
     router.include_router(users_router(accounts, preferences, access, addresses))
     router.include_router(trackers_router(discovery, access))
     router.include_router(torrents_router(retention, engine, access))
+    router.include_router(playbacks_router(playback, accounts, access))
     router.include_router(network_router(https, vpn, access))
-    router.include_router(server_router(retention, metadata, log, access))
+    router.include_router(server_router(settings, retention, engine, metadata, log, access))
     return router

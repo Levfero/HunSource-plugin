@@ -27,7 +27,8 @@ const CRITERIA: { value: Schemas["Criterion"]; label: string }[] = [
   { value: "resolution", label: "Felbontás" },
   { value: "seeders", label: "Seederek száma" },
 ];
-const SOURCES = ["Remux", "BluRay", "WEB-DL", "WEBRip", "HDTV", "DVD"];
+const SOURCES = ["Remux", "BluRay", "WEB-DL", "WEBRip", "HDTV", "DVD", "CAM"];
+const CODECS = ["AV1", "x265", "x264"];
 
 export function PreferencesPage({ user }: PageProps) {
   return (
@@ -89,20 +90,18 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
           checked={wanted.hide_hdr}
           onChange={(hide_hdr) => set({ hide_hdr })}
         />
-        <fieldset className="row wrap">
-          <legend>Forrás</legend>
-          {SOURCES.map((source) => (
-            <Check
-              key={source}
-              label={source}
-              checked={wanted.hidden_sources.includes(source)}
-              onChange={(hidden) => {
-                const others = wanted.hidden_sources.filter((other) => other !== source);
-                set({ hidden_sources: hidden ? [...others, source] : others });
-              }}
-            />
-          ))}
-        </fieldset>
+        <Choices
+          title="Forrás"
+          options={SOURCES}
+          value={wanted.hidden_sources}
+          onChange={(hidden_sources) => set({ hidden_sources })}
+        />
+        <Choices
+          title="Kódolás"
+          options={CODECS}
+          value={wanted.hidden_codecs}
+          onChange={(hidden_codecs) => set({ hidden_codecs })}
+        />
         <div className="row wrap">
           <Field label="Ennél kevesebb seeder">
             {(field) => (
@@ -113,6 +112,18 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                 max={1000}
                 value={wanted.min_seeders}
                 onChange={(event) => set({ min_seeders: event.target.valueAsNumber || 0 })}
+              />
+            )}
+          </Field>
+          <Field label="Felbontásonként a többi, ennyi után" hint="Üresen mindet mutatja.">
+            {(field) => (
+              <input
+                {...field}
+                type="number"
+                min={1}
+                max={100}
+                value={wanted.max_per_resolution ?? ""}
+                onChange={(event) => set({ max_per_resolution: event.target.valueAsNumber || null })}
               />
             )}
           </Field>
@@ -156,5 +167,29 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
         />
       </div>
     </form>
+  );
+}
+
+function Choices(props: {
+  title: string;
+  options: string[];
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <fieldset className="row wrap">
+      <legend>{props.title}</legend>
+      {props.options.map((option) => (
+        <Check
+          key={option}
+          label={option}
+          checked={props.value.includes(option)}
+          onChange={(chosen) => {
+            const others = props.value.filter((other) => other !== option);
+            props.onChange(chosen ? [...others, option] : others);
+          }}
+        />
+      ))}
+    </fieldset>
   );
 }

@@ -9,4 +9,15 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0",
     ],
     ["ALTER TABLE watched_torrents ADD COLUMN is_kept BOOLEAN NOT NULL DEFAULT 0"],
+    [
+        "ALTER TABLE users ADD COLUMN max_streams INTEGER",
+        # Watching is now noted by file, not only by torrent.
+        "CREATE TABLE IF NOT EXISTS watched "
+        "(user_id VARCHAR NOT NULL, info_hash VARCHAR NOT NULL, watched_at DATETIME NOT NULL)",
+        "CREATE TABLE watched_files (user_id VARCHAR NOT NULL, info_hash VARCHAR NOT NULL, "
+        "file_index INTEGER NOT NULL, file_name VARCHAR NOT NULL, torrent_name VARCHAR NOT NULL, "
+        "watched_at DATETIME NOT NULL, PRIMARY KEY (user_id, info_hash, file_index))",
+        "INSERT INTO watched_files SELECT user_id, info_hash, -1, '', '', watched_at FROM watched",
+        "DROP TABLE watched",
+    ],
 ]

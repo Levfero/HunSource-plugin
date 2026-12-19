@@ -1,0 +1,187 @@
+"""Who is watching what, and how much of it is allowed."""
+
+import asyncio
+import sqlite3
+
+import pytest
+
+from hunsource.areas.discovery import Findings, Quality, Source
+from hunsource.areas.discovery._names import parse_quality
+from hunsource.areas.engine import Limits, TorrentFile
+from hunsource.areas.playback import Playback
+from hunsource.areas.preferences import Preferences, arrange
+from hunsource.core.db import Database
+from tests.swarm import PIECE, Swarm
+from tests.test_https import Admin
+
+SERIES = "tt1234567"
+
+
+@pytest.fixture
+def pack(tmp_path, ncore):
+    files = {f"Sorozat.S01E0{n}.mkv": 20 * PIECE for n in (1, 2, 3)}
+    with Swarm(tmp_path / "seed", "Sorozat.S01", files) as swarm:
+        ncore.add("1", swarm.torrent, imdb_id=SERIES)
+        yield swarm
+
+
+def token(server, episode: int) -> str:
+    (stream,) = server.streams("series", f"{SERIES}:1:{episode}")
+    return server.path(stream).rpartition("/")[2]
+
+
+def test_administrator_sees_who_watches_what(run_server, pack):
+    with run_server() as server:
+        admin = Admin(server)
+        assert admin("GET", "/playbacks") == {"playing": [], "watched": []}
+        path = server.path(server.streams("series", f"{SERIES}:1:2")[0])
+        server.client.head(path)
+        assert admin("GET", "/playbacks")["playing"] == []  # only asked for, not watched yet
+        server.client.get(path, headers={"Range": f"bytes=0-{5 * PIECE - 1}"})
+        state = admin("GET", "/playbacks")
+        (playing,) = state["playing"]
+        assert (playing["user"], playing["file"], playing["torrent"], playing["progress"]) == (
+            "anna",
+            "Sorozat.S01E02.mkv",
+            "Sorozat.S01",
+            0.25,
+        )
+    with run_server() as server:
+        state = Admin(server)("GET", "/playbacks")
+        assert state["playing"] == []
+        assert [(item["user"], item["file"]) for item in state["watched"]] == [("anna", "Sorozat.S01E02.mkv")]
+
+
+def test_limit_counts_what_is_open_at_the_same_time(run_server, pack):
+    """Switching to the next episode has to work even with a limit of one."""
+
+    async def watch(playback: Playback, first: str, second: str) -> tuple[str, int, int]:
+        async def start(which: str):
+            media = await playback.open(which, None, viewer="1", max_streams=1)
+            chunks = media.read()
+            return chunks, len(await anext(chunks))
+
+        episode, _ = await start(first)
+        again, _ = await start(first)  # a player may have several connections for one video
+        await again.aclose()
+        try:
+            await start(second)
+            problem = ""
+        except Exception as error:
+            problem = str(error)
+        other = await playback.open(second, None, viewer="2", max_streams=1)
+        others = other.read()
+        read = len(await anext(others))
+        await others.aclose()
+        await episode.aclose()
+        following, size = await start(second)
+        await following.aclose()
+        return problem, read, size
+
+    with run_server() as server:
+        problem, other, following = server.call(
+            watch, server.services.playback, token(server, 1), token(server, 2)
+        )
+        assert "legfeljebb 1 lejátszás" in problem
+        assert other > 0
+        assert following > 0
+
+
+def test_limit_is_set_for_each_user(run_server, pack):
+    with run_server() as server:
+        admin = Admin(server)
+        (anna,) = admin("GET", "/users")
+        assert anna["max_streams"] is None
+        change = {"name": "anna", "is_admin": True, "max_streams": 2}
+        assert admin("PUT", f"/users/{anna['id']}", 200, change)["max_streams"] == 2
+        admin("PUT", f"/users/{anna['id']}", 422, change | {"max_streams": 0})
+
+
+def test_speed_limits_are_applied_at_once_and_after_a_restart(run_server):
+    def current(server) -> tuple[int, int, int]:
+        settings = server.services.engine._session._session.get_settings()
+        names = ("download_rate_limit", "upload_rate_limit", "connections_limit")
+        return tuple(settings[name] for name in names)  # type: ignore[return-value]
+
+    limits = {"download_mbps": 100, "upload_mbps": 8, "max_connections": 50}
+    with run_server() as server:
+        assert current(server) == (0, 0, Limits().max_connections)
+        Admin(server)("PUT", "/settings/limits", 204, limits)
+        assert current(server) == (12_500_000, 1_000_000, 50)
+    with run_server() as server:
+        assert current(server) == (12_500_000, 1_000_000, 50)
+        assert Admin(server)("GET", "/settings")["limits"] == limits
+
+
+def test_watched_torrents_of_an_earlier_version_still_count(tmp_path):
+    path = tmp_path / "x.db"
+    old = sqlite3.connect(path)
+    old.executescript(
+        """
+        CREATE TABLE users (id VARCHAR NOT NULL PRIMARY KEY, is_admin BOOLEAN NOT NULL);
+        CREATE TABLE watched (user_id VARCHAR NOT NULL, info_hash VARCHAR NOT NULL,
+                              watched_at DATETIME NOT NULL, PRIMARY KEY (user_id, info_hash));
+        INSERT INTO watched VALUES ('1', 'abc', '2026-12-01 10:00:00.000000');
+        PRAGMA user_version = 2;
+        """
+    )
+    old.close()
+    db = Database(path)
+    db.prepare()
+    from hunsource.areas.playback._history import History
+
+    async def ask() -> tuple[str | None, int]:
+        history = History(db)
+        return await history.last_used("1", {"abc", "def"}), len(await history.recent(10))
+
+    assert asyncio.run(ask()) == ("abc", 0)
+    db.close()
+
+
+@pytest.mark.parametrize(
+    ("name", "codec", "sound", "channels", "dolby_vision"),
+    [
+        ("Film.2024.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-X.mkv", "x265", "Atmos", "5.1", True),
+        ("Film.1080p.BluRay.DTS-HD.MA.7.1.x264.mkv", "x264", "DTS-HD", "7.1", False),
+        ("Film.1080p.BluRay.DTS.x264.HuN.mkv", "x264", "DTS", None, False),
+        ("My.Neighbor.Totoro.1988.1080p.BluRay.DD2.0.x264.HuN.mkv", "x264", "DD", "2.0", False),
+        ("[Csapat] Anime - 05 (BD 1080p HEVC FLAC).mkv", "x265", "FLAC", None, False),
+        ("Film.2023.AV1.Opus.5.1.mkv", "AV1", None, "5.1", False),
+        ("Film.TrueHD7.1.mkv", None, "TrueHD", "7.1", False),
+        ("Film.E-AC-3.mkv", None, "DD+", None, False),
+        ("Az.5.1.Hadosztaly.DVDRip.mkv", None, None, "5.1", False),  # the title cannot be told apart
+        ("Sorozat.S05.1080p.mkv", None, None, None, False),
+        ("Film.v15.1.mkv", None, None, None, False),
+    ],
+)
+def test_details_of_the_quality(name, codec, sound, channels, dolby_vision):
+    quality = parse_quality(name)
+    found = (quality.codec, quality.sound, quality.channels, quality.dolby_vision)
+    assert found == (codec, sound, channels, dolby_vision)
+
+
+def test_list_tells_the_details(run_server, ncore, tmp_path):
+    name = "Film.2160p.WEB-DL.DDP5.1.Atmos.DV.HUN.H.265"
+    with Swarm(tmp_path / "seed", name, {f"{name}.mkv": PIECE}) as swarm:
+        ncore.add("1", swarm.torrent, imdb_id=SERIES)
+        with run_server() as server:
+            (stream,) = server.streams("movie", SERIES)
+            assert stream["name"] == "2160p | DV"
+            assert "WEB-DL | x265 | Atmos 5.1" in stream["description"]
+
+
+def test_codecs_can_be_hidden_and_only_the_best_shown():
+    def source(number: int, resolution: int, codec: str) -> Source:
+        quality = Quality(resolution, False, None, codec=codec)
+        file = TorrentFile(0, "a", 1, 0)
+        return Source("ncore", str(number), ("nCore",), str(number), file, number, quality)
+
+    sources = (
+        source(1, 1080, "x264"),
+        source(2, 1080, "x265"),
+        source(3, 720, "x264"),
+        source(4, 1080, "AV1"),
+    )
+    findings = Findings(sources, ())
+    best = arrange(findings, Preferences(max_per_resolution=1, hidden_codecs=("AV1",)))
+    assert [item.torrent_id for item in best.sources] == ["2", "3"]

@@ -36,8 +36,9 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
           <Check
             label="Rendszergazda"
             checked={user.is_admin}
-            onChange={(is_admin) => change.mutate({ params, body: { name: user.name, is_admin } })}
+            onChange={(is_admin) => change.mutate({ params, body: { ...user, is_admin } })}
           />
+          <StreamLimit user={user} />
           <Result error={change.error} />
           <NewPassword user={user} />
           <details onToggle={(event) => setShowsPreferences(event.currentTarget.open)}>
@@ -55,6 +56,42 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
         </>
       )}
     </Card>
+  );
+}
+
+function StreamLimit({ user }: { user: User }) {
+  const [limit, setLimit] = useState(String(user.max_streams ?? ""));
+  const change = api.useMutation("put", "/web/users/{user_id}");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    change.mutate({
+      params: { path: { user_id: user.id } },
+      body: { ...user, max_streams: limit ? Number(limit) : null },
+    });
+  }
+
+  return (
+    <form onSubmit={submit} onChange={() => change.reset()}>
+      <Field label="Egyszerre legfeljebb ennyi lejátszás" hint="Üresen nincs korlát.">
+        {(field) => (
+          <div className="row">
+            <input
+              {...field}
+              type="number"
+              min={1}
+              max={100}
+              value={limit}
+              onChange={(event) => setLimit(event.target.value)}
+            />
+            <button type="submit" disabled={change.isPending}>
+              Beállítás
+            </button>
+          </div>
+        )}
+      </Field>
+      <Result error={change.error} done={change.isSuccess && "Elmentve."} />
+    </form>
   );
 }
 

@@ -25,5 +25,9 @@ class NeedsConfirmation(AppError):
     """It can be done, but has a consequence that the user has to accept first."""
 
 
+class TooMany(AppError):
+    """More at the same time than what is allowed."""
+
+
 class Unavailable(AppError):
     """A temporary failure; worth trying again later."""

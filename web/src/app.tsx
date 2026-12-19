@@ -3,6 +3,7 @@ import { api, type Schemas } from "./api";
 import { AccountPage } from "./pages/account";
 import { LogPage } from "./pages/log";
 import { LoginPage } from "./pages/login";
+import { PlaybacksPage } from "./pages/playbacks";
 import { PlayerPage } from "./pages/player";
 import { PreferencesPage } from "./pages/preferences";
 import { ServerPage } from "./pages/server";
@@ -21,6 +22,7 @@ const PAGES: { path: string; title: string; admin?: boolean; view: ComponentType
   { path: "/", title: "Lejátszó", view: PlayerPage },
   { path: "/lista", title: "Streamlista", view: PreferencesPage },
   { path: "/fiok", title: "Fiókom", view: AccountPage },
+  { path: "/lejatszasok", title: "Lejátszások", admin: true, view: PlaybacksPage },
   { path: "/trackerek", title: "Trackerek", admin: true, view: TrackersPage },
   { path: "/torrentek", title: "Torrentek", admin: true, view: TorrentsPage },
   { path: "/felhasznalok", title: "Felhasználók", admin: true, view: UsersPage },

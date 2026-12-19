@@ -28,7 +28,7 @@ def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -
         range_header: Annotated[str | None, Header(alias="Range")] = None,
     ) -> Response:
         user = await accounts.by_api_key(api_key)
-        media = await playback.open(token, range_header, viewer=user.id)
+        media = await playback.open(token, range_header, viewer=user.id, max_streams=user.max_streams)
         return _serve(request, media, has_range=range_header is not None)
 
     @router.api_route("/subtitles/{token}/{file_name}", methods=["GET", "HEAD"])

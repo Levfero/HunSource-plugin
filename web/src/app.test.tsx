@@ -13,6 +13,7 @@ const USER = {
   name: "anna",
   is_admin: false,
   can_log_in: true,
+  max_streams: null,
   addon_url: "http://szerver/api/kulcs/stremio/manifest.json",
 };
 const PREFERENCES = {
@@ -20,9 +21,11 @@ const PREFERENCES = {
   resolutions: [2160, 1080],
   order: ["language", "resolution", "seeders"],
   hidden_sources: [],
+  hidden_codecs: [],
   hide_hdr: false,
   min_seeders: 0,
   max_size_gb: null,
+  max_per_resolution: null,
   borrow_subtitles: false,
   player_search: true,
 };
@@ -246,7 +249,11 @@ test("turning HTTPS on shows the new address", async () => {
   let source = "off";
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/settings"] = () => ({
-    body: { retention: { keep_days: 14, max_storage_gb: null }, has_tmdb_key: false },
+    body: {
+      retention: { keep_days: 14, max_storage_gb: null },
+      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      has_tmdb_key: false,
+    },
   });
   answers["GET /web/https"] = () => ({ body: { source, port: 7443, problem: null, local_address } });
   answers["PUT /web/https"] = (body) => {

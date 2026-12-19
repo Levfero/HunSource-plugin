@@ -1,5 +1,6 @@
 """Puts the results in the user's order. Pure functions that can be tested on their own."""
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
@@ -11,6 +12,8 @@ def arrange(findings: Findings, preferences: Preferences) -> Findings:
     """Leaves out what the user does not want to see, and puts the best first."""
     shown = [source for source in findings.sources if _is_wanted(source, preferences)]
     shown.sort(key=lambda source: _rank(source, preferences))
+    if preferences.max_per_resolution:
+        shown = _best_few(shown, preferences.max_per_resolution)
     problems = findings.problems
     if findings.sources and not shown:
         # An empty list would look as if nothing had been found.
@@ -18,11 +21,23 @@ def arrange(findings: Findings, preferences: Preferences) -> Findings:
     return replace(findings, sources=tuple(shown), problems=problems)
 
 
+def _best_few(sources: list[Source], limit: int) -> list[Source]:
+    """The first few of each resolution, in the order they are in."""
+    seen: Counter[int | None] = Counter()
+    chosen: list[Source] = []
+    for source in sources:
+        seen[source.quality.resolution] += 1
+        if seen[source.quality.resolution] <= limit:
+            chosen.append(source)
+    return chosen
+
+
 def _is_wanted(source: Source, preferences: Preferences) -> bool:
     quality = source.quality
     return (
         (quality.resolution is None or quality.resolution in preferences.resolutions)
         and quality.source not in preferences.hidden_sources
+        and quality.codec not in preferences.hidden_codecs
         and not (quality.hdr and preferences.hide_hdr)
         and source.seeders >= preferences.min_seeders
         and (preferences.max_size_gb is None or source.file.size <= preferences.max_size_gb * 1024**3)

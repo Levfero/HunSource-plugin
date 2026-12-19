@@ -93,6 +93,46 @@
         "title": "Keeping",
         "type": "object"
       },
+      "Limits": {
+        "description": "`None` means no limit. Computers on the same network are not slowed down.",
+        "properties": {
+          "download_mbps": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Mbps"
+          },
+          "max_connections": {
+            "default": 300,
+            "maximum": 5000.0,
+            "minimum": 20.0,
+            "title": "Max Connections",
+            "type": "integer"
+          },
+          "upload_mbps": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Mbps"
+          }
+        },
+        "title": "Limits",
+        "type": "object"
+      },
       "LogLine": {
         "properties": {
           "at": {
@@ -231,6 +271,64 @@
         "title": "PasswordChange",
         "type": "object"
       },
+      "PlaybacksView": {
+        "properties": {
+          "playing": {
+            "items": {
+              "$ref": "#/components/schemas/PlayingView"
+            },
+            "title": "Playing",
+            "type": "array"
+          },
+          "watched": {
+            "items": {
+              "$ref": "#/components/schemas/WatchedView"
+            },
+            "title": "Watched",
+            "type": "array"
+          }
+        },
+        "required": [
+          "playing",
+          "watched"
+        ],
+        "title": "PlaybacksView",
+        "type": "object"
+      },
+      "PlayingView": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "torrent": {
+            "title": "Torrent",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "file",
+          "torrent",
+          "started_at",
+          "progress"
+        ],
+        "title": "PlayingView",
+        "type": "object"
+      },
       "Policy": {
         "description": "While the tracker still requires seeding, a torrent is kept regardless.",
         "properties": {
@@ -266,6 +364,15 @@
             "title": "Borrow Subtitles",
             "type": "boolean"
           },
+          "hidden_codecs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Hidden Codecs",
+            "type": "array"
+          },
           "hidden_sources": {
             "default": [],
             "items": {
@@ -290,6 +397,19 @@
             "maxItems": 10,
             "title": "Languages",
             "type": "array"
+          },
+          "max_per_resolution": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Resolution"
           },
           "max_size_gb": {
             "anyOf": [
@@ -420,12 +540,16 @@
             "title": "Has Tmdb Key",
             "type": "boolean"
           },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
           "retention": {
             "$ref": "#/components/schemas/Policy"
           }
         },
         "required": [
           "retention",
+          "limits",
           "has_tmdb_key"
         ],
         "title": "SettingsView",
@@ -649,6 +773,19 @@
             "title": "Is Admin",
             "type": "boolean"
           },
+          "max_streams": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Streams"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -679,6 +816,17 @@
             "title": "Is Admin",
             "type": "boolean"
           },
+          "max_streams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Streams"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -689,6 +837,7 @@
           "name",
           "is_admin",
           "can_log_in",
+          "max_streams",
           "addon_url"
         ],
         "title": "UserView",
@@ -791,6 +940,35 @@
           "servers"
         ],
         "title": "VpnView",
+        "type": "object"
+      },
+      "WatchedView": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "torrent": {
+            "title": "Torrent",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "watched_at": {
+            "format": "date-time",
+            "title": "Watched At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "file",
+          "torrent",
+          "watched_at"
+        ],
+        "title": "WatchedView",
         "type": "object"
       }
     }
@@ -902,6 +1080,24 @@
         "summary": "Read Log"
       }
     },
+    "/web/playbacks": {
+      "get": {
+        "operationId": "list_playbacks_web_playbacks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybacksView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Playbacks"
+      }
+    },
     "/web/session": {
       "delete": {
         "operationId": "log_out_web_session_delete",
@@ -1005,6 +1201,37 @@
           }
         },
         "summary": "Read Settings"
+      }
+    },
+    "/web/settings/limits": {
+      "put": {
+        "operationId": "set_limits_web_settings_limits_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Limits"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Limits"
       }
     },
     "/web/settings/retention": {
