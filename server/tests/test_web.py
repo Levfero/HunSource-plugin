@@ -506,6 +506,7 @@ def test_log_shows_what_happened(server, admin, ncore):
 
 def test_addon_has_the_logo_of_the_interface(server):
     manifest = server.client.get(f"/api/{server.api_key}/stremio/manifest.json").json()
+    assert manifest["logo"].endswith("/logo.png")
     file = Path(__file__).parents[2] / "web/public" / server.local(manifest["logo"]).removeprefix("/")
     assert file.read_bytes().startswith(b"\x89PNG")
 
@@ -525,6 +526,7 @@ def test_pages_are_served_next_to_the_api(run_server, tmp_path):
     folder = tmp_path / "dist"
     (folder / "assets").mkdir(parents=True)
     (folder / "index.html").write_text("<p>HunSource</p>", encoding="utf-8")
+    (folder / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\nlogo")
     (folder / "assets/a-123.js").write_text("1", encoding="utf-8")
     with run_server(web_dir=folder) as server:
         page = server.client.get("/")
@@ -532,6 +534,8 @@ def test_pages_are_served_next_to_the_api(run_server, tmp_path):
         assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
         assert page.headers["cache-control"] == "no-cache"
         assert "immutable" in server.client.get("/assets/a-123.js").headers["cache-control"]
+        assert server.client.get("/logo.png").content == b"\x89PNG\r\n\x1a\nlogo"
+        assert server.client.get("/icon.png").content == b"\x89PNG\r\n\x1a\nlogo"
         assert server.client.get("/web/nincs").status_code == 404
         assert server.client.get("/api/health").json() == {"success": True}
         assert server.client.get("/..%2f..%2fdata/signing.key").status_code == 404

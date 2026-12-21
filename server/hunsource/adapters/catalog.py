@@ -154,7 +154,7 @@ def _card(listing: Listing, address: str) -> dict[str, Any]:
         "id": _id(listing),
         "type": "series" if listing.episodes else "movie",
         "name": listing.name,
-        "poster": poster or f"{address}/icon.png",
+        "poster": poster or f"{address}/logo.png",
         "posterShape": "poster" if poster else "square",
         "description": f"🧲 {listing.tracker} | 👥 {listing.seeders} | 💾 {listing.size / 1024**3:.2f} GiB",
     }

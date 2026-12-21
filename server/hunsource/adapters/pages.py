@@ -33,10 +33,12 @@ def add_pages(app: FastAPI, folder: Path) -> None:
 
 class _Pages(StaticFiles):
     async def get_response(self, path: str, scope: Scope) -> Response:
-        response = await super().get_response(path, scope)
+        # Earlier versions served the logo at `/icon.png`; keep it working alongside `/logo.png`.
+        target = "logo.png" if path == "icon.png" else path
+        response = await super().get_response(target, scope)
         response.headers.update(_HEADERS)
         # The names of the files in `assets` change together with their contents.
-        is_lasting = path.replace("\\", "/").startswith("assets/")
+        is_lasting = target.replace("\\", "/").startswith("assets/")
         response.headers["Cache-Control"] = (
             "public, max-age=31536000, immutable" if is_lasting else "no-cache"
         )
