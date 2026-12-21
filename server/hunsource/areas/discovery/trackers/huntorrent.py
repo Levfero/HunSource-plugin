@@ -17,7 +17,11 @@ from hunsource.core.errors import NotAllowed, Unavailable
 from hunsource.core.texts import Text
 
 _LIST = "/browse/"
+_ACTIVITY = "/activity"
+_MAX_ACTIVITY_PAGES = 20
 _SIGN_OF_LOGIN = 'a[href$="/logout.php"]'  # only there for those who are logged in
+_ACTIVITY_LINKS = 'a[href*="/details/"], a[href*="/torrent/"], a[href*="/details.php?id="]'
+_REMAINING_PREFIX = "Hátralévő:"
 
 
 class HunTorrent(Tracker):
@@ -115,10 +119,62 @@ class HunTorrent(Tracker):
         )
 
     async def owed_seeds(self) -> dict[str, str | None]:
-        page = await self._get_list("/seedkotelezettseg.php")
-        ids: set[str] = set()
-        # The slash matters: the header also has a userdetails.php?id= link.
-        for link in page.css('a[href*="/torrent/"], a[href*="/details.php?id="]'):
-            address = httpx.URL(link.attributes.get("href") or "")
-            ids.add(address.params.get("id") or path_part(address.path, "/torrent/huntorrent/"))
-        return dict.fromkeys(ids)
+        return await self._activity("debts")
+
+    async def settled_seeds(self) -> set[str]:
+        return set(await self._activity("completed"))
+
+    async def _activity(self, view: str) -> dict[str, str | None]:
+        first = await self._get_list(_ACTIVITY, params={"view": view, "p": "1"})
+        found = _activity_rows(first)
+        pages = _activity_pages(first)
+        for current in range(2, pages + 1):
+            next_page = await self._get_list(_ACTIVITY, params={"view": view, "p": str(current)})
+            found |= _activity_rows(next_page)
+        return found
+
+
+def _activity_pages(page: LexborHTMLParser) -> int:
+    pager = page.css_first("nav.list-pagination")
+    raw = pager.attributes.get("data-pages") if pager else None
+    if raw is None:
+        return 1
+    if not raw.isdigit() or not (1 <= int(raw) <= _MAX_ACTIVITY_PAGES):
+        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+    return int(raw)
+
+
+def _activity_rows(page: LexborHTMLParser) -> dict[str, str | None]:
+    table = page.css_first("table.seed-obligations-table")
+    if table is None:
+        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+    found: dict[str, str | None] = {}
+    for row in table.css("tbody tr"):
+        if not row.css_first("td"):
+            continue
+        found[_activity_id(row)] = _time_left(row)
+    return found
+
+
+def _activity_id(row: LexborNode) -> str:
+    link = row.css_first(_ACTIVITY_LINKS)
+    if link is None:
+        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+    address = httpx.URL(link.attributes.get("href") or "")
+    torrent_id = address.params.get("id")
+    if not torrent_id:
+        for prefix in ("/details/", "/torrent/huntorrent/"):
+            if prefix in address.path:
+                torrent_id = path_part(address.path, prefix)
+                break
+    if not torrent_id or not torrent_id.isdigit():
+        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+    return torrent_id
+
+
+def _time_left(row: LexborNode) -> str | None:
+    for note in row.css("small"):
+        text = note.text(strip=True)
+        if text.startswith(_REMAINING_PREFIX):
+            return text.removeprefix(_REMAINING_PREFIX).strip() or None
+    return None

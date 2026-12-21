@@ -48,6 +48,9 @@ ENGLISH: dict[str, str] = {
     "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
         "HunTorrent has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
     ),
+    "A HunTorrent seedkötelezettség-listája nem olvasható.": (
+        "The hit and run list of HunTorrent cannot be read."
+    ),
     "Ez nem süti. Ilyesminek kell lennie: nev=ertek; masiknev=masikertek": (
         "This is not a cookie. It should look like this: name=value; othername=othervalue"
     ),
