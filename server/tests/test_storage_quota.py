@@ -23,9 +23,7 @@ def test_quota_limited_user_torrents_do_not_wait_for_keep_days():
     )
     regular = Candidate("b", "b", 10 * GIB, "ncore", "2", NOW - timedelta(days=2), was_listed=True)
     policy = Policy(keep_days=14)
-    assert due_at(old.watched_at, policy, was_listed=True, has_user_quota=True) == old.watched_at + timedelta(
-        days=1
-    )
+    assert due_at(old.watched_at, policy, was_listed=True, has_user_quota=True) == old.watched_at
     assert [c.name for c in choose([old, regular], 20 * GIB, NOW, policy)] == ["a"]
 
 
@@ -166,16 +164,16 @@ def test_manual_cleanup_endpoint_runs_on_demand(run_server, ncore, tmp_path, mon
             )
             server.client.get(server.path(server.streams("movie", MOVIE)[0]))
             server.call(server.services.retention.set_policy, Policy(keep_days=0))
-            ncore.settled = ["10"]
-            ncore.owed = []
+            ncore.owed = ["10"]
 
-            # Too fresh right after watching -> nothing deleted yet.
+            # Still owed on the tracker -> nothing deleted.
             first = server.client.post("/web/torrents/cleanup", headers={"X-HunSource": "1"})
             assert first.status_code == 200
             assert first.json() == {"removed": []}
 
-            # Once enough time has passed, manual cleanup deletes it immediately.
-            monkeypatch.setattr("hunsource.areas.retention._service.utc_now", lambda: later(2))
+            # Once settled on the tracker, manual cleanup deletes it immediately without waiting a day.
+            ncore.settled = ["10"]
+            ncore.owed = []
             second = server.client.post("/web/torrents/cleanup", headers={"X-HunSource": "1"})
             assert second.status_code == 200
             assert second.json() == {"removed": ["Regi.Film.2024.1080p"]}

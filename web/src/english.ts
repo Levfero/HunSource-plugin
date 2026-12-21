@@ -310,8 +310,8 @@ export const ENGLISH = {
   Tárhely: "Storage",
   "Meddig maradjon meg, amit megnéztetek?": "How long should it keep what you have watched?",
   "Csak amíg seedelni kell": "Only as long as it has to be seeded",
-  "Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.":
-    "It is deleted if the tracker does not require it any more, but not within a day after watching.",
+  "Ha a tracker már nem kéri, a következő takarításkor törlődik.":
+    "Deleted on the next cleanup once the tracker no longer requires it.",
   "Az utolsó nézés után még ennyi napig": "For this many days after it was last watched",
   "Tovább is, ha a tracker miatt még seedelni kell.": "Longer if the tracker still requires seeding.",
   "Napok száma": "Number of days",

@@ -11,8 +11,8 @@ A szerver nem saját stopperrel tippel, hanem **közvetlenül a tracker saját h
 
 - **Amit a tracker még kér, azt semmiképp nem törli magától** — akkor sem, ha betelt a globális tárhelykorlát.
 - **Ha egy tracker éppen nem válaszol** vagy nem olvasható a listája, arról a trackerről **semmit nem töröl** addig, amíg újra nem kap választ.
-- **1 napos és 3 napos védelmi ablak:** egy új letöltés néha késve jelenik meg a tracker listáján.
-  - Ha a torrent már szerepelt a tracker listáján (vagy a tracker teljes listáján „rendezve” státusszal szerepel, mint az nCore-nál), az utolsó nézés után **1 nappal** válik törölhetővé, amint letelt a seedelés.
+- **3 napos védelmi ablak ismeretlen státusznál:** egy új letöltés néha késve jelenik meg a tracker listáján.
+  - Ha a torrent már szerepelt a tracker listáján (vagy a tracker teljes listáján „rendezve” státusszal szerepel, mint az nCore-nál és a HunTorrentnél), akkor amint letelt a seedelés (és a megőrzési idő), a következő napi vagy kézi takarítás azonnal törölheti.
   - Ha még sosem látta a tracker listáján, akkor **3 napig** mindenképp megtartja, hogy biztosan ne törölje ki idő előtt.
 - Ha egy trackernél saját felelősségre mégis ki akarod kapcsolni ezt a védelmet, a **Trackerek** oldalon a **Hit and run** résznél teheted meg.
 
@@ -24,7 +24,7 @@ A **Szerver → Tárhely** kártyán állíthatod be, meddig maradjanak a lemeze
 
 | Beállítás | Hogyan működik? | Mikor jó? |
 | :--- | :--- | :--- |
-| **Csak amíg seedelni kell** | Amint a tracker elengedi (és eltelt legalább 1 nap), a következő takarítás törli. | Kis tárhelyű gépen (pl. 128–256 GB SSD). |
+| **Csak amíg seedelni kell** | Amint a tracker elengedi (és épp senki nem nézi), a következő napi vagy kézi takarítás törli. | Kis tárhelyű gépen (pl. 128–256 GB SSD). |
 | **Az utolsó nézés után még ennyi napig** | Alapértelmezett (`14` nap). Addig megmarad, így újra megnézhető vagy folytatható. | Általános otthoni használatra. |
 | **Amíg kézzel nem törlöm** | Magától csak akkor töröl, ha a globális tárhelykorlát is be van kapcsolva. | Nagy NAS-on, ha gyűjteni szeretnél. |
 

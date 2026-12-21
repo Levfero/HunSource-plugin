@@ -11,8 +11,8 @@ Rather than guessing with a local timer, the server **checks each tracker's own 
 
 - **What the tracker still requires is never deleted automatically** — not even when the global storage limit is exceeded.
 - **If a tracker does not answer** or its list cannot be read, **nothing from that tracker is deleted** until a valid answer arrives again.
-- **1-day and 3-day safety window:** a new download can appear on the tracker's list with a delay.
-  - Once the torrent has appeared on the tracker's list (or shows as settled on its full list, as on nCore), it becomes eligible **1 day** after watching as soon as seeding is settled.
+- **3-day safety window for unlisted downloads:** a new download can appear on the tracker's list with a delay.
+  - Once the torrent has appeared on the tracker's list (or shows as settled on its completed list, as on nCore and HunTorrent), the next daily or manual cleanup can remove it as soon as seeding (and your keeping period) is over.
   - If it has never appeared on the list yet, it is kept for **3 days** regardless, so it is never removed too early.
 - If you want to turn off this check for a specific tracker at your own risk, you can do so under **Trackers → Hit and run**.
 
@@ -24,7 +24,7 @@ Under **Server → Storage**, you decide how long torrents stay after seeding is
 
 | Setting | How it works | Good when |
 | :--- | :--- | :--- |
-| **Only as long as it has to be seeded** | Deleted on the next cleanup once the tracker releases it (and at least 1 day has passed). | You have limited disk space (e.g. a 128–256 GB SSD). |
+| **Only as long as it has to be seeded** | Deleted on the next daily or manual cleanup once the tracker releases it (and nobody is watching it). | You have limited disk space (e.g. a 128–256 GB SSD). |
 | **For this many days after it was last watched** | The default (`14` days). Keeps titles around for rewatching or finishing later. | Everyday home use. |
 | **Until I delete it myself** | Only deleted automatically if a global storage limit is also set. | You have a large NAS and want to keep a library. |
 

@@ -6,8 +6,6 @@ from datetime import datetime, timedelta
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Somebody may want to watch the rest of it tomorrow.
-_AFTER_WATCHING = timedelta(days=1)
 # A new download can show up late on the tracker's list. Until it has been there, its absence proves nothing.
 _UNTIL_LISTED = timedelta(days=3)
 
@@ -79,4 +77,4 @@ def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: 
 
 
 def _shortest_stay(was_listed: bool) -> timedelta:
-    return _AFTER_WATCHING if was_listed else _UNTIL_LISTED
+    return timedelta(0) if was_listed else _UNTIL_LISTED
