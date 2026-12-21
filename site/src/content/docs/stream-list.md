@@ -42,7 +42,7 @@ Az **Ezeket ne mutassa** kártyán kiszűrheted, amire nincs szükséged, vagy a
 
 ## Kártyasablonok és AIOStreams
 
-A **Streamlista → A találatok kinézete** résznél három kész kártya (**Alap**, **Tömör**, **Részletes**) közül választhatsz, élő előnézettel.
+A **Streamlista → A találatok kinézete** résznél négy kész kártya (**Alap**, **Tömör**, **Klasszikus**, **Mozi**) közül választhatsz, élő előnézettel. Az **Alap** kártya lekerekített fejléc-kerettel (`🔥 4K`, `💎 Full HD`, `💿 HD`, `📼 SD`) és részletes adatokkal jelenik meg.
 
 Ha **Egyéni** kinézetet választasz, saját sablont írhatsz — pontosan az **AIOStreams** sablonnyelvén, így az ott mentett `.json` sablonfájlok is betölthetők a **Betöltés fájlból** gombbal.
 

@@ -33,7 +33,7 @@ Részletesen, példákkal: [Lejátszás és előtöltés](../playback/).
 - **Felbontásonként csak a legjobbak,** ha túl hosszú a lista.
 - **Ami már megvan, az elöl áll,** és a megkezdett fájloknál a letöltöttségi százalék is látszik. Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
 - **Külön „HunSource – Letöltve” sáv** a lejátszóban a szerveren lévő letöltött és megkezdett filmekkel, sorozatokkal.
-- **Saját kinézet:** három kész kártya, vagy saját sablon élő előnézettel. Az AIOStreams sablonjait is ismeri.
+- **Saját kinézet:** négy kész kártya (**Alap**, **Tömör**, **Klasszikus**, **Mozi**), vagy saját sablon élő előnézettel. Az AIOStreams sablonjait is ismeri.
 
 Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) oldalon. Részletesen, példákkal: [Keresés, streamlista és sablonok](../stream-list/).
 
@@ -84,7 +84,7 @@ Részletesen, példákkal: [Felhasználók, korhatár és korlátok](../family/)
 | [Nuvio](../nuvio/) és [Stremio](../stremio/) | kiegészítőként |
 | [Kodi](../kodi/) | a StremHU Kodi-kiegészítőjével, párosító kóddal |
 | [Prowlarr, Sonarr, Radarr](../torznab/) | Torznab-indexerként |
-| StremHU Source | a [beállításaid, a fiókjaid és a letöltéseid átvihetők](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) (a leírás angol nyelvű) |
+| StremHU Source | a [beállításaid, a fiókjaid és a letöltéseid átvihetők](../switching/) (eredeti verzióról és forkról is) |
 
 ## Amit nem tud
 

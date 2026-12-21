@@ -25,7 +25,7 @@ extend. The original program, and the knowledge of how the trackers work, is the
 > [!WARNING]
 > Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
 
-Moving from StremHU Source: [docs/switching.md](docs/switching.md). The source of the guide website is in the
+Moving from StremHU Source (upstream or fork): [magyarul](https://levfero.github.io/HunSource-plugin/switching/) | [in English](https://levfero.github.io/HunSource-plugin/en/switching/) | [docs/switching.md](docs/switching.md). The source of the guide website is in the
 [site](site/src/content/docs) folder.
 
 ## Getting started
