@@ -46,7 +46,7 @@ PRESETS = (
         "default",
         Text("Alap"),
         Card(
-            name="""{stream.lastUsed["⭐ 🕒 {text.lastUsed}"||""]}
+            name="""{stream.lastUsed["🕒 {text.lastUsed}"||""]}
 """
             + _RESOLUTION_BADGE
             + """{? · {stream.visualTags::join(' ')}?}"""
@@ -56,7 +56,7 @@ PRESETS = (
 {?🎥 {stream.quality}?}{? · {stream.encode}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
 {?🔊 {stream.flaggedLanguages::join(', ')}?}{? · {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
 {?💬 {stream.subtitles::join(', ')}?}
-💾 {stream.size::sbytes2}{stream.seasonPack[" / {stream.folderSize::sbytes2}"||""]} · 👥 {stream.seeders}{? · 📅 {stream.age}?}
+💾 {stream.size::sbytes2}{stream.seasonPack[" / {stream.folderSize::sbytes2}"||""]} · 👥 {stream.seeders}
 🧲 {stream.trackers::join(', ')}{? · 🏷️ {stream.releaseGroup}?}""",
         ),
     ),

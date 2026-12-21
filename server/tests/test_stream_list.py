@@ -171,7 +171,7 @@ def test_downloaded_comes_first_then_the_last_used_one(run_server, two_movies):
         server.client.head(server.path(streams[1]))
         expected = [
             "🟡 SD · ⚡ Letöltve\n────────────────",
-            "⭐ 🕒 Legutóbb használt\n🟢 HD\n────────────────",
+            "🕒 Legutóbb használt\n🟢 HD\n────────────────",
             "🔵 Full HD\n────────────────",
         ]
         assert [stream["name"] for stream in server.streams("movie", MOVIE)] == expected
