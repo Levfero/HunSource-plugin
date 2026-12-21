@@ -60,7 +60,7 @@ function demoPreferences(): Schemas["Preferences"] {
     max_per_resolution: 2,
     borrow_subtitles: true,
     player_search: true,
-    downloaded_catalog: true,
+    downloaded_catalog: false,
     show_storage: true,
     text_language: language,
     card: null,

@@ -52,8 +52,8 @@ PRESETS = (
             + """{? · {stream.visualTags::join(' ')}?}"""
             """{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}
 ────────────────""",
-            description="""🎬 {stream.title}{? ({stream.year})?}{? · {stream.seasonEpisode::join('')}?}
-{?🎥 {stream.quality}?}{? · {stream.encode}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
+            description="""🎬 {stream.filename}
+{?🎥 {stream.quality}?}{? · {stream.encode::replace('x265','HEVC')::replace('x264','AVC')}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
 {?🔊 {stream.flaggedLanguages::join(', ')}?}{? · {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
 {?💬 {stream.subtitles::join(', ')}?}
 💾 {stream.size::sbytes2}{stream.seasonPack[" / {stream.folderSize::sbytes2}"||""]} · 👥 {stream.seeders}
@@ -91,7 +91,8 @@ PRESETS = (
             name=_CINEMA_RESOLUTION + """{? · {stream.visualTags::join(' ')}?}
 {service.cached["⚡ {text.downloaded}"||"{?⬇️ {stream.downloadProgress}?}"]}"""
             """{stream.lastUsed["{service.cached[" · "||"{stream.downloadProgress::exists[" · "||""]}"]}⭐ {text.lastUsed}"||""]}""",
-            description="""{?🔊 {stream.flaggedLanguages::join(' · ')}?}"""
+            description="""🎬 {stream.title}{? ({stream.year})?}{? · {stream.seasonEpisode::join('')}?}
+{?🔊 {stream.flaggedLanguages::join(' · ')}?}"""
             """{stream.hungarianSubtitles[" · 💬 {text.hungarianSubtitles}"||""]}
 {?🎞️ {stream.quality}?}{? · {stream.encode}?}{? · 🎧 {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
 💾 {stream.size::sbytes2} · 👥 {stream.seeders} · 🧲 {stream.trackers::join(', ')}""",

@@ -49,7 +49,7 @@ What is already on the server always appears at the top of the stream list — *
 HunSource also offers two browseable rows in Stremio and Nuvio (**HunSource – Downloaded** for movies and series). They list **all movies and series currently downloaded or started on the server**, most recently watched first.
 
 - **Why is it useful?** Everyone in the household can immediately see which titles are already cached on the server and play them right away without using their storage quota.
-- **Where to set it:** under **Stream list → Downloaded content** (**Show downloaded and started titles in a separate row**). If you added the add-on before this existed, add it to your player again once so the new row appears.
+- **Where to set it:** off by default; enable it under **Stream list → Downloaded content** (**Show downloaded and started titles in a separate row**). If you added the add-on before this existed, add it to your player again once so the new row appears.
 - For accounts with an **age limit**, this row stays empty for safety.
 
 ## Parallel playback and watch history

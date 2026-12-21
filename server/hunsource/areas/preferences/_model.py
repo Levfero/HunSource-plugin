@@ -44,7 +44,7 @@ class Preferences(BaseModel):
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
     player_search: bool = True  # typing a title in the player also searches the trackers
-    downloaded_catalog: bool = True  # shows downloaded and started torrents as a row in the player
+    downloaded_catalog: bool = False  # shows downloaded and started torrents as a row in the player
     show_storage: bool = True  # shows a storage summary card in the player's stream list
     text_language: Language = "hu"  # of what we write in the player; `languages` is about the sound
     card: Card | None = None  # what a result looks like; none: the way we make it
