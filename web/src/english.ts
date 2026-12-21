@@ -559,4 +559,25 @@ export const ENGLISH = {
     "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
   "Útmutató és tippek": "Guide and tips",
   "Tetszik? Dobj csillagot!": "Like it? Give it a star",
+  "Bemutató felület — mintaadatokkal. Semmi nem mentődik el.":
+    "Demo interface — sample data only. Nothing is saved.",
+  "Vissza az útmutatóhoz": "Back to the guide",
+  Bemutató: "Demo",
+  "Ez csak bemutató felület — a módosítások nem mentődnek el.":
+    "This is a demo interface — changes are not saved.",
+  Alapértelmezett: "Standard",
+  Tömör: "Short",
+  Részletes: "Detailed",
+  "1 nap 14 óra": "1 day 14 hours",
+  Fájlnév: "File name",
+  Nyelvek: "Languages",
+  "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",
+  "A VPN csatlakozott: Frankfurt #1 (185.199.108.153)": "VPN connected: Frankfurt #1 (185.199.108.153)",
+  "Napi biztonsági mentés elkészült (320 KiB).": "Daily backup created (320 KiB).",
+  "Napi takarítás kész: 2 torrent törölve, 3 még seedelés alatt marad.":
+    "Daily cleanup finished: 2 torrents removed, 3 kept for seeding.",
+  "A BitHUmen válaszideje lassú volt (4,2 s), a többi tracker találatai megérkeztek.":
+    "BitHUmen responded slowly (4.2 s); results from the other trackers arrived.",
+  "Lejátszás elindult: Anna – Kitalalt.Film.2024.2160p.WEB-DL.HUN-PROBA.mkv":
+    "Playback started: Anna – Kitalalt.Film.2024.2160p.WEB-DL.HUN-PROBA.mkv",
 };

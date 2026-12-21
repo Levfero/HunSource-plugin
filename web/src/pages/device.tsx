@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from "react";
 import { api } from "../api";
+import { IS_DEMO } from "../demo";
 import { t } from "../language";
 import { Card, CopyField, Field, Page, Result } from "../ui";
 
@@ -19,7 +20,10 @@ export function DevicePage() {
     >
       <Card title={t("1. A lejátszón")}>
         <p>{t("A StremHU Kodi-kiegészítőjében ezt a címet add meg:")}</p>
-        <CopyField label={t("A szerver címe")} value={window.location.origin} />
+        <CopyField
+          label={t("A szerver címe")}
+          value={IS_DEMO ? "http://192.168.1.10:7070" : window.location.origin}
+        />
       </Card>
       <Card title={t("2. Itt")}>
         <p>

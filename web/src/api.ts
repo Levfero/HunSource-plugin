@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import createFetchClient from "openapi-fetch";
 import createClient from "openapi-react-query";
 import type { components, paths } from "./api-types";
+import { demoFetch, IS_DEMO } from "./demo";
 import { language, t } from "./language";
 
 export type Schemas = components["schemas"];
@@ -21,7 +22,7 @@ export class ApiError extends Error {
 const http = createFetchClient<paths>({
   baseUrl: window.location.origin,
   headers: { "X-HunSource": "1", "X-Language": language },
-  fetch: (request) => fetch(request), // looked up at every call, so that tests can replace it
+  fetch: (request) => (IS_DEMO ? demoFetch(request) : fetch(request)), // looked up at every call, so that tests can replace it
 });
 http.use({
   async onResponse({ response }) {

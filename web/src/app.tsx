@@ -1,5 +1,6 @@
 import { type ComponentType, useEffect } from "react";
 import { api, type Schemas } from "./api";
+import { IS_DEMO } from "./demo";
 import { Icon, type IconName } from "./icons";
 import { language, t } from "./language";
 import { AccountPage } from "./pages/account";
@@ -71,6 +72,13 @@ export function App() {
 
 const GUIDE = "https://levfero.github.io/HunSource-plugin/";
 
+function guideHref(): string {
+  if (IS_DEMO) {
+    return language === "en" ? "../en/" : "../";
+  }
+  return language === "en" ? `${GUIDE}en/` : GUIDE;
+}
+
 function Layout({ user, version }: { user: User; version: string }) {
   const path = usePath();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top
@@ -91,54 +99,73 @@ function Layout({ user, version }: { user: User; version: string }) {
     return null;
   }
   return (
-    <div className="layout">
-      <header>
-        <a href="#/" className="brand">
-          <img src="/icon.svg" alt="" width="34" height="34" />
-          <img src="/wordmark.svg" alt="HunSource" height="22" />
-        </a>
-        <nav aria-label={t("Oldalak")}>
-          {groups.map((group) => (
-            <section key={group.title} aria-label={group.title}>
-              {groups.length > 1 && <h2>{group.title}</h2>}
-              {group.pages.map((page) => (
-                <a
-                  key={page.path}
-                  href={`#${page.path}`}
-                  aria-current={page === current ? "page" : undefined}
-                >
-                  <Icon name={page.icon} />
-                  {page.title}
-                </a>
-              ))}
-            </section>
-          ))}
-        </nav>
-        <div className="links">
-          <Elsewhere href={language === "en" ? `${GUIDE}en/` : GUIDE}>
-            <Icon name="book" size={16} />
-            {t("Útmutató és tippek")}
-          </Elsewhere>
-          <Elsewhere href="https://github.com/Levfero/HunSource-plugin">
-            <Icon name="star" size={16} />
-            {t("Tetszik? Dobj csillagot!")}
-          </Elsewhere>
+    <div className={IS_DEMO ? "demo-shell" : undefined}>
+      {IS_DEMO && (
+        <div className="demo-banner" role="status">
+          <span>{t("Bemutató felület — mintaadatokkal. Semmi nem mentődik el.")}</span>
+          <a className="demo-back" href={guideHref()}>
+            {t("Vissza az útmutatóhoz")}
+          </a>
         </div>
-        <div className="who">
-          <strong>{user.name}</strong>
-          <button
-            type="button"
-            className="small"
-            disabled={logOut.isPending}
-            onClick={() => logOut.mutate({})}
-          >
-            {t("Kilépés")}
-          </button>
-          <LanguageChoice />
-          <small className="hint">{version}</small>
-        </div>
-      </header>
-      <current.view user={user} />
+      )}
+      <div className="layout">
+        <header>
+          <a href="#/" className="brand">
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="34" height="34" />
+            <img src={`${import.meta.env.BASE_URL}wordmark.svg`} alt="HunSource" height="22" />
+          </a>
+          <nav aria-label={t("Oldalak")}>
+            {groups.map((group) => (
+              <section key={group.title} aria-label={group.title}>
+                {groups.length > 1 && <h2>{group.title}</h2>}
+                {group.pages.map((page) => (
+                  <a
+                    key={page.path}
+                    href={`#${page.path}`}
+                    aria-current={page === current ? "page" : undefined}
+                  >
+                    <Icon name={page.icon} />
+                    {page.title}
+                  </a>
+                ))}
+              </section>
+            ))}
+          </nav>
+          <div className="links">
+            {IS_DEMO ? (
+              <a href={guideHref()}>
+                <Icon name="book" size={16} />
+                {t("Útmutató és tippek")}
+              </a>
+            ) : (
+              <Elsewhere href={guideHref()}>
+                <Icon name="book" size={16} />
+                {t("Útmutató és tippek")}
+              </Elsewhere>
+            )}
+            <Elsewhere href="https://github.com/Levfero/HunSource-plugin">
+              <Icon name="star" size={16} />
+              {t("Tetszik? Dobj csillagot!")}
+            </Elsewhere>
+          </div>
+          <div className="who">
+            <strong>{user.name}</strong>
+            {!IS_DEMO && (
+              <button
+                type="button"
+                className="small"
+                disabled={logOut.isPending}
+                onClick={() => logOut.mutate({})}
+              >
+                {t("Kilépés")}
+              </button>
+            )}
+            <LanguageChoice />
+            <small className="hint">{version}</small>
+          </div>
+        </header>
+        <current.view user={user} />
+      </div>
     </div>
   );
 }

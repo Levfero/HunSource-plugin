@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
+import { Icon } from "../icons";
 import { rich, t } from "../language";
 import { Help } from "../puli";
 import { Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Page, Result } from "../ui";
@@ -40,7 +41,10 @@ function TrackerCard({ tracker }: { tracker: Tracker }) {
       title={
         <>
           <span className={`dot ${state}`} aria-hidden="true" />
-          {tracker.name}
+          <Elsewhere href={tracker.site} className="tracker-link">
+            {tracker.name}
+            <Icon name="external" size={14} />
+          </Elsewhere>
         </>
       }
       aside={

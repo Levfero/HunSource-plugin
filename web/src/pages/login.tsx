@@ -19,7 +19,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
   return (
     <main className="login">
       <Puli mood="welcome" />
-      <img src="/logo.svg" alt="HunSource" className="logo" />
+      <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="HunSource" className="logo" />
       <Card title={isSetup ? t("Üdv a HunSource-ban!") : t("Bejelentkezés")}>
         {isSetup && (
           <p>

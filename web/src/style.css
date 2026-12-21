@@ -86,6 +86,28 @@ code {
 
 /* --- layout --- */
 
+.demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid rgb(37 99 235 / 45%);
+  background: linear-gradient(90deg, #172554, #1e1b4b);
+  color: var(--text);
+  font-size: 0.87rem;
+}
+
+.demo-back {
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);
@@ -1119,4 +1141,37 @@ input.unseen[type] {
 
 .button:has(:focus-visible) {
   box-shadow: 0 0 0 2px var(--ring);
+}
+
+.demo-shell header {
+  top: 2.35rem;
+  height: calc(100vh - 2.35rem);
+}
+
+.tracker-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tracker-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.tracker-link > svg {
+  color: var(--faint);
+}
+
+.tracker-link:hover > svg {
+  color: var(--link);
+}
+
+@media (max-width: 760px) {
+  .demo-shell header {
+    top: 0;
+    height: auto;
+  }
 }

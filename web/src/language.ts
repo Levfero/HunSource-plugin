@@ -14,13 +14,21 @@ const LANGUAGES: { code: Language; name: string; locale: string; texts?: Record<
 export const LANGUAGE_OPTIONS = LANGUAGES.map(({ code, name }) => ({ value: code, label: name }));
 
 const KEY = "language"; // in the memory of the browser
+const queryLanguage = new URLSearchParams(window.location.search).get("lang");
 // It does not change while the page is open, so the texts can be used outside of the components as well.
-const chosen = LANGUAGES.find(({ code }) => code === localStorage.getItem(KEY)) ?? LANGUAGES[0];
+const chosen =
+  LANGUAGES.find(({ code }) => code === (queryLanguage ?? localStorage.getItem(KEY))) ?? LANGUAGES[0];
 export const language: Language = chosen?.code ?? "hu";
 export const locale = chosen?.locale;
 
 export function chooseLanguage(code: Language) {
   localStorage.setItem(KEY, code);
+  if (new URLSearchParams(window.location.search).has("lang")) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("lang");
+    window.location.replace(url.toString());
+    return;
+  }
   window.location.reload();
 }
 

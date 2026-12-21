@@ -82,7 +82,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            web/package-lock.json
+      - run: npm ci --no-fund --no-audit
+        working-directory: web
       - run: npm ci --no-fund --no-audit
         working-directory: site
       - run: python3 scripts/check.py site
