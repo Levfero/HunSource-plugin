@@ -182,7 +182,7 @@ def test_list_tells_the_details(run_server, ncore, tmp_path):
         ncore.add("1", swarm.torrent, imdb_id=SERIES)
         with run_server() as server:
             (stream,) = server.streams("movie", SERIES)
-            assert stream["name"] == "╭────────────────────\n│ 🔥 4K · DV\n╰────────────────────"
+            assert stream["name"] == "🟣 4K · DV\n────────────────"
             assert "WEB-DL · x265" in stream["description"]
             assert "Atmos 5.1" in stream["description"]
 

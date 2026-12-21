@@ -65,7 +65,7 @@ def test_languages_in_the_details(details, audio, subtitles):
 
 
 def titles(streams: list[dict]) -> list[str]:
-    return [stream["name"].splitlines()[1] for stream in streams]
+    return [stream["name"].splitlines()[0] for stream in streams]
 
 
 def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, ncore):
@@ -76,8 +76,8 @@ def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, nco
         server.prefer(order=("language", "resolution"))
         first, second = server.streams("movie", MOVIE)
         assert titles([first, second]) == [
-            "│ 💿 HD",
-            "│ 💎 Full HD",
+            "🟢 HD",
+            "🔵 Full HD",
         ]  # only the second one has Hungarian sound
         assert "🇭🇺 Magyar, 🇯🇵 Japán" in first["description"]
         assert "💬 Magyar" in first["description"]
@@ -166,14 +166,13 @@ def two_movies(tmp_path, ncore):
 def test_downloaded_comes_first_then_the_last_used_one(run_server, two_movies):
     with run_server() as server:
         streams = server.streams("movie", MOVIE)
-        assert titles(streams) == ["│ 💎 Full HD", "│ 💿 HD", "│ 📼 SD"]
+        assert titles(streams) == ["🔵 Full HD", "🟢 HD", "🟡 SD"]
         server.client.get(server.path(streams[2]))  # the whole file
         server.client.head(server.path(streams[1]))
         expected = [
-            "╭────────────────────\n│ 📼 SD · ⚡ Letöltve\n╰────────────────────",
-            "╭────────────────────\n│ 💿 HD\n├────────────────────\n"
-            "│ ⭐ 🕒 Legutóbb használt\n╰────────────────────",
-            "╭────────────────────\n│ 💎 Full HD\n╰────────────────────",
+            "🟡 SD · ⚡ Letöltve\n────────────────",
+            "⭐ 🕒 Legutóbb használt\n🟢 HD\n────────────────",
+            "🔵 Full HD\n────────────────",
         ]
         assert [stream["name"] for stream in server.streams("movie", MOVIE)] == expected
     with run_server() as server:
@@ -185,7 +184,7 @@ def test_last_used_belongs_to_the_user(run_server, two_movies):
         streams = server.streams("movie", MOVIE)
         server.client.head(server.path(streams[1]))
         server.api_key = server.call(server.services.accounts.create, "bela").api_key
-        assert titles(server.streams("movie", MOVIE)) == ["│ 💎 Full HD", "│ 💿 HD", "│ 📼 SD"]
+        assert titles(server.streams("movie", MOVIE)) == ["🔵 Full HD", "🟢 HD", "🟡 SD"]
 
 
 def test_new_episode_is_found_even_if_the_stored_results_are_old(run_server, ncore, monkeypatch):

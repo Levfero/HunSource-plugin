@@ -73,7 +73,7 @@ function demoCards(): Schemas["CardChoices"] {
       id: "default",
       label: t("Alapértelmezett"),
       card: {
-        name: '╭────────────────────\n│ {stream.resolution}{? · {stream.visualTags}?}{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}\n╰────────────────────',
+        name: '{stream.resolution}{? · {stream.visualTags}?}{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}\n────────────────',
         description:
           "🎬 {stream.filename}\n🎥 {stream.quality}{? · {stream.encode}?}\n🔊 {stream.languages}{? · {stream.audioTags}?}\n💾 {stream.size} · 👥 {stream.seeders}\n🧲 {addon.name}",
       },

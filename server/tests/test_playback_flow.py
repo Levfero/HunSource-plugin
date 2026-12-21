@@ -21,7 +21,7 @@ def test_movie_plays_while_it_downloads(run_server, movie):
     content = movie.contents["Film.2024.1080p.BluRay.HUN.mkv"]
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
-        assert stream["name"] == "╭────────────────────\n│ 💎 Full HD\n╰────────────────────"
+        assert stream["name"] == "🔵 Full HD\n────────────────"
         assert "👥 7" in stream["description"]
         assert "🧲 nCore" in stream["description"]
         assert stream["behaviorHints"]["videoSize"] == len(content)

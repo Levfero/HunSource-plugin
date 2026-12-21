@@ -23,11 +23,6 @@ class Preset:
     card: Card
 
 
-_BOX_RESOLUTION = (
-    "{stream.resolution::replace('2160p','🔥 4K')::replace('1080p','💎 Full HD')"
-    "::replace('720p','💿 HD')::replace('576p','📼 SD')::replace('480p','📼 SD')::default('❓ ?')}"
-)
-
 _RESOLUTION_BADGE = (
     "{stream.resolution::replace('2160p','🟣 4K')::replace('1080p','🔵 Full HD')"
     "::replace('720p','🟢 HD')::replace('576p','🟡 SD')::replace('480p','🟡 SD')::default('⚪ ?')}"
@@ -51,11 +46,12 @@ PRESETS = (
         "default",
         Text("Alap"),
         Card(
-            name="╭────────────────────\n│ " + _BOX_RESOLUTION + """{? · {stream.visualTags::join(' ')}?}"""
+            name="""{stream.lastUsed["⭐ 🕒 {text.lastUsed}"||""]}
+"""
+            + _RESOLUTION_BADGE
+            + """{? · {stream.visualTags::join(' ')}?}"""
             """{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}
-{stream.lastUsed["├────────────────────"||""]}
-{stream.lastUsed["│ ⭐ 🕒 {text.lastUsed}"||""]}
-╰────────────────────""",
+────────────────""",
             description="""🎬 {stream.title}{? ({stream.year})?}{? · {stream.seasonEpisode::join('')}?}
 {?🎥 {stream.quality}?}{? · {stream.encode}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
 {?🔊 {stream.flaggedLanguages::join(', ')}?}{? · {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
