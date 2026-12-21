@@ -7,11 +7,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.stremio import filter_by_quota
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Quality, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore, arrange, best_few
+from hunsource.areas.retention import Retention
 from hunsource.core.errors import InvalidRequest
 
 # Our code, the one of the add-on, and what it shows.
@@ -23,6 +25,7 @@ def kodi_router(
     accounts: Accounts,
     discovery: Discovery,
     playback: Playback,
+    retention: Retention,
     preferences: PreferenceStore,
     addresses: Addresses,
 ) -> APIRouter:
@@ -62,14 +65,20 @@ def kodi_router(
         if season is not None and episode is not None:
             media_id = MediaId("imdb", imdb_id, season, episode)
         wanted = await preferences.of(user.id)
-        findings = arrange(await discovery.find(media_id, max_age=user.max_age), wanted)
+        findings = arrange(
+            await discovery.find(media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers),
+            wanted,
+        )
+        all_choices = await playback.choices(user.id, findings.sources)
+        choices, quota_warning = filter_by_quota(all_choices, user, retention)
+        problems = findings.problems + ((quota_warning,) if quota_warning is not None else ())
         address = f"{addresses.of(request)}/api/{user.api_key}/stream"
         return {
             "streams": [
                 _stream(choice.source, f"{address}/{playback.token(choice.source, choice.source.file)}")
-                for choice in best_few(await playback.choices(user.id, findings.sources), wanted)
+                for choice in best_few(choices, wanted)
             ],
-            "errors": [problem.to(wanted.text_language) for problem in findings.problems],
+            "errors": [problem.to(wanted.text_language) for problem in problems],
         }
 
     return router

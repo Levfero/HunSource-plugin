@@ -34,6 +34,7 @@ class Candidate:
     torrent_id: str
     watched_at: datetime
     was_listed: bool  # the tracker has told about it since then
+    has_user_quota: bool = False  # its owner has a storage limit, so free space once seeding is settled
 
 
 def is_listed_by_now(watched_at: datetime, now: datetime, *, was_listed: bool) -> bool:
@@ -41,8 +42,12 @@ def is_listed_by_now(watched_at: datetime, now: datetime, *, was_listed: bool) -
     return was_listed or now - watched_at >= _UNTIL_LISTED
 
 
-def due_at(watched_at: datetime, policy: Policy, *, was_listed: bool) -> datetime | None:
+def due_at(
+    watched_at: datetime, policy: Policy, *, was_listed: bool, has_user_quota: bool = False
+) -> datetime | None:
     """From when it may be deleted, if the tracker does not require seeding it; `None`: not by its age."""
+    if has_user_quota:
+        return watched_at + _shortest_stay(was_listed)
     if policy.keep_days is None:
         return None
     return watched_at + max(timedelta(days=policy.keep_days), _shortest_stay(was_listed))
@@ -59,7 +64,12 @@ def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: 
     limit = policy.max_storage_gb * 1024**3 if policy.max_storage_gb else None
     chosen: list[Candidate] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.watched_at):
-        due = due_at(candidate.watched_at, policy, was_listed=candidate.was_listed)
+        due = due_at(
+            candidate.watched_at,
+            policy,
+            was_listed=candidate.was_listed,
+            has_user_quota=candidate.has_user_quota,
+        )
         is_full = limit is not None and stored > limit
         may_go = now - candidate.watched_at >= _shortest_stay(candidate.was_listed)
         if (due is not None and now >= due) or (is_full and may_go):

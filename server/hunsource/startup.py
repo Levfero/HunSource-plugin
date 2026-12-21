@@ -64,7 +64,7 @@ class Services:
         self.discovery = Discovery(self.db, self.metadata, transport)
         self.engine = Engine(config.data_dir, config.torrent_listen)
         self.vpn = Vpn(self.settings, self.engine, wireproxy)
-        self.retention = Retention(self.db, self.settings, self.discovery, self.engine)
+        self.retention = Retention(self.db, self.settings, self.discovery, self.engine, self.accounts)
         self.playback = Playback(self.db, self.discovery, self.engine, self.retention, config.signing_key())
         self.subtitles = Subtitles(self.discovery, self.playback)
 
@@ -125,6 +125,7 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
             services.accounts,
             services.discovery,
             services.playback,
+            services.retention,
             services.subtitles,
             services.preferences,
             services.vpn,
@@ -132,9 +133,20 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
             VERSION,
         )
     )
-    app.include_router(catalog_router(services.accounts, services.preferences, services.discovery, addresses))
     app.include_router(
-        kodi_router(services.accounts, services.discovery, services.playback, services.preferences, addresses)
+        catalog_router(
+            services.accounts, services.preferences, services.discovery, services.retention, addresses
+        )
+    )
+    app.include_router(
+        kodi_router(
+            services.accounts,
+            services.discovery,
+            services.playback,
+            services.retention,
+            services.preferences,
+            addresses,
+        )
     )
     app.include_router(torznab_router(services.accounts, services.discovery, addresses))
     app.include_router(media_router(services.accounts, services.playback, services.subtitles))

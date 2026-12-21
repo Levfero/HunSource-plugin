@@ -17,6 +17,7 @@ import {
   Select,
 } from "../ui";
 import { HttpsCard } from "./https";
+import { CleanUpNow } from "./torrents";
 
 type Policy = Schemas["Policy"];
 
@@ -160,6 +161,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           {t("Mentés")}
         </button>
       </form>
+      <CleanUpNow />
     </Card>
   );
 }

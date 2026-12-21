@@ -58,11 +58,21 @@ class Server:
         assert self.client.portal is not None
         return self.client.portal.call(work, *args)
 
-    def streams(self, media_type: str, media_id: str, headers: dict[str, str] | None = None) -> list[dict]:
+    def streams(
+        self,
+        media_type: str,
+        media_id: str,
+        headers: dict[str, str] | None = None,
+        *,
+        include_storage: bool = False,
+    ) -> list[dict]:
         address = f"/api/{self.api_key}/stremio/stream/{media_type}/{media_id}.json"
         response = self.client.get(address, headers=headers)
         assert response.status_code == 200, response.text
-        return response.json()["streams"]
+        found: list[dict] = response.json()["streams"]
+        if include_storage:
+            return found
+        return [stream for stream in found if not stream.get("name", "").startswith("💾 ")]
 
     def prefer(self, **preferences: Any) -> None:
         """Saves the preferences of the current user."""

@@ -4,6 +4,7 @@ Its errors are XML documents with a number of their own, and the HTTP status is 
 """
 
 import re
+from collections.abc import Collection
 from datetime import UTC, datetime
 from email.utils import format_datetime
 from urllib.parse import quote
@@ -62,7 +63,7 @@ def torznab_router(accounts: Accounts, discovery: Discovery, addresses: Addresse
                 return _xml(_capabilities())
             if user.max_age is not None:  # the program would get everything
                 raise _ProtocolError(_NOT_FOR_YOU, "Not available with an age limit")
-            found = await _search(discovery, asked)
+            found = await _search(discovery, asked, allowed_trackers=user.allowed_trackers)
             address = addresses.of(request)
             return _xml(
                 _feed(found, asked, f"{address}/api/torznab", f"{address}/api/{user.api_key}/torrent")
@@ -77,15 +78,20 @@ def torznab_router(accounts: Accounts, discovery: Discovery, addresses: Addresse
     @router.get("/{api_key}/torrent/{tracker_id}/{torrent_id}.torrent")
     async def torrent_file(api_key: str, tracker_id: str, torrent_id: str) -> Response:
         """For the user's own torrent client: it downloads and seeds under the user's tracker account."""
-        if (await accounts.by_api_key(api_key)).max_age is not None:
+        user = await accounts.by_api_key(api_key)
+        if user.max_age is not None:
             raise Forbidden("Korhatárral ez nem érhető el.")
+        if not user.allows_tracker(tracker_id):
+            raise Forbidden("Ez a tracker nálad nem érhető el.")
         data = await discovery.torrent_file(tracker_id, torrent_id)
         return Response(data, media_type="application/x-bittorrent", headers={"Cache-Control": "no-store"})
 
     return router
 
 
-async def _search(discovery: Discovery, asked: dict[str, str]) -> list[Listing]:
+async def _search(
+    discovery: Discovery, asked: dict[str, str], *, allowed_trackers: Collection[str] | None = None
+) -> list[Listing]:
     function = asked.get("t")
     if function is None:
         raise _ProtocolError(_MISSING, "Missing parameter (t)")
@@ -98,10 +104,16 @@ async def _search(discovery: Discovery, asked: dict[str, str]) -> list[Listing]:
     if episode is not None and season is None:
         raise _ProtocolError(_MISSING, "Missing parameter (season)")
     if media_id := _media_id(asked, is_series=function == "tvsearch" or season is not None):
-        found = await discovery.releases(media_id, season=season, episode=episode)
+        found = await discovery.releases(
+            media_id, season=season, episode=episode, allowed_trackers=allowed_trackers
+        )
     elif text := asked.get("q"):
         wanted = [False] if function == "movie" else [True] if function == "tvsearch" else [False, True]
-        found = [listing for series in wanted for listing in await discovery.search(text, series=series)]
+        found = [
+            listing
+            for series in wanted
+            for listing in await discovery.search(text, series=series, allowed_trackers=allowed_trackers)
+        ]
         if season is not None:
             found = [listing for listing in found if listing.contains(season, episode)]
     else:
