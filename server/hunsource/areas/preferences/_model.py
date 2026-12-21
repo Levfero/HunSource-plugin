@@ -43,6 +43,7 @@ class Preferences(BaseModel):
     max_per_resolution: int | None = Field(default=None, ge=1, le=100)  # only the best few
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
+    preload_next: bool = True  # loads the start and subtitles of the next episode from the same pack
     player_search: bool = True  # typing a title in the player also searches the trackers
     downloaded_catalog: bool = False  # shows downloaded and started torrents as a row in the player
     show_storage: bool = True  # shows a storage summary card in the player's stream list

@@ -834,6 +834,11 @@
             "title": "Player Search",
             "type": "boolean"
           },
+          "preload_next": {
+            "default": true,
+            "title": "Preload Next",
+            "type": "boolean"
+          },
           "resolutions": {
             "default": [
               2160,

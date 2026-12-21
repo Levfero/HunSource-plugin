@@ -36,6 +36,7 @@ const PREFERENCES = {
   max_size_gb: null,
   max_per_resolution: null,
   borrow_subtitles: false,
+  preload_next: true,
   player_search: true,
   downloaded_catalog: true,
   show_storage: true,

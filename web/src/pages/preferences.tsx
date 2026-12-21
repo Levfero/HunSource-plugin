@@ -296,7 +296,49 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               onChange={(borrow_subtitles) => set({ borrow_subtitles })}
             />
           </Card>
-          <Card title={t("Keresés a lejátszóból")}>
+          <Card
+            title={t("Előtöltés")}
+            aside={
+              <Help about={t("Hogyan működik az előtöltés?")}>
+                <p>
+                  {t(
+                    "Sorozatnézés közben, amint az éppen nézett rész teljesen megérkezett a lemezre, a szerver a háttérben előre letölti ugyanabból az évadcsomagból a következő rész elejét, végét és magyar feliratát.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Így a következő rész azonnal, pufferelés nélkül indul. Másik torrentet sosem nyit meg hozzá.",
+                  )}
+                </p>
+              </Help>
+            }
+          >
+            <Check
+              label={t("Következő epizód előtöltése")}
+              hint={t(
+                "Ha egy sorozatrész letöltődött, ugyanabból a csomagból előre letölti a következő rész elejét és feliratát.",
+              )}
+              checked={wanted.preload_next}
+              onChange={(preload_next) => set({ preload_next })}
+            />
+          </Card>
+          <Card
+            title={t("Keresés a lejátszóból")}
+            aside={
+              <Help about={t("Mire jó a keresés a lejátszóból?")}>
+                <p>
+                  {t(
+                    "Ha a lejátszó keresőjébe beírsz egy címet, a HunSource közvetlenül a beállított trackereiden is rákeres — így az is előkerül, amit a külső katalógusok nem ismernek (például magyar műsorok vagy ritkább csomagok).",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "Korhatáros felhasználónál biztonsági okból nem működik, mert egy torrent nevéből nem derül ki a korhatár.",
+                  )}
+                </p>
+              </Help>
+            }
+          >
             <Check
               label={t("A lejátszó keresője a trackereken is keressen")}
               hint={t(
@@ -312,12 +354,41 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               hint={t(
                 "A szerveren lévő filmek és sorozatok megjelennek a lejátszóban (HunSource – Letöltve). A kiegészítőt egyszer újra fel kell venni hozzá.",
               )}
+              aside={
+                <Help about={t("Hogyan működik a Letöltve sáv?")}>
+                  <p>
+                    {t(
+                      "Két saját sávot tesz a Stremio és a Nuvio kezdőképernyőjére (filmekhez és sorozatokhoz), amelyben minden, a szerveren már letöltött vagy megkezdett tartalom megjelenik.",
+                    )}
+                  </p>
+                  <p>
+                    {t(
+                      "Így a többi felhasználó is rögtön látja, mi van már lent a lemezen — ezeket azonnal, tárhelykeret nélkül is meg tudják nézni. Korhatáros fióknál biztonsági okból üres marad.",
+                    )}
+                  </p>
+                </Help>
+              }
               checked={wanted.downloaded_catalog}
               onChange={(downloaded_catalog) => set({ downloaded_catalog })}
             />
             <Check
               label={t("Tárhely kijelzése a forráslistában")}
               hint={t("A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).")}
+              aside={
+                <Help about={t("Hogyan néz ki a tárhely kijelzése?")}>
+                  <p>
+                    {t(
+                      "A forráslista alján egy összefoglaló kártya mutatja az engedélyezett trackereid állapotát (zöld, ha működik; piros, ha hibás) és a rendelkezésre álló helyet.",
+                    )}
+                  </p>
+                  <dl className="examples">
+                    <dt>{t("Korlát nélkül")}</dt>
+                    <dd>{t("💾 423.5 GiB szabad · 🟢 nCore · 🟢 HunTorrent")}</dd>
+                    <dt>{t("Tárhelykerettel")}</dt>
+                    <dd>{t("💾 31.6 GiB szabad / 50 GiB · 🟢 nCore")}</dd>
+                  </dl>
+                </Help>
+              }
               checked={wanted.show_storage}
               onChange={(show_storage) => set({ show_storage })}
             />

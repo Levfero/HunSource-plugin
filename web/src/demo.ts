@@ -59,6 +59,7 @@ function demoPreferences(): Schemas["Preferences"] {
     max_size_gb: null,
     max_per_resolution: 2,
     borrow_subtitles: false,
+    preload_next: true,
     player_search: true,
     downloaded_catalog: false,
     show_storage: true,

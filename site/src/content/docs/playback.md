@@ -33,6 +33,7 @@ Sorozatnézés közben, amint az éppen nézett rész teljes egészében megérk
 - Nem terheli a lejátszást, mert csak az aktuális rész befejezése után indul.
 - Soha nem nyit meg új, másik torrentet (nehogy felesleges seedelési kötelezettséget vállaljon).
 - Amikor a lejátszód automatikusan átvált a következő részre, az azonnal, várakozás nélkül elindul.
+- Alapból be van kapcsolva, de a **Streamlista → Előtöltés** résznél (**Következő epizód előtöltése**) felhasználónként kikapcsolható.
 
 ## Letöltöttségi jelzők a találatokon
 

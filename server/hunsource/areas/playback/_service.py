@@ -102,6 +102,7 @@ class Playback:
         max_streams: int | None = None,
         max_storage_gb: int | None = None,
         allowed_trackers: Collection[str] | None = None,
+        preload_next: bool = True,
     ) -> Media:
         """The file behind the link. `viewer` is the user if this is the video they are watching."""
         target = self._links.read(token)
@@ -128,7 +129,7 @@ class Playback:
             ):
                 raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=max_storage_gb)
             await self._history.started(viewing, torrent, file)
-        read = partial(self._read, target, torrent, file, requested, viewing)
+        read = partial(self._read, target, torrent, file, requested, viewing, preload_next=preload_next)
         return Media(file.name, file.size, requested, read)
 
     async def _read(
@@ -138,6 +139,8 @@ class Playback:
         file: TorrentFile,
         requested: ByteRange,
         viewing: Viewing | None,
+        *,
+        preload_next: bool = True,
     ) -> AsyncGenerator[bytes]:
         await self._retention.watched(
             torrent.info_hash,
@@ -163,7 +166,7 @@ class Playback:
             if viewing:
                 self._history.connected(viewing, -1)
             # Players often ask for a few megabytes at a time, or leave when their buffer is full.
-            if total:
+            if total and preload_next:
                 self._prepare_following(torrent, file, position, total)
 
     def _prepare_following(self, torrent: Torrent, file: TorrentFile, position: int, total: int) -> None:

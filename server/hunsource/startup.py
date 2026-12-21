@@ -149,7 +149,9 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
         )
     )
     app.include_router(torznab_router(services.accounts, services.discovery, addresses))
-    app.include_router(media_router(services.accounts, services.playback, services.subtitles))
+    app.include_router(
+        media_router(services.accounts, services.playback, services.subtitles, services.preferences)
+    )
     app.include_router(
         web_router(
             services.accounts,

@@ -111,6 +111,45 @@ export const ENGLISH = {
     "Hungarian subtitles from another torrent if the watched one has none",
   "Csúszhat a képhez képest, és azt a torrentet is seedelni kell.":
     "They may be out of sync, and that torrent has to be seeded too.",
+  Előtöltés: "Preloading",
+  "Következő epizód előtöltése": "Preload next episode",
+  "Ha egy sorozatrész letöltődött, ugyanabból a csomagból előre letölti a következő rész elejét és feliratát.":
+    "Once an episode is on disk, downloads the start and subtitles of the next one from the same pack.",
+  "Hogyan működik az előtöltés?": "How does preloading work?",
+  "Sorozatnézés közben, amint az éppen nézett rész teljesen megérkezett a lemezre, a szerver a háttérben előre letölti ugyanabból az évadcsomagból a következő rész elejét, végét és magyar feliratát.":
+    "While watching a series, once the current episode is completely on disk, the server preloads the start, end, and Hungarian subtitles of the next episode from the same season pack in the background.",
+  "Így a következő rész azonnal, pufferelés nélkül indul. Másik torrentet sosem nyit meg hozzá.":
+    "This lets the next episode start immediately without buffering. It never opens another torrent for this.",
+  "Mire jó a keresés a lejátszóból?": "What is searching from the player for?",
+  "Ha a lejátszó keresőjébe beírsz egy címet, a HunSource közvetlenül a beállított trackereiden is rákeres — így az is előkerül, amit a külső katalógusok nem ismernek (például magyar műsorok vagy ritkább csomagok).":
+    "When you type a title into your player's search bar, HunSource searches your configured trackers directly — finding titles that external catalogues do not know (such as local shows or rare packs).",
+  "Korhatáros felhasználónál biztonsági okból nem működik, mert egy torrent nevéből nem derül ki a korhatár.":
+    "For accounts with an age limit this is disabled for safety, because a torrent's name does not reveal its age rating.",
+  "Hogyan működik a Letöltve sáv?": "How does the Downloaded row work?",
+  "Két saját sávot tesz a Stremio és a Nuvio kezdőképernyőjére (filmekhez és sorozatokhoz), amelyben minden, a szerveren már letöltött vagy megkezdett tartalom megjelenik.":
+    "Adds two rows to the home screen of Stremio and Nuvio (for movies and series) showing every title already downloaded or started on the server.",
+  "Így a többi felhasználó is rögtön látja, mi van már lent a lemezen — ezeket azonnal, tárhelykeret nélkül is meg tudják nézni. Korhatáros fióknál biztonsági okból üres marad.":
+    "Other users can see at a glance what is already on disk and play it right away without using their storage limit. For age-limited accounts it stays empty for safety.",
+  "Hogyan néz ki a tárhely kijelzése?": "What does the storage indicator look like?",
+  "A forráslista alján egy összefoglaló kártya mutatja az engedélyezett trackereid állapotát (zöld, ha működik; piros, ha hibás) és a rendelkezésre álló helyet.":
+    "A summary card at the bottom of the stream list shows the status of your allowed trackers (green when working, red on error) and the available space.",
+  "Korlát nélkül": "Without a limit",
+  "💾 423.5 GiB szabad · 🟢 nCore · 🟢 HunTorrent": "💾 423.5 GiB free · 🟢 nCore · 🟢 HunTorrent",
+  Tárhelykerettel: "With a storage limit",
+  "💾 31.6 GiB szabad / 50 GiB · 🟢 nCore": "💾 31.6 GiB free / 50 GiB · 🟢 nCore",
+  "Mire jó a lejátszási korlát?": "What is the stream limit for?",
+  "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.":
+    "Limits how many separate movies or episodes the user can play at the same time. Seeking or re-buffering the same file does not count as another stream.",
+  "Hogyan számolódik a tárhelykeret?": "How is the storage limit counted?",
+  "Ha a felhasználó új letöltést indít, annak mérete hozzáadódik a foglalt tárhelyéhez: teljes letöltésű trackernél az egész torrent, egyébként csak a lemezre került rész.":
+    "When the user starts a new download, its size counts toward their usage: the entire torrent on whole-download trackers, or only what has been written to disk otherwise.",
+  "Ami már le van töltve a szerveren, azt keret nélkül is elindíthatja. Ha a napi vagy kézi takarítás töröl egy torrentet, a felszabaduló hely azonnal visszakerül a keretébe.":
+    "Files already on the server can still be played without using any quota. When daily or manual cleanup deletes a torrent, the freed space immediately returns to their limit.",
+  "Mire jó a tracker-korlátozás?": "What is tracker access control for?",
+  "Alapból minden felhasználó az összes beállított trackerről kap találatokat. Ha kikapcsolod, kiválaszthatod, mely trackerekről kereshet és indíthat lejátszást.":
+    "By default every user gets results from all configured trackers. Turn it off to choose which trackers they may search and stream from.",
+  "Hasznos például, ha egy családtagnak csak a részleges letöltést támogató trackereket engeded, a szigorúbb vagy teljes letöltést kérő oldalakat pedig elrejted előle.":
+    "Useful, for example, if you only want a family member to use trackers that allow partial downloads while hiding stricter or whole-download sites.",
   "Keresés a lejátszóból": "Search from the player",
   "A lejátszó keresője a trackereken is keressen": "The search of the player also searches the trackers",
   "Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá.":

@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.playback import Media, Playback
+from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.subtitles import Subtitles
 
 # The system's type table differs between machines, so the important types are fixed here.
@@ -17,7 +18,9 @@ _TYPES = {
 }
 
 
-def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -> APIRouter:
+def media_router(
+    accounts: Accounts, playback: Playback, subtitles: Subtitles, preferences: PreferenceStore
+) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}", include_in_schema=False)
 
     @router.api_route("/stream/{token}", methods=["GET", "HEAD"])
@@ -28,6 +31,7 @@ def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -
         range_header: Annotated[str | None, Header(alias="Range")] = None,
     ) -> Response:
         user = await accounts.by_api_key(api_key)
+        wanted = await preferences.of(user.id)
         media = await playback.open(
             token,
             range_header,
@@ -35,6 +39,7 @@ def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -
             max_streams=user.max_streams,
             max_storage_gb=user.max_storage_gb,
             allowed_trackers=user.allowed_trackers,
+            preload_next=wanted.preload_next,
         )
         return _serve(request, media, has_range=range_header is not None)
 
