@@ -740,7 +740,9 @@
             "type": "array"
           },
           "hidden_sources": {
-            "default": [],
+            "default": [
+              "CAM"
+            ],
             "items": {
               "type": "string"
             },
@@ -749,7 +751,7 @@
             "type": "array"
           },
           "hide_3d": {
-            "default": false,
+            "default": true,
             "title": "Hide 3D",
             "type": "boolean"
           },
