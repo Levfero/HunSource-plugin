@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Literal, cast
@@ -32,6 +32,11 @@ class User:
     can_log_in: bool = False  # has a password
     max_streams: int | None = None  # at the same time
     max_age: AgeLimit | None = None  # only gets what is known to be meant for this age too
+    max_storage_gb: int | None = None  # maximum space their torrents may take on the disk
+    allowed_trackers: tuple[str, ...] | None = None  # none: every configured tracker
+
+    def allows_tracker(self, tracker_id: str) -> bool:
+        return self.allowed_trackers is None or tracker_id in self.allowed_trackers
 
 
 class Accounts:
@@ -97,6 +102,22 @@ class Accounts:
     async def limit_age(self, user_id: str, max_age: AgeLimit | None) -> User:
         def change(_: Session, row: UserRow) -> None:
             row.max_age = max_age
+
+        return await self._change(user_id, change)
+
+    async def limit_storage(self, user_id: str, max_storage_gb: int | None) -> User:
+        def change(_: Session, row: UserRow) -> None:
+            row.max_storage_gb = max_storage_gb
+
+        return await self._change(user_id, change)
+
+    async def limit_trackers(self, user_id: str, allowed_trackers: Sequence[str] | None) -> User:
+        def change(_: Session, row: UserRow) -> None:
+            if allowed_trackers is None:
+                row.allowed_trackers = None
+            else:
+                unique = dict.fromkeys(tid.strip() for tid in allowed_trackers if tid.strip())
+                row.allowed_trackers = ",".join(unique)
 
         return await self._change(user_id, change)
 
@@ -230,7 +251,15 @@ def _user(row: UserRow) -> User:
         can_log_in=row.password_hash is not None,
         max_streams=row.max_streams,
         max_age=cast("AgeLimit | None", row.max_age),
+        max_storage_gb=row.max_storage_gb,
+        allowed_trackers=_parse_trackers(row.allowed_trackers),
     )
+
+
+def _parse_trackers(stored: str | None) -> tuple[str, ...] | None:
+    if stored is None:
+        return None
+    return tuple(tid for tid in stored.split(",") if tid)
 
 
 def _free_name(session: Session, name: str) -> str:

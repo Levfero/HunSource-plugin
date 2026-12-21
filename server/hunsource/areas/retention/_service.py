@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine, StoredTorrent
 from hunsource.areas.retention._rules import (
@@ -60,6 +61,7 @@ class KeptTorrent:
     time_left: str | None  # until then, in the tracker's own words
     # When it will be deleted, or if it may still be owed, the earliest it could be; none: not by its age.
     due_at: datetime | None
+    started_by: str | None = None
 
 
 class Retention:
@@ -69,19 +71,29 @@ class Retention:
     from that tracker is deleted.
     """
 
-    def __init__(self, db: Database, settings: SettingsStore, discovery: Discovery, engine: Engine) -> None:
+    def __init__(
+        self,
+        db: Database,
+        settings: SettingsStore,
+        discovery: Discovery,
+        engine: Engine,
+        accounts: Accounts,
+    ) -> None:
         self._db = db
         self._discovery = discovery
         self._engine = engine
+        self._accounts = accounts
         self._settings = settings
         self._noted: dict[str, datetime] = {}
         self._whole: dict[str, bool] = {}  # where it was chosen for the torrent itself
+        self._owners: dict[str, str | None] = {}  # by info_hash: user who started it
         self._answers: dict[str, tuple[float, _Owed]] = {}  # by tracker: when it was asked, and what it said
         self._asking: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
         sources = await self._sources()
         self._whole = {id: row.is_whole for id, row in sources.items() if row.is_whole is not None}
+        self._owners = {id: row.started_by for id, row in sources.items()}
         self._task = asyncio.create_task(self._clean_up_daily(), name="retention")
 
     async def close(self) -> None:
@@ -91,28 +103,92 @@ class Retention:
         await asyncio.gather(*tasks, return_exceptions=True)
 
     async def watched(
-        self, info_hash: str, tracker_id: str, torrent_id: str, *, at: datetime | None = None
+        self,
+        info_hash: str,
+        tracker_id: str,
+        torrent_id: str,
+        *,
+        user_id: str | None = None,
+        at: datetime | None = None,
     ) -> None:
         """Notes that a torrent is watched. Call it before downloading, so that no torrent lacks a source."""
         now = at or utc_now()
         noted = self._noted.get(info_hash)
-        if noted is not None and (now - noted).total_seconds() < _NOTE_SECONDS:
+        if info_hash in self._owners and noted is not None and (now - noted).total_seconds() < _NOTE_SECONDS:
             return
 
-        def work(session: Session) -> None:
+        def work(session: Session) -> str | None:
             if row := session.get(WatchedTorrentRow, info_hash):
                 # The tracker stays the original one: the engine seeds with the .torrent file from there.
                 row.watched_at = now
                 row.was_listed = False  # something new may be downloaded from it now
-            else:
-                session.add(
-                    WatchedTorrentRow(
-                        info_hash=info_hash, tracker_id=tracker_id, torrent_id=torrent_id, watched_at=now
-                    )
+                return row.started_by
+            session.add(
+                WatchedTorrentRow(
+                    info_hash=info_hash,
+                    tracker_id=tracker_id,
+                    torrent_id=torrent_id,
+                    watched_at=now,
+                    started_by=user_id,
                 )
+            )
+            return user_id
 
-        await self._db.run(work)
+        self._owners[info_hash] = await self._db.run(work)
         self._noted[info_hash] = now
+
+    def used_bytes(self, user_id: str) -> int:
+        """How many bytes on the disk count against this user's storage quota."""
+        return sum(
+            _counted_bytes(torrent)
+            for torrent in self._engine.torrents()
+            if self._owners.get(torrent.info_hash) == user_id
+        )
+
+    def total_used_bytes(self) -> int:
+        """How many bytes all torrents take on the disk."""
+        return sum(torrent.size for torrent in self._engine.torrents())
+
+    def free_space(self) -> int:
+        """Free bytes left on the volume where downloads are stored."""
+        return self._engine.free_space()
+
+    def usage_by_user(self) -> dict[str, int]:
+        """Counted bytes on the disk for every user who started at least one torrent."""
+        totals: dict[str, int] = {}
+        for torrent in self._engine.torrents():
+            if owner := self._owners.get(torrent.info_hash):
+                totals[owner] = totals.get(owner, 0) + _counted_bytes(torrent)
+        return totals
+
+    def needed_bytes(
+        self, info_hash: str, tracker_id: str, file_index: int, file_size: int, torrent_size: int
+    ) -> int:
+        """How many extra bytes starting this playback would take against a user's quota."""
+        if self._engine.has_file(info_hash, file_index, file_size):
+            return 0
+        stored = next((t for t in self._engine.torrents() if t.info_hash == info_hash), None)
+        if stored is not None:
+            if stored.is_whole:
+                return 0
+            return max(0, file_size - self._engine.file_done(info_hash, file_index))
+        return torrent_size if self.needs_whole(info_hash, tracker_id) else file_size
+
+    def fits_quota(
+        self,
+        user_id: str,
+        max_storage_gb: int | None,
+        info_hash: str,
+        tracker_id: str,
+        file_index: int,
+        file_size: int,
+        torrent_size: int,
+    ) -> bool:
+        """Whether playing this file stays within the user's storage limit."""
+        if max_storage_gb is None:
+            return True
+        needed = self.needed_bytes(info_hash, tracker_id, file_index, file_size, torrent_size)
+        return needed == 0 or self.used_bytes(user_id) + needed <= max_storage_gb * 1024**3
 
     async def policy(self) -> Policy:
         return await self._settings.load(Policy)
@@ -125,6 +201,7 @@ class Retention:
     async def torrents(self) -> list[KeptTorrent]:
         """Everything on the disk, the most recently watched first."""
         sources, policy, now = await self._sources(), await self.policy(), utc_now()
+        limited = await self._limited_users()
         upcoming = next_cleanup(await self._last_cleanup(), policy)  # in the past if it was missed
         found: list[KeptTorrent] = []
         for torrent in self._engine.torrents():
@@ -140,7 +217,12 @@ class Retention:
             heeds_owed = row is None or self._discovery.heeds_owed(row.tracker_id)
             if not heeds_owed:
                 is_owed = None
-            due = due_at(row.watched_at, policy, was_listed=row.was_listed) if row else None
+            has_quota = row is not None and row.started_by in limited
+            due = (
+                due_at(row.watched_at, policy, was_listed=row.was_listed, has_user_quota=has_quota)
+                if row
+                else None
+            )
             if due and (is_owed is False or not heeds_owed):
                 due = to_utc(max(upcoming, next_cleanup(to_local(due), policy)))
             found.append(
@@ -154,6 +236,7 @@ class Retention:
                     is_owed=is_owed,
                     time_left=owed.get(row.torrent_id) if row and owed else None,
                     due_at=due,
+                    started_by=row.started_by if row else None,
                 )
             )
         self._ask_soon({kept.tracker_id for kept in found if kept.tracker_id})
@@ -277,6 +360,7 @@ class Retention:
     async def _candidates(self, torrents: Iterable[StoredTorrent]) -> list[Candidate]:
         """What could be deleted if its time has come, and the tracker does not mind."""
         sources = await self._sources()
+        limited = await self._limited_users()
         return [
             Candidate(
                 torrent.info_hash,
@@ -286,10 +370,14 @@ class Retention:
                 row.torrent_id,
                 row.watched_at,
                 row.was_listed,
+                has_user_quota=row.started_by in limited,
             )
             for torrent in torrents
             if not torrent.in_use and (row := sources.get(torrent.info_hash)) and not row.is_kept
         ]
+
+    async def _limited_users(self) -> set[str]:
+        return {user.id for user in await self._accounts.all() if user.max_storage_gb is not None}
 
     async def _owed(self, tracker_id: str) -> _Owed:
         if not self._discovery.heeds_owed(tracker_id):
@@ -337,3 +425,9 @@ class Retention:
         await self._db.run(work)
         self._noted.pop(info_hash, None)
         self._whole.pop(info_hash, None)
+        self._owners.pop(info_hash, None)
+
+
+def _counted_bytes(torrent: StoredTorrent) -> int:
+    """Whole-download torrents reserve their full size; partial ones count what is on the disk."""
+    return torrent.full_size if torrent.is_whole else torrent.size

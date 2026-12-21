@@ -3,6 +3,7 @@ import type { PageProps } from "../app";
 import { rich, t } from "../language";
 import { Help } from "../puli";
 import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
+import { StorageUsage } from "./users";
 
 const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
 
@@ -55,6 +56,9 @@ export function PlayerPage({ user }: PageProps) {
         </p>
         <CopyField label={t("Torznab-cím")} value={`${address}/api/torznab`} />
         <CopyField label={t("API-kulcs")} value={key ?? ""} />
+      </Card>
+      <Card title={t("Tárhely")}>
+        <StorageUsage used={user.used_storage_bytes} limitGb={user.max_storage_gb} />
       </Card>
       <Card title={t("Új cím")}>
         <p>

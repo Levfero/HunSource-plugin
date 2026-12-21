@@ -55,6 +55,7 @@ def test_everything_works_on_the_encrypted_address(run_server, catalogs, ncore, 
         # A player that uses the encrypted address gets encrypted links.
         streams = authority.get(port, f"/api/{server.api_key}/stremio/stream/movie/{MOVIE}.json").json()
         assert streams["streams"][0]["url"].startswith(f"https://{NAME}:{port}/api/{server.api_key}/stream/")
+        assert streams["streams"][-1]["externalUrl"] == f"https://{NAME}:{port}"
         assert server.streams("movie", MOVIE)[0]["url"].startswith("http://testserver/api/")
         login = {"name": "anna", "password": PASSWORD}
         answer = authority.get(port, "/web/session", method="POST", json=login)

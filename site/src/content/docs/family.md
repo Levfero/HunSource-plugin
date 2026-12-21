@@ -35,3 +35,16 @@ Amit a korhatár beállítása előtt már elindítottak, azt a lejátszó a meg
 ## Hányan nézhetik egyszerre?
 
 Az **Egyszerre legfeljebb ennyi lejátszás** mezővel felhasználónként korlátozhatod. A szerver maga több lejátszást is bír, a korlát az internetkapcsolatod.
+
+## Tárhelykeret
+
+A **Felhasználók** és a **Lejátszó** oldalon mindig látszik, mennyi tárhelyet foglalnak az adott felhasználó torrentjei (**Foglalt tárhely**). A **Tárhelykeret (GiB)** mezővel megadhatod, hogy egy felhasználó legfeljebb mekkora helyet foglalhat el:
+
+- **Teljes letöltésű trackernél** (vagy teljes letöltésre állított torrentnél) a teljes torrentméret számít bele, egyébként a ténylegesen letöltött rész.
+- **Ami már le van töltve** (akár más felhasználó töltötte le), az nem terheli a keretet, és mindig lejátszható.
+- Ha a maradék keretbe egy találat nem fér bele, a lejátszó elrejti, és egy ⚠️ sorban jelzi a maradék tárhelyet.
+- Ha egy korlátos felhasználó torrentjeit a tracker szerint már nem kell seedelni, a napi takarítás a megszokott megőrzési idő kivárása nélkül felszabadítja a helyet.
+
+## Engedélyezett trackerek
+
+Alapból minden felhasználó az összes beállított trackert használja (**Minden beállított tracker**). Ha kikapcsolod, egyenként kijelölheted, mely trackerekről kereshet és tölthet le az adott felhasználó.

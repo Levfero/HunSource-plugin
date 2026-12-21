@@ -46,4 +46,10 @@ MIGRATIONS: list[list[str]] = [
             = '["language","resolution","seeders"]'""",
     ],
     ["ALTER TABLE users ADD COLUMN max_age INTEGER"],
+    [
+        "ALTER TABLE users ADD COLUMN max_storage_gb INTEGER",
+        "ALTER TABLE watched_torrents ADD COLUMN started_by VARCHAR",
+        "ALTER TABLE torrent_files ADD COLUMN imdb_id VARCHAR",
+    ],
+    ["ALTER TABLE users ADD COLUMN allowed_trackers VARCHAR"],
 ]

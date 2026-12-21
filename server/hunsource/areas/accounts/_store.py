@@ -16,6 +16,8 @@ class UserRow(Table):
     is_admin: Mapped[bool]
     max_streams: Mapped[int | None] = mapped_column(default=None)
     max_age: Mapped[int | None] = mapped_column(default=None)
+    max_storage_gb: Mapped[int | None] = mapped_column(default=None)
+    allowed_trackers: Mapped[str | None] = mapped_column(default=None)  # comma-separated IDs; none: all
 
 
 class SessionRow(Table):

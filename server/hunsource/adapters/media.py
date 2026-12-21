@@ -28,7 +28,14 @@ def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -
         range_header: Annotated[str | None, Header(alias="Range")] = None,
     ) -> Response:
         user = await accounts.by_api_key(api_key)
-        media = await playback.open(token, range_header, viewer=user.id, max_streams=user.max_streams)
+        media = await playback.open(
+            token,
+            range_header,
+            viewer=user.id,
+            max_streams=user.max_streams,
+            max_storage_gb=user.max_storage_gb,
+            allowed_trackers=user.allowed_trackers,
+        )
         return _serve(request, media, has_range=range_header is not None)
 
     @router.api_route("/subtitles/{token}/{file_name}", methods=["GET", "HEAD"])
@@ -39,11 +46,11 @@ def media_router(accounts: Accounts, playback: Playback, subtitles: Subtitles) -
         file_name: str,
         range_header: Annotated[str | None, Header(alias="Range")] = None,
     ) -> Response:
-        await accounts.by_api_key(api_key)
+        user = await accounts.by_api_key(api_key)
         if request.method == "HEAD":  # must not start a download
-            await playback.open(token, None)
+            await playback.open(token, None, allowed_trackers=user.allowed_trackers)
             return Response(media_type=_content_type(file_name))
-        content = await subtitles.open(token, file_name, range_header)
+        content = await subtitles.open(token, file_name, range_header, allowed_trackers=user.allowed_trackers)
         if not isinstance(content, bytes):
             return _serve(request, content, has_range=range_header is not None)
         return Response(content, headers={"Cache-Control": "no-store"}, media_type=_content_type(file_name))

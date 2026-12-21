@@ -25,7 +25,8 @@ description: A HunSource funkciói részletesen, a kereséstől a seedelésig.
 - **Saját sorrend:** seederek száma, nyelv, felbontás, forrás, HDR, hangformátum vagy tracker szerint.
 - **Elrejtheted, ami nem kell:** CAM, 3D, HDR, AV1 vagy x265, túl nagy fájlok, kevés seeder.
 - **Felbontásonként csak a legjobbak,** ha túl hosszú a lista.
-- **Ami már megvan, az elöl áll.** Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
+- **Ami már megvan, az elöl áll,** és a megkezdett fájloknál a letöltöttségi százalék is látszik. Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
+- **Külön „HunSource – Letöltve” sáv** a lejátszóban a szerveren lévő letöltött és megkezdett filmekkel, sorozatokkal.
 - **Saját kinézet:** három kész kártya, vagy saját sablon élő előnézettel. Az AIOStreams sablonjait is ismeri.
 
 Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) oldalon.
@@ -49,7 +50,7 @@ Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) o
 
 - **Külön felhasználó mindenkinek,** saját címmel, streamlistával és előzménnyel.
 - **[Korhatár](../family/) gyereknek:** 6, 12, 16 vagy 18 év, a magyar besorolás szerint. Aminek nem ismert a besorolása, azt nem adja.
-- **Látszik, ki mit néz,** és korlátozhatod, hány lejátszás mehet egyszerre.
+- **Látszik, ki mit néz,** korlátozhatod, hány lejátszás mehet egyszerre, és felhasználónként **tárhelykeretet** is beállíthatsz.
 
 ## Biztonság
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from hunsource.adapters.web.access import Access
+from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import available_trackers
 from hunsource.areas.engine import Engine, TorrentDetails
 from hunsource.areas.retention import KeptTorrent, Retention
@@ -31,6 +32,7 @@ class TorrentView(BaseModel):
     peers: int
     download_rate: int
     upload_rate: int
+    started_by: str | None = None
 
 
 class Keeping(BaseModel):
@@ -46,14 +48,25 @@ class StorageView(BaseModel):
     free_space: int
 
 
-def torrents_router(retention: Retention, engine: Engine, access: Access) -> APIRouter:
+class CleanupResult(BaseModel):
+    removed: list[str]
+
+
+def torrents_router(retention: Retention, engine: Engine, accounts: Accounts, access: Access) -> APIRouter:
     router = APIRouter(prefix="/torrents", dependencies=[Depends(access.admin)])
 
     @router.get("")
     async def list_torrents() -> StorageView:
+        names = {user.id: user.name for user in await accounts.all()}
         return StorageView(
-            torrents=[_view(kept) for kept in await retention.torrents()], free_space=engine.free_space()
+            torrents=[_view(kept, names) for kept in await retention.torrents()],
+            free_space=engine.free_space(),
         )
+
+    @router.post("/cleanup")
+    async def clean_up_now() -> CleanupResult:
+        """Runs the same check as the daily cleanup right now, and returns what was deleted."""
+        return CleanupResult(removed=await retention.clean_up())
 
     @router.get("/{info_hash}")
     async def read_torrent(info_hash: str) -> TorrentDetails:
@@ -78,7 +91,7 @@ def torrents_router(retention: Retention, engine: Engine, access: Access) -> API
     return router
 
 
-def _view(kept: KeptTorrent) -> TorrentView:
+def _view(kept: KeptTorrent, names: dict[str, str]) -> TorrentView:
     torrent = kept.torrent
     tracker = available_trackers().get(kept.tracker_id or "")
     return TorrentView(
@@ -100,6 +113,7 @@ def _view(kept: KeptTorrent) -> TorrentView:
         peers=torrent.peers,
         download_rate=torrent.download_rate,
         upload_rate=torrent.upload_rate,
+        started_by=names.get(kept.started_by) if kept.started_by else None,
     )
 
 
