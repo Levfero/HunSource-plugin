@@ -84,6 +84,14 @@ def test_next_episode_starts_without_the_network(run_server, pack):
         assert viewer.watch(2, EPISODE - PIECE) == second[-PIECE:]
 
 
+def test_next_episode_preload_can_be_turned_off(run_server, pack):
+    with run_server() as server:
+        server.prefer(preload_next=False)
+        viewer = Viewer(server)
+        viewer.watch(1)
+        assert viewer.pieces_after_preload() == 20
+
+
 def test_next_episode_waits_until_this_one_is_downloaded(run_server, pack):
     with run_server() as server:
         viewer = Viewer(server)

@@ -85,6 +85,22 @@ Az is jó, ha **csak a filmek** kerülnek a nagy lemezre, a beállítások pedig
 
 Ezt az első indítás előtt érdemes eldönteni, mert a meglévő adatok nem költöznek át maguktól.
 
+## Környezeti változók és aláírókulcs
+
+A legtöbb beállítást a webes felületen adod meg, csak az indulás előtt szükséges értékek kerülnek a `compose.yaml` `environment` részébe:
+
+| Változó | Alapérték | Mire való? |
+| :--- | :--- | :--- |
+| `TZ` | `Europe/Budapest` | Időzóna (a napi takarítás és a napló órájához) |
+| `HUNSOURCE_PUBLIC_URL` | *(üres)* | Külső cím (`https://film.sajatdomain.hu`), ha [fordított proxy vagy Cloudflare Tunnel](../remote/) mögött fut |
+| `HUNSOURCE_PORT` | `7070` | A HTTP szerver portja a konténeren belül |
+| `HUNSOURCE_HTTPS_PORT` | `7443` | A beépített HTTPS portja, ha be van kapcsolva |
+| `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | Mely hálózati címeken és porton figyeljen a torrentmotor |
+
+:::note[Nem kell külön `SESSION_SECRET` változó]
+A HunSource első induláskor automatikusan generál egy biztonságos aláírókulcsot a `/data/signing.key` fájlba (ez írja alá a lejátszási linkeket). Ezt nem kell kézzel megadnod, viszont **ne töröld** és a saját szervermentéseidbe is vedd bele: ha elveszik, a lejátszókban elmentett *Folytatás* (*Continue Watching*) linkek érvénytelenné válnak.
+:::
+
 ## Frissítés
 
 ```sh

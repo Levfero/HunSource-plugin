@@ -740,7 +740,9 @@
             "type": "array"
           },
           "hidden_sources": {
-            "default": [],
+            "default": [
+              "CAM"
+            ],
             "items": {
               "type": "string"
             },
@@ -749,7 +751,7 @@
             "type": "array"
           },
           "hide_3d": {
-            "default": false,
+            "default": true,
             "title": "Hide 3D",
             "type": "boolean"
           },
@@ -830,6 +832,11 @@
           "player_search": {
             "default": true,
             "title": "Player Search",
+            "type": "boolean"
+          },
+          "preload_next": {
+            "default": true,
+            "title": "Preload Next",
             "type": "boolean"
           },
           "resolutions": {

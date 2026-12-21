@@ -33,6 +33,7 @@ While watching a series, once the current episode has finished downloading to di
 - It stays out of your way because it only starts once the current episode is completely on disk.
 - It never starts a separate torrent (so it never adds extra seeding obligations).
 - When your player switches to the next episode, it starts right away without buffering.
+- On by default, and can be toggled per user under **Stream list → Preloading** (**Preload next episode**).
 
 ## Download indicators on results
 

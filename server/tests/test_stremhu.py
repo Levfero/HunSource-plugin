@@ -156,7 +156,10 @@ def test_accounts_and_preferences_are_translated(old, monkeypatch):
         borrow_subtitles=True,
     )
     assert bela == Preferences(
-        languages=("eng",), order=("language", "resolution", "seeders"), hidden_sources=("CAM",)
+        languages=("eng",),
+        order=("language", "resolution", "seeders"),
+        hidden_sources=("CAM",),
+        hide_3d=False,
     )
 
 

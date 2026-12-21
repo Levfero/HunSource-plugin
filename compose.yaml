@@ -3,8 +3,7 @@ name: hunsource-plugin
 
 services:
   hunsource:
-    build: .
-    image: hunsource-plugin
+    image: ghcr.io/levfero/hunsource-plugin:latest
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Europe/Budapest}  # the clock of the daily cleanup

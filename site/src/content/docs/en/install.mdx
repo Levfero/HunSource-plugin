@@ -85,6 +85,22 @@ It is also fine if **only the movies** go to the large disk, and the settings st
 
 Decide this before the first start, because existing data does not move by itself.
 
+## Environment variables and signing key
+
+Most settings live in the web interface; only values needed before startup go under `environment` in `compose.yaml`:
+
+| Variable | Default | What it is for |
+| :--- | :--- | :--- |
+| `TZ` | `Europe/Budapest` | Time zone (for the daily cleanup hour and logs) |
+| `HUNSOURCE_PUBLIC_URL` | *(empty)* | Public URL (`https://movies.yourdomain.com`) when behind a [reverse proxy or Cloudflare Tunnel](../remote/) |
+| `HUNSOURCE_PORT` | `7070` | HTTP port inside the container |
+| `HUNSOURCE_HTTPS_PORT` | `7443` | Built-in HTTPS port, if enabled |
+| `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | Network addresses and port the torrent engine listens on |
+
+:::note[No manual `SESSION_SECRET` needed]
+On its first start, HunSource automatically creates a secure signing key in `/data/signing.key` (used to sign playback links). You do not need to pass a secret environment variable, just **do not delete** this file and include it in your server backups: if it is lost, *Continue Watching* links saved in your players stop working.
+:::
+
 ## Updating
 
 ```sh

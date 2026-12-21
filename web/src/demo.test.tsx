@@ -48,7 +48,7 @@ test("filters demo log entries and previews card templates", async () => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      card: { name: "{stream.resolution}", description: "{addon.name} {stream.size}" },
+      card: { name: "{stream.resolution}", description: "{addon.name} {stream.size::sbytes2}" },
       text_language: "en",
       languages: ["hun"],
     }),
@@ -56,6 +56,42 @@ test("filters demo log entries and previews card templates", async () => {
   expect(preview.status).toBe(200);
   expect(preview.body.examples[0].name).toBe("2160p");
   expect(preview.body.examples[0].description).toContain("24.6 GiB");
+});
+
+test("renders all four demo card presets cleanly in Hungarian and English", async () => {
+  const { body: cards } = await call("/web/cards");
+  expect(cards.presets.map((preset: { id: string }) => preset.id)).toEqual([
+    "default",
+    "short",
+    "classic",
+    "cinema",
+  ]);
+  for (const preset of cards.presets) {
+    for (const text_language of ["hu", "en"]) {
+      const { status, body } = await call("/web/cards/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ card: preset.card, text_language, languages: ["hun"] }),
+      });
+      expect(status).toBe(200);
+      expect(body.unknown, `${preset.id}/${text_language}`).toEqual([]);
+      expect(body.examples).toHaveLength(4);
+      for (const example of body.examples) {
+        expect(example.name).not.toContain("{");
+        expect(example.description).not.toContain("{");
+      }
+    }
+  }
+  const { body: standard } = await call("/web/cards/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ card: cards.presets[0].card, text_language: "hu", languages: ["hun"] }),
+  });
+  expect(standard.examples[0].name).toContain("🟣 4K · DV · ⚡ Letöltve");
+  expect(standard.examples[0].description).toContain("WEB-DL · HEVC · Netflix · Extended");
+  expect(standard.examples[1].name).toContain("🕒 Legutóbb használt");
+  expect(standard.examples[1].name).toContain("🔵 Full HD · ⬇️ 42%");
+  expect(standard.examples[1].description).toContain("BluRay · AVC");
 });
 
 test("allows VPN test probe and blocks mutating requests cleanly", async () => {
@@ -75,20 +111,20 @@ test("allows VPN test probe and blocks mutating requests cleanly", async () => {
 test("renders every admin page in front of demoFetch without errors", async () => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("fetch", (request: Request) => demoFetch(request));
-  const pages: [string, string][] = [
-    ["/", "Lejátszó"],
-    ["/lista", "Streamlista"],
-    ["/eszkoz", "Eszköz párosítása"],
-    ["/fiok", "Fiókom"],
-    ["/lejatszasok", "Lejátszások"],
-    ["/trackerek", "Trackerek"],
-    ["/torrentek", "Torrentek"],
-    ["/felhasznalok", "Felhasználók"],
-    ["/vpn", "VPN"],
-    ["/szerver", "Szerver"],
-    ["/naplo", "Napló"],
+  const pages: [string, string, number][] = [
+    ["/", "Lejátszó", 1],
+    ["/lista", "Streamlista", 1],
+    ["/eszkoz", "Eszköz párosítása", 1],
+    ["/fiok", "Fiókom", 1],
+    ["/lejatszasok", "Legutóbb", 2],
+    ["/trackerek", "Trackerek", 1],
+    ["/torrentek", "Torrentek", 1],
+    ["/felhasznalok", "Felhasználók", 1],
+    ["/vpn", "VPN", 1],
+    ["/szerver", "Szerver", 1],
+    ["/naplo", "Napló", 1],
   ];
-  for (const [route, heading] of pages) {
+  for (const [route, heading, level] of pages) {
     cleanup();
     queryClient.clear();
     window.location.hash = `#${route}`;
@@ -97,7 +133,7 @@ test("renders every admin page in front of demoFetch without errors", async () =
         <App />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level, name: heading })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   }
 });

@@ -4,11 +4,11 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
-export function Page(props: { title: string; intro?: ReactNode; isWide?: boolean; children: ReactNode }) {
+export function Page(props: { title?: string; intro?: ReactNode; isWide?: boolean; children: ReactNode }) {
   const { title, intro, isWide, children } = props;
   return (
     <main className={isWide ? "wide" : undefined}>
-      <h1>{title}</h1>
+      {title && <h1>{title}</h1>}
       {intro && <p className="intro">{intro}</p>}
       {children}
     </main>
@@ -41,13 +41,21 @@ export function Card({
 export function Field(props: {
   label: string;
   hint?: ReactNode;
+  aside?: ReactNode;
   children: (input: { id: string; "aria-describedby"?: string }) => ReactNode;
 }) {
   const id = useId();
   const hintId = props.hint ? `${id}-hint` : undefined;
   return (
     <div className="field">
-      <label htmlFor={id}>{props.label}</label>
+      {props.aside ? (
+        <div className="label-head">
+          <label htmlFor={id}>{props.label}</label>
+          {props.aside}
+        </div>
+      ) : (
+        <label htmlFor={id}>{props.label}</label>
+      )}
       {props.children({ id, "aria-describedby": hintId })}
       {props.hint && (
         <small id={hintId} className="hint">
@@ -61,10 +69,11 @@ export function Field(props: {
 export function Check(props: {
   label: string;
   hint?: string;
+  aside?: ReactNode;
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {
-  return (
+  const control = (
     <label className="check">
       <input
         type="checkbox"
@@ -76,6 +85,15 @@ export function Check(props: {
         {props.hint && <small className="hint">{props.hint}</small>}
       </span>
     </label>
+  );
+  if (!props.aside) {
+    return control;
+  }
+  return (
+    <div className="check-head">
+      {control}
+      {props.aside}
+    </div>
   );
 }
 

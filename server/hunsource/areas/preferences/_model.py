@@ -34,15 +34,16 @@ class Preferences(BaseModel):
     trackers: tuple[str, ...] = Field(default=(), max_length=20)  # their identifiers
     # What most people have plays the most reliably, so without a choice that comes first.
     order: tuple[Criterion, ...] = Field(default=("seeders", "language", "resolution"), min_length=1)
-    hidden_sources: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "DVD"
+    hidden_sources: tuple[str, ...] = Field(default=("CAM",), max_length=10)  # e.g. "DVD"
     hidden_codecs: tuple[str, ...] = Field(default=(), max_length=10)  # e.g. "AV1"
     hide_hdr: bool = False
-    hide_3d: bool = False
+    hide_3d: bool = True
     min_seeders: int = Field(default=0, ge=0, le=1000)
     max_size_gb: int | None = Field(default=None, ge=1, le=1000)
     max_per_resolution: int | None = Field(default=None, ge=1, le=100)  # only the best few
     # Offers the subtitle of another torrent if the watched one has none. That torrent has to be seeded too.
     borrow_subtitles: bool = False
+    preload_next: bool = True  # loads the start and subtitles of the next episode from the same pack
     player_search: bool = True  # typing a title in the player also searches the trackers
     downloaded_catalog: bool = False  # shows downloaded and started torrents as a row in the player
     show_storage: bool = True  # shows a storage summary card in the player's stream list

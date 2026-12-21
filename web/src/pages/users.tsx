@@ -48,30 +48,7 @@ function UserCard({
   const remove = api.useMutation("delete", "/web/users/{user_id}");
 
   return (
-    <Card
-      title={isMe ? t("{name} (te)", { name: user.name }) : user.name}
-      aside={
-        !isMe && (
-          <Help about={t("Mit tud a korhatár?")}>
-            <p>
-              {t(
-                "A magyar besorolást veszi a TMDb-ről. Ha az nincs, akkor a németet, a hollandot, a franciát, a britet vagy az amerikait, ebben a sorrendben.",
-              )}
-            </p>
-            <p>
-              {t(
-                "A lejátszó a korhatáros filmek adatlapját is megmutathatja, de lejátszható találatot nem kap hozzájuk. A trackereken név szerint keresni ilyenkor nem lehet, mert egy torrent nevéből nem derül ki, kinek való.",
-              )}
-            </p>
-            <p>
-              {t(
-                "A felhasználó ezt nem tudja átállítani. Amit korábban már elindított, azt a lejátszója a megjegyzett linkkel még folytathatja.",
-              )}
-            </p>
-          </Help>
-        )
-      }
-    >
+    <Card title={isMe ? t("{name} (te)", { name: user.name }) : user.name}>
       {!user.can_log_in && (
         <p className="hint">{t("Nincs jelszava: csak a lejátszót használhatja, ide nem léphet be.")}</p>
       )}
@@ -125,6 +102,25 @@ function AgeLimit({ user }: { user: User }) {
         hint={t(
           "Csak olyan filmet és sorozatot ad, amely ennyi idős nézőnek is való. Amiről ez nem tudható, azt sem.",
         )}
+        aside={
+          <Help about={t("Mit tud a korhatár?")}>
+            <p>
+              {t(
+                "A magyar besorolást veszi a TMDb-ről. Ha az nincs, akkor a németet, a hollandot, a franciát, a britet vagy az amerikait, ebben a sorrendben.",
+              )}
+            </p>
+            <p>
+              {t(
+                "A lejátszó a korhatáros filmek adatlapját is megmutathatja, de lejátszható találatot nem kap hozzájuk. A trackereken név szerint keresni ilyenkor nem lehet, mert egy torrent nevéből nem derül ki, kinek való.",
+              )}
+            </p>
+            <p>
+              {t(
+                "A felhasználó ezt nem tudja átállítani. Amit korábban már elindított, azt a lejátszója a megjegyzett linkkel még folytathatja.",
+              )}
+            </p>
+          </Help>
+        }
       >
         {(field) => <Select {...field} options={AGES} value={String(user.max_age ?? "")} onChange={set} />}
       </Field>
@@ -147,7 +143,19 @@ function StreamLimit({ user }: { user: User }) {
 
   return (
     <form onSubmit={submit} onChange={() => change.reset()}>
-      <Field label={t("Egyszerre legfeljebb ennyi lejátszás")} hint={t("Üresen nincs korlát.")}>
+      <Field
+        label={t("Egyszerre legfeljebb ennyi lejátszás")}
+        hint={t("Üresen nincs korlát.")}
+        aside={
+          <Help about={t("Mire jó a lejátszási korlát?")}>
+            <p>
+              {t(
+                "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.",
+              )}
+            </p>
+          </Help>
+        }
+      >
         {(field) => (
           <div className="row">
             <input
@@ -208,6 +216,20 @@ function StorageLimit({ user }: { user: User }) {
         hint={t(
           "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.",
         )}
+        aside={
+          <Help about={t("Hogyan számolódik a tárhelykeret?")}>
+            <p>
+              {t(
+                "Ha a felhasználó új letöltést indít, annak mérete hozzáadódik a foglalt tárhelyéhez: teljes letöltésű trackernél az egész torrent, egyébként csak a lemezre került rész.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Ami már le van töltve a szerveren, azt keret nélkül is elindíthatja. Ha a napi vagy kézi takarítás töröl egy torrentet, a felszabaduló hely azonnal visszakerül a keretébe.",
+              )}
+            </p>
+          </Help>
+        }
       >
         {(field) => (
           <div className="row">
@@ -246,7 +268,21 @@ function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["Trac
 
   return (
     <fieldset className="options">
-      <legend>{t("Engedélyezett trackerek")}</legend>
+      <div className="label-head">
+        <legend>{t("Engedélyezett trackerek")}</legend>
+        <Help about={t("Mire jó a tracker-korlátozás?")}>
+          <p>
+            {t(
+              "Alapból minden felhasználó az összes beállított trackerről kap találatokat. Ha kikapcsolod, kiválaszthatod, mely trackerekről kereshet és indíthat lejátszást.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Hasznos például, ha egy családtagnak csak a részleges letöltést támogató trackereket engeded, a szigorúbb vagy teljes letöltést kérő oldalakat pedig elrejted előle.",
+            )}
+          </p>
+        </Help>
+      </div>
       <Check
         label={t("Minden beállított tracker")}
         hint={t("Kikapcsolva megadhatod, mely trackerekről kereshet és tölthet le.")}

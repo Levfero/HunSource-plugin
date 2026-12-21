@@ -81,8 +81,15 @@ MORE = [
     ],
 )
 def test_order_by_the_other_criteria(preferences, expected):
-    arranged = arrange(Findings(tuple(MORE), ()), Preferences(**preferences))
+    arranged = arrange(Findings(tuple(MORE), ()), Preferences(**{"hide_3d": False, **preferences}))
     assert [item.torrent_id for item in arranged.sources] == expected
+
+
+def test_defaults_hide_cam_and_3d_and_do_not_borrow_subtitles():
+    defaults = Preferences()
+    assert defaults.hidden_sources == ("CAM",)
+    assert defaults.hide_3d is True
+    assert defaults.borrow_subtitles is False
 
 
 @pytest.mark.parametrize(
