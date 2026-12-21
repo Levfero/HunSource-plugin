@@ -92,11 +92,57 @@ def test_unknown_torrent(run_server, identifier, status):
         assert answer.status_code == status
 
 
-def test_manifest_offers_the_search(run_server):
+def test_manifest_offers_the_search_and_downloaded_catalogs(run_server):
     with run_server() as server:
         manifest = server.client.get(f"/api/{server.api_key}/stremio/manifest.json").json()
-        assert [catalog["type"] for catalog in manifest["catalogs"]] == ["movie", "series"]
+        assert [(catalog["id"], catalog["type"]) for catalog in manifest["catalogs"]] == [
+            ("search", "movie"),
+            ("search", "series"),
+            ("downloaded", "movie"),
+            ("downloaded", "series"),
+        ]
         assert "hunsource:" in manifest["resources"][0]["idPrefixes"]
+
+
+def downloaded(server, kind: str) -> list[dict]:
+    return server.client.get(f"/api/{server.api_key}/stremio/catalog/{kind}/downloaded.json").json()["metas"]
+
+
+def test_downloaded_catalog_lists_started_and_completed_torrents(run_server, ncore, season, tmp_path):
+    with Swarm(tmp_path / "movie-seed", "Magyar.Film.2024.1080p", {"film.mkv": 4 * PIECE}) as movie:
+        ncore.add("8", movie.torrent, imdb_id="tt1234567", seeders=3)
+        with run_server() as server:
+            assert downloaded(server, "movie") == []
+            assert downloaded(server, "series") == []
+
+            # Download the whole movie (known IMDb ID) and only one episode of the series (no IMDb ID).
+            stream = server.streams("movie", "tt1234567")[0]
+            assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
+            (found_series,) = search(server, "series", "magyar musor")
+            first_ep = meta(server, "series", found_series["id"])["videos"][0]
+            ep_stream = server.streams("series", first_ep["id"])[0]
+            assert (
+                server.client.get(server.path(ep_stream)).content == season.contents["S04/Musor.S04E01.mkv"]
+            )
+
+            (listed_movie,) = downloaded(server, "movie")
+            assert listed_movie["id"] == "tt1234567"
+            assert "tt1234567" in listed_movie["poster"]
+            assert "⚡ Letöltve" in listed_movie["description"]
+
+            (listed_series,) = downloaded(server, "series")
+            assert listed_series["id"] == "hunsource:ncore:7"
+            assert "⬇️ " in listed_series["description"]
+
+            server.prefer(downloaded_catalog=False)
+            assert downloaded(server, "movie") == []
+            assert downloaded(server, "series") == []
+
+            server.prefer(downloaded_catalog=True)
+            user = server.call(server.services.accounts.by_api_key, server.api_key)
+            server.call(server.services.accounts.limit_age, user.id, 12)
+            assert downloaded(server, "movie") == []
+            assert downloaded(server, "series") == []
 
 
 def test_settings_button_of_the_player_opens_the_web_page(run_server):

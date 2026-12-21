@@ -195,11 +195,21 @@ def huntorrent() -> Site:
             return html(first + '<a class="ht-pager-btn" href="/browse/?page=2">Következő</a>')
         return html(poster + '<a class="ht-pager-btn" href="/browse/?page=1">Előző</a>')
 
-    owed = '<a href="/userdetails.php?id=77">én</a><a href="/torrent/huntorrent/1">F</a>'
+    def activity(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("view") == "completed":
+            return html('<table class="seed-obligations-table"><tbody></tbody></table>')
+        return html(
+            '<a href="/userdetails.php?id=77">én</a>'
+            '<table class="seed-obligations-table"><tbody>'
+            '<tr><td data-label="Torrent / méret">'
+            '<a href="https://huntorrent.org/details/1">F</a>'
+            "</td></tr></tbody></table>"
+        )
+
     return Site(
         huntorrent_login,
         "/login/",
-        {"/browse/": browse, "/seedkotelezettseg.php": lambda _: html(owed)},
+        {"/browse/": browse, "/activity": activity},
         logged_in=True,  # every request is judged by its cookie
     )
 
@@ -444,7 +454,7 @@ async def test_huntorrent_goes_on_with_the_session_of_the_browser(caplog):
     site = huntorrent()
     tracker = huntorrent_tracker(site, f"Cookie: lang=hu; {HT_COOKIE};")
     assert len(await tracker.search(Query(IMDB))) == 2
-    assert await tracker.download("https://huntorrent.org/seedkotelezettseg.php")
+    assert await tracker.download("https://huntorrent.org/activity")
     assert {request.method for request in site.requests} == {"GET"}
     assert {request.headers["user-agent"] for request in site.requests} == {HT_BROWSER}
     assert "abc123" not in caplog.text + repr(tracker.credentials)
@@ -543,4 +553,57 @@ async def test_huntorrent_cookie_is_followed_when_the_site_replaces_it():
     with pytest.raises(NotAllowed):
         await tracker.owed_seeds()
     assert tracker.credentials == good
+    await tracker.close()
+
+
+async def test_huntorrent_activity_reads_remaining_time_pages_and_settled():
+    site = huntorrent()
+
+    def activity(request: httpx.Request) -> httpx.Response:
+        view, page = request.url.params.get("view"), request.url.params.get("p", "1")
+        if view == "completed":
+            return html(
+                '<table class="seed-obligations-table"><tbody>'
+                '<tr><td data-label="Torrent / méret"><a href="/details/9">Kész</a></td></tr>'
+                "</tbody></table>"
+            )
+        if page == "1":
+            return html(
+                '<table class="seed-obligations-table"><tbody>'
+                '<tr><td data-label="Torrent / méret"><a href="https://huntorrent.org/details/1">Egy</a></td>'
+                '<td data-label="Seedidő">17,5 óra<small>Hátralévő: 30,5 óra</small>'
+                '<small class="seed-partial-state">Részleges seeder · Hátralévő adat: 726 MB</small>'
+                "</td></tr>"
+                "</tbody></table>"
+                '<nav class="list-pagination" data-page="1" data-pages="2"></nav>'
+            )
+        return html(
+            '<table class="seed-obligations-table"><tbody>'
+            '<tr><td data-label="Torrent / méret"><a href="/torrent/huntorrent/4">Kettő</a></td></tr>'
+            "</tbody></table>"
+            '<nav class="list-pagination" data-page="2" data-pages="2"></nav>'
+        )
+
+    site.pages["/activity"] = activity
+    tracker = huntorrent_tracker(site)
+    assert await tracker.owed_seeds() == {"1": "30,5 óra", "4": None}
+    assert await tracker.settled_seeds() == {"9"}
+    await tracker.close()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "<div>Megváltozott oldal</div>",
+        '<table class="seed-obligations-table"><tbody><tr><td>Nincs link</td></tr></tbody></table>',
+        '<table class="seed-obligations-table"><tbody></tbody></table>'
+        '<nav class="list-pagination" data-page="1" data-pages="99"></nav>',
+    ],
+)
+async def test_huntorrent_activity_refuses_unreadable_list(body: str):
+    site = huntorrent()
+    site.pages["/activity"] = lambda _: html(body)
+    tracker = huntorrent_tracker(site)
+    with pytest.raises(Unavailable):
+        await tracker.owed_seeds()
     await tracker.close()

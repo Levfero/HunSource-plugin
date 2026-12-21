@@ -10,6 +10,7 @@ from hunsource.adapters.web.access import Access, UserView, start_session, view
 from hunsource.areas.accounts import Accounts, AgeLimit, User
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.preferences import Preferences, PreferenceStore
+from hunsource.areas.retention import Retention
 from hunsource.core.errors import InvalidRequest
 
 
@@ -24,6 +25,8 @@ class UserChange(BaseModel):
     is_admin: bool
     max_streams: int | None = Field(default=None, ge=1, le=100)  # at the same time
     max_age: AgeLimit | None  # without a default, so that it cannot be lifted by accident
+    max_storage_gb: int | None = Field(default=None, ge=1, le=1_000_000)
+    allowed_trackers: list[str] | None = Field(default=None, max_length=50)  # none: all configured trackers
 
 
 class PasswordChange(BaseModel):
@@ -35,6 +38,7 @@ def users_router(
     accounts: Accounts,
     preferences: PreferenceStore,
     metadata: Metadata,
+    retention: Retention,
     access: Access,
     addresses: Addresses,
 ) -> APIRouter:
@@ -44,7 +48,11 @@ def users_router(
 
     @router.get("", dependencies=admin)
     async def list_users(request: Request) -> list[UserView]:
-        return [view(user, addresses.of(request)) for user in await accounts.all()]
+        usage = retention.usage_by_user()
+        return [
+            view(user, addresses.of(request), used_storage_bytes=usage.get(user.id, 0))
+            for user in await accounts.all()
+        ]
 
     @router.post("", dependencies=admin, status_code=201)
     async def add_user(request: Request, new: NewUser) -> UserView:
@@ -59,7 +67,13 @@ def users_router(
         await accounts.set_admin(user_id, change.is_admin)
         await accounts.limit_age(user_id, change.max_age)
         await accounts.limit_streams(user_id, change.max_streams)
-        return view(await accounts.rename(user_id, change.name), addresses.of(request))
+        await accounts.limit_storage(user_id, change.max_storage_gb)
+        await accounts.limit_trackers(user_id, change.allowed_trackers)
+        return view(
+            await accounts.rename(user_id, change.name),
+            addresses.of(request),
+            used_storage_bytes=retention.used_bytes(user_id),
+        )
 
     @router.delete("/{user_id}", status_code=204)
     async def delete_user(user_id: str, asking: Annotated[User, Depends(access.admin)]) -> None:
@@ -84,7 +98,11 @@ def users_router(
 
     @router.post("/{user_id}/key", dependencies=self_or_admin)
     async def renew_key(request: Request, user_id: str) -> UserView:
-        return view(await accounts.renew_api_key(user_id), addresses.of(request))
+        return view(
+            await accounts.renew_api_key(user_id),
+            addresses.of(request),
+            used_storage_bytes=retention.used_bytes(user_id),
+        )
 
     @router.get("/{user_id}/preferences", dependencies=self_or_admin)
     async def read_preferences(user_id: str) -> Preferences:

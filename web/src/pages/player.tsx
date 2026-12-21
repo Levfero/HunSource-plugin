@@ -1,8 +1,10 @@
 import { api } from "../api";
 import type { PageProps } from "../app";
+import { IS_DEMO } from "../demo";
 import { rich, t } from "../language";
 import { Help } from "../puli";
 import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
+import { StorageUsage } from "./users";
 
 const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
 
@@ -56,6 +58,9 @@ export function PlayerPage({ user }: PageProps) {
         <CopyField label={t("Torznab-cím")} value={`${address}/api/torznab`} />
         <CopyField label={t("API-kulcs")} value={key ?? ""} />
       </Card>
+      <Card title={t("Tárhely")}>
+        <StorageUsage used={user.used_storage_bytes} limitGb={user.max_storage_gb} />
+      </Card>
       <Card title={t("Új cím")}>
         <p>
           {t(
@@ -100,9 +105,15 @@ function Catalogues() {
           "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel.",
         )}
       </p>
-      <a className="button" href="/aiometadata-config-levfero.json" download>
-        {t("Kész beállítás letöltése")}
-      </a>
+      {IS_DEMO ? (
+        <a className="button" href="./aiometadata-config-levfero.json" download>
+          {t("Kész beállítás letöltése")}
+        </a>
+      ) : (
+        <a className="button" href="/aiometadata-config-levfero.json" download>
+          {t("Kész beállítás letöltése")}
+        </a>
+      )}
       <ol className="steps">
         <li>
           {rich("Nyisd meg ezt az oldalt: {link}", {

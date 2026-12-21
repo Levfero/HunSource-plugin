@@ -17,10 +17,13 @@ class UserView(BaseModel):
     can_log_in: bool
     max_streams: int | None
     max_age: AgeLimit | None
+    max_storage_gb: int | None
+    used_storage_bytes: int
+    allowed_trackers: list[str] | None
     addon_url: str  # contains the user's key
 
 
-def view(user: User, address: str) -> UserView:
+def view(user: User, address: str, *, used_storage_bytes: int = 0) -> UserView:
     return UserView(
         id=user.id,
         name=user.name,
@@ -28,6 +31,9 @@ def view(user: User, address: str) -> UserView:
         can_log_in=user.can_log_in,
         max_streams=user.max_streams,
         max_age=user.max_age,
+        max_storage_gb=user.max_storage_gb,
+        used_storage_bytes=used_storage_bytes,
+        allowed_trackers=list(user.allowed_trackers) if user.allowed_trackers is not None else None,
         addon_url=f"{address}/api/{user.api_key}/stremio/manifest.json",
     )
 

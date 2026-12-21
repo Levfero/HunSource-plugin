@@ -12,11 +12,13 @@ A **Streamlista** oldalon állítod be, mit látsz a lejátszóban.
 - **Sorrend:** alapból a legtöbb seederrel rendelkező az első. Ami már letöltődött, vagy amit legutóbb néztél, az mindig megelőzi.
 - **Felbontásonként csak a legjobbak:** ha túl hosszú a lista, minden felbontásból csak az első néhány marad.
 - **Ezeket ne mutassa:** amit a tévéd nem tud lejátszani (HDR, AV1, x265), vagy amit nem szeretnél (CAM, 3D).
-- **A találatok kinézete:** kész kártyák közül választhatsz, vagy sajátot készíthetsz. Az AIOStreamsből mentett sablonok is betölthetők.
+- **A találatok kinézete:** kész kártyák közül választhatsz, vagy sajátot készíthetsz. Az AIOStreamsből mentett sablonok is betölthetők. A megkezdett videófájloknál a letöltöttségi százalék is megjelenik.
+- **Letöltött tartalmak:** a szerveren lévő letöltött és megkezdett filmek, sorozatok külön sávban (**HunSource – Letöltve**) jelennek meg a lejátszóban; itt kapcsolhatod ki, ha nincs rá szükséged.
+- **Tárhely kijelzése a forráslistában:** a találatok alján megjelenő **💾 HunSource** kártya mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet) és a beállított trackerek állapotát (`🟢`/`🔴`). Itt kapcsolhatod ki.
 
 ## Seedelés és törlés
 
-Amit megnéztél, az a szerveren marad, és seedel. Naponta egyszer a szerver megnézi, mit lehet törölni. Amit a tracker listája szerint még seedelned kell, azt **semmiképp nem törli magától**.
+Amit megnéztél, az a szerveren marad, és seedel. Naponta egyszer a szerver megnézi, mit lehet törölni, de a **Takarítás most** gombbal bármikor azonnal is lefuttathatod ezt az ellenőrzést (a **Szerver → Tárhely** és a **Torrentek** oldalon). Amit a tracker listája szerint még seedelned kell, azt **semmiképp nem törli magától**.
 
 A **Szerver → Tárhely** részben döntöd el, meddig maradjanak meg a filmek:
 
@@ -54,5 +56,5 @@ A **Napló** oldalon minden látszik, amit a szerver csinált. Ha segítséget k
 
 ## Más programok
 
-- **Kodi:** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
-- **Prowlarr, Sonarr, Radarr:** Torznab-indexerként, a **Lejátszó** oldalon lévő adatokkal.
+- **[Kodi](../kodi/):** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
+- **[Prowlarr, Sonarr, Radarr](../torznab/):** Torznab-indexerként, a **Lejátszó** oldalon lévő adatokkal.

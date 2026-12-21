@@ -12,11 +12,13 @@ The **Stream list** page is where you set what you see in the player.
 - **Order:** by default, what has the most seeders comes first. What is already downloaded, or what you watched last, always goes before it.
 - **Only the best of each resolution:** if the list is too long, only the first few of each resolution stay.
 - **Hide these:** what your TV cannot play (HDR, AV1, x265), or what you do not want (CAM, 3D).
-- **Look of the results:** choose one of the cards, or make your own. Templates saved from AIOStreams can be loaded too.
+- **Look of the results:** choose one of the cards, or make your own. Templates saved from AIOStreams can be loaded too. Partially downloaded video files show their download percentage.
+- **Downloaded content:** movies and series already downloaded or started on the server appear in their own row (**HunSource – Downloaded**) in the player; you can turn it off here if you do not want it.
+- **Show storage in the stream list:** the **💾 HunSource** card at the bottom of the results shows free storage (or your remaining storage limit) and the status of configured trackers (`🟢`/`🔴`). You can turn it off here.
 
 ## Seeding and deleting
 
-What you have watched stays on the server and keeps seeding. Once a day the server looks at what can be deleted. What you still have to seed according to the list of the tracker is **never deleted on its own**.
+What you have watched stays on the server and keeps seeding. Once a day the server looks at what can be deleted, and you can also run this check immediately with **Clean up now** (under **Server → Storage** and on the **Torrents** page). What you still have to seed according to the list of the tracker is **never deleted on its own**.
 
 **Server → Storage** decides how long movies stay:
 
@@ -54,5 +56,5 @@ The **Log** page shows everything that the server has done. If you ask somebody 
 
 ## Other programs
 
-- **Kodi:** with the Kodi add-on of StremHU, on the **Pair a device** page.
-- **Prowlarr, Sonarr, Radarr:** as a Torznab indexer, with the data on the **Player** page.
+- **[Kodi](../kodi/):** with the Kodi add-on of StremHU, on the **Pair a device** page.
+- **[Prowlarr, Sonarr, Radarr](../torznab/):** as a Torznab indexer, with the data on the **Player** page.

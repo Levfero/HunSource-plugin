@@ -36,6 +36,8 @@ Előbb készítsd el mindkét címet:
 - **AIOMetadata:** az **Install URL**, a [katalógusról szóló oldal](../catalogue/) szerint.
 - **HunSource:** a kezelőoldalán a **Lejátszó** menüben, **A kiegészítő címe** mező.
 
+![A kiegészítő címe a Lejátszó oldalon](../../images/hu/player.webp)
+
 Mindkettő `manifest.json`-ra végződik. Utána a Nuvióban:
 
 1. Nyisd meg: **Beállítások → Tartalom és felfedezés → Kiegészítők**.

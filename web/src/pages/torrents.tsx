@@ -49,7 +49,10 @@ export function TorrentsPage() {
             {torrents.length === 0 ? (
               <p className="hint">{t("Még nincs letöltött torrent.")}</p>
             ) : (
-              <TorrentList torrents={torrents} />
+              <>
+                <CleanUpNow />
+                <TorrentList torrents={torrents} />
+              </>
             )}
           </>
         )}
@@ -68,7 +71,7 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
   const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
   const found = torrents
     .filter((torrent) => {
-      const name = `${torrent.name} ${torrent.tracker}`.toLocaleLowerCase(locale);
+      const name = `${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`.toLocaleLowerCase(locale);
       return holds(torrent) && words.every((word) => name.includes(word));
     })
     .sort(ORDERS.find(({ value }) => value === order)?.compare);
@@ -81,7 +84,7 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
             <input
               {...field}
               type="search"
-              placeholder={t("név vagy tracker")}
+              placeholder={t("név, tracker vagy felhasználó")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -129,6 +132,24 @@ function sum(torrents: Torrent[], key: "size" | "download_rate" | "upload_rate")
   return torrents.reduce((total, torrent) => total + torrent[key], 0);
 }
 
+export function CleanUpNow() {
+  const clean = api.useMutation("post", "/web/torrents/cleanup");
+  const removed = clean.data?.removed;
+  const done =
+    removed &&
+    (removed.length === 0
+      ? t("Nem volt törölhető torrent.")
+      : t("Törölve: {count} torrent.", { count: removed.length }));
+  return (
+    <div className="row wrap">
+      <button type="button" disabled={clean.isPending} onClick={() => clean.mutate({})}>
+        {clean.isPending ? t("Takarítás…") : t("Takarítás most")}
+      </button>
+      <Result error={clean.error} done={done} />
+    </div>
+  );
+}
+
 function TorrentRow({ torrent }: { torrent: Torrent }) {
   const [isOpen, setOpen] = useState(false);
   const isComplete = torrent.size >= torrent.full_size;
@@ -146,6 +167,7 @@ function TorrentRow({ torrent }: { torrent: Torrent }) {
             </span>
             <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
             {torrent.tracker && <span>{torrent.tracker}</span>}
+            {torrent.started_by && <span>{torrent.started_by}</span>}
             <span>
               {torrent.in_use
                 ? t("most nézik")

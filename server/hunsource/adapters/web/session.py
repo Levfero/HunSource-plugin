@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import Access, UserView, end_session, session_token, start_session, view
 from hunsource.areas.accounts import Accounts, User
+from hunsource.areas.retention import Retention
 
 
 class Login(BaseModel):
@@ -36,7 +37,7 @@ def pairing_router(accounts: Accounts, access: Access) -> APIRouter:
     return router
 
 
-def session_router(accounts: Accounts, addresses: Addresses, version: str) -> APIRouter:
+def session_router(accounts: Accounts, retention: Retention, addresses: Addresses, version: str) -> APIRouter:
     router = APIRouter(prefix="/session")
 
     @router.get("")
@@ -44,7 +45,9 @@ def session_router(accounts: Accounts, addresses: Addresses, version: str) -> AP
         token = session_token(request)
         user = await accounts.by_session(token) if token else None
         return SessionView(
-            user=view(user, addresses.of(request)) if user else None,
+            user=view(user, addresses.of(request), used_storage_bytes=retention.used_bytes(user.id))
+            if user
+            else None,
             needs_setup=user is None and await accounts.needs_setup(),
             version=version,
         )

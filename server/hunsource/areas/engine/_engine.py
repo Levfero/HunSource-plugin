@@ -240,12 +240,22 @@ class Engine:
             trackers=tuple(_announcing(tracker) for tracker in loaded.handle.trackers()),
         )
 
-    def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
-        """Whether the whole file is on the disk."""
+    def has_torrent(self, info_hash: str) -> bool:
+        """Whether this torrent is on the disk."""
+        loaded = self._loaded.get(info_hash)
+        return loaded is not None and loaded.handle is not None
+
+    def file_done(self, info_hash: str, file_index: int) -> int:
+        """How many bytes of this file are on the disk."""
         loaded = self._loaded.get(info_hash)
         if loaded is None or loaded.handle is None:
-            return False
-        return loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)[file_index] >= size
+            return 0
+        progress = loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)
+        return progress[file_index] if 0 <= file_index < len(progress) else 0
+
+    def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
+        """Whether the whole file is on the disk."""
+        return self.file_done(info_hash, file_index) >= size
 
     def has_rest(self, torrent: Torrent, file_index: int, start: int) -> bool:
         """Whether the file is on the disk from this byte to its end."""

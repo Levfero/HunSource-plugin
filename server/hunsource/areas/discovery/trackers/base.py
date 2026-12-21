@@ -171,6 +171,13 @@ class Tracker(ABC):
         """A page where a missing item has consequences: accepts nothing but the page asked for."""
         response = await self._get(url, **kwargs)
         if not response.is_success or response.url.path != url:
+            logger.warning(
+                "Nem olvasható lista: %s %s -> %s (HTTP %s)",
+                self.id,
+                url,
+                response.url.path,
+                response.status_code,
+            )
             raise Unavailable("A(z) {tracker} listája nem olvasható: {url}", tracker=self.name, url=url)
         return LexborHTMLParser(response.text)
 

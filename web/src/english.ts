@@ -115,6 +115,14 @@ export const ENGLISH = {
   "A lejátszó keresője a trackereken is keressen": "The search of the player also searches the trackers",
   "Így az is megtalálható, amit a katalógusok nem ismernek. A kiegészítőt egyszer újra fel kell venni hozzá, ha ennél régebben adtad hozzá.":
     "This also finds what the catalogues do not know. If you added the add-on before this existed, add it again once.",
+  "Letöltött tartalmak": "Downloaded content",
+  "A letöltött és megkezdett tartalmak jelenjenek meg külön sávban":
+    "Show downloaded and started titles in a separate row",
+  "A szerveren lévő filmek és sorozatok megjelennek a lejátszóban (HunSource – Letöltve). A kiegészítőt egyszer újra fel kell venni hozzá.":
+    "Movies and series already on the server appear in the player (HunSource – Downloaded). Add the add-on again once to see it.",
+  "Tárhely kijelzése a forráslistában": "Show storage in the stream list",
+  "A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).":
+    "Shows free space (or your remaining storage limit) at the bottom of the results.",
   "A találatok kinézete": "Look of the results",
   "Így néz ki egy-egy találat a lejátszóban. Az előnézet kitalált filmekkel készül.":
     "This is what a result looks like in the player. The preview uses made-up films.",
@@ -255,6 +263,17 @@ export const ENGLISH = {
   "Törlöd ezt a felhasználót: {name}? A lejátszójában megszűnik a HunSource.":
     "Delete this user: {name}? HunSource will stop working in their player.",
   "Egyszerre legfeljebb ennyi lejátszás": "Most playbacks at the same time",
+  "Foglalt tárhely": "Used storage",
+  "Foglalt tárhely: {used}": "Used storage: {used}",
+  "Foglalt tárhely: {used} / {limit} GiB ({percent})": "Used storage: {used} / {limit} GiB ({percent})",
+  "Tárhelykeret (GiB)": "Storage limit (GiB)",
+  "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.":
+    "No limit if empty. Whole-download trackers count the entire torrent; otherwise what has been downloaded counts.",
+  "Engedélyezett trackerek": "Allowed trackers",
+  "Minden beállított tracker": "All configured trackers",
+  "Kikapcsolva megadhatod, mely trackerekről kereshet és tölthet le.":
+    "When turned off, you can choose which trackers this user may search and download from.",
+  "Nincs beállított tracker.": "No tracker is set up.",
   "Új felhasználó": "New user",
   "Üresen hagyhatod, ha csak a lejátszót fogja használni.":
     "You can leave it empty for somebody who only uses the player.",
@@ -291,8 +310,8 @@ export const ENGLISH = {
   Tárhely: "Storage",
   "Meddig maradjon meg, amit megnéztetek?": "How long should it keep what you have watched?",
   "Csak amíg seedelni kell": "Only as long as it has to be seeded",
-  "Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.":
-    "It is deleted if the tracker does not require it any more, but not within a day after watching.",
+  "Ha a tracker már nem kéri, a következő takarításkor törlődik.":
+    "Deleted on the next cleanup once the tracker no longer requires it.",
   "Az utolsó nézés után még ennyi napig": "For this many days after it was last watched",
   "Tovább is, ha a tracker miatt még seedelni kell.": "Longer if the tracker still requires seeding.",
   "Napok száma": "Number of days",
@@ -303,6 +322,10 @@ export const ENGLISH = {
   "A napi törlés ideje": "Time of the daily cleanup",
   "Magától csak ekkor töröl. Ha éppen nem fut a szerver, a következő indulása után pótolja.":
     "This is the only time it deletes anything on its own. If the server is not running then, it makes up for it after it starts again.",
+  "Takarítás most": "Clean up now",
+  "Takarítás…": "Cleaning up…",
+  "Nem volt törölhető torrent.": "There was nothing that could be deleted.",
+  "Törölve: {count} torrent.": "Deleted: {count} torrents.",
   Torrentforgalom: "Torrent traffic",
   "Üresen nincs korlát. A feltöltés erős korlátozásával tovább tart, mire a trackeren letelik a seedelés.":
     "Leave them empty for no limit. With a very low upload limit it takes longer until the tracker does not require seeding any more.",
@@ -528,7 +551,7 @@ export const ENGLISH = {
   "Törlés ideje": "Time of deletion",
   "Torrentek száma": "Number of torrents",
   Keresés: "Search",
-  "név vagy tracker": "name or tracker",
+  "név, tracker vagy felhasználó": "name, tracker or user",
   "Melyek látszanak": "Which ones to show",
   "{count} találat": "{count} results",
   "Továbbiak ({count})": "More ({count})",
@@ -559,4 +582,25 @@ export const ENGLISH = {
     "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
   "Útmutató és tippek": "Guide and tips",
   "Tetszik? Dobj csillagot!": "Like it? Give it a star",
+  "Bemutató felület — mintaadatokkal. Semmi nem mentődik el.":
+    "Demo interface — sample data only. Nothing is saved.",
+  "Vissza az útmutatóhoz": "Back to the guide",
+  Bemutató: "Demo",
+  "Ez csak bemutató felület — a módosítások nem mentődnek el.":
+    "This is a demo interface — changes are not saved.",
+  Alapértelmezett: "Standard",
+  Tömör: "Short",
+  Részletes: "Detailed",
+  "1 nap 14 óra": "1 day 14 hours",
+  Fájlnév: "File name",
+  Nyelvek: "Languages",
+  "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",
+  "A VPN csatlakozott: Frankfurt #1 (185.199.108.153)": "VPN connected: Frankfurt #1 (185.199.108.153)",
+  "Napi biztonsági mentés elkészült (320 KiB).": "Daily backup created (320 KiB).",
+  "Napi takarítás kész: 2 torrent törölve, 3 még seedelés alatt marad.":
+    "Daily cleanup finished: 2 torrents removed, 3 kept for seeding.",
+  "A BitHUmen válaszideje lassú volt (4,2 s), a többi tracker találatai megérkeztek.":
+    "BitHUmen responded slowly (4.2 s); results from the other trackers arrived.",
+  "Lejátszás elindult: Anna – Kitalalt.Film.2024.2160p.WEB-DL.HUN-PROBA.mkv":
+    "Playback started: Anna – Kitalalt.Film.2024.2160p.WEB-DL.HUN-PROBA.mkv",
 };

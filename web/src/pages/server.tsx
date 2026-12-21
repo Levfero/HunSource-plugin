@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from "react";
 import { api, type Schemas } from "../api";
+import { IS_DEMO } from "../demo";
 import { ago, size } from "../format";
 import { t } from "../language";
 import { Help } from "../puli";
@@ -17,6 +18,7 @@ import {
   Select,
 } from "../ui";
 import { HttpsCard } from "./https";
+import { CleanUpNow } from "./torrents";
 
 type Policy = Schemas["Policy"];
 
@@ -98,7 +100,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           <Radio
             name="stay"
             label={t("Csak amíg seedelni kell")}
-            hint={t("Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.")}
+            hint={t("Ha a tracker már nem kéri, a következő takarításkor törlődik.")}
             checked={stay === "owed"}
             onChoose={() => setStay("owed")}
           />
@@ -160,6 +162,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           {t("Mentés")}
         </button>
       </form>
+      <CleanUpNow />
     </Card>
   );
 }
@@ -199,9 +202,15 @@ function Backups() {
                     {ago(backup.at)}
                     <small className="hint">{size(backup.size)}</small>
                   </div>
-                  <a className="button" href={`/web/backups/${backup.name}`} download={backup.name}>
-                    {t("Letöltés")}
-                  </a>
+                  {IS_DEMO ? (
+                    <button type="button" disabled>
+                      {t("Letöltés")}
+                    </button>
+                  ) : (
+                    <a className="button" href={`/web/backups/${backup.name}`} download={backup.name}>
+                      {t("Letöltés")}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from "react";
-import { api } from "../api";
+import { api, type Schemas } from "../api";
 import type { PageProps, User } from "../app";
+import { percent, size } from "../format";
 import { t } from "../language";
 import { Help } from "../puli";
 import { Card, Check, ConfirmButton, CopyField, Field, Loaded, Page, Result, Select } from "../ui";
@@ -13,20 +14,34 @@ const AGES = [
 
 export function UsersPage({ user: me }: PageProps) {
   const users = api.useQuery("get", "/web/users");
+  const trackers = api.useQuery("get", "/web/trackers");
+  const configured = (trackers.data ?? []).filter((tracker) => tracker.username !== null);
   return (
     <Page
       title={t("Felhasználók")}
       intro={t("Mindenkinek saját címe, streamlistája és nézési előzménye van. A trackerfiókok közösek.")}
     >
       <Loaded query={users}>
-        {(list) => list.map((user) => <UserCard key={user.id} user={user} isMe={user.id === me.id} />)}
+        {(list) =>
+          list.map((user) => (
+            <UserCard key={user.id} user={user} isMe={user.id === me.id} trackers={configured} />
+          ))
+        }
       </Loaded>
       <NewUser />
     </Page>
   );
 }
 
-function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
+function UserCard({
+  user,
+  isMe,
+  trackers,
+}: {
+  user: User;
+  isMe: boolean;
+  trackers: Schemas["TrackerView"][];
+}) {
   const params = { path: { user_id: user.id } };
   const [showsPreferences, setShowsPreferences] = useState(false);
   const change = api.useMutation("put", "/web/users/{user_id}");
@@ -60,6 +75,7 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
       {!user.can_log_in && (
         <p className="hint">{t("Nincs jelszava: csak a lejátszót használhatja, ide nem léphet be.")}</p>
       )}
+      <StorageUsage used={user.used_storage_bytes} limitGb={user.max_storage_gb} />
       <CopyField label={t("A kiegészítő címe")} value={user.addon_url} />
       {!isMe && (
         <>
@@ -70,6 +86,8 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
           />
           <AgeLimit user={user} />
           <StreamLimit user={user} />
+          <StorageLimit user={user} />
+          <TrackerAccess user={user} trackers={trackers} />
           <Result error={change.error} />
           <NewPassword user={user} />
           <details onToggle={(event) => setShowsPreferences(event.currentTarget.open)}>
@@ -148,6 +166,108 @@ function StreamLimit({ user }: { user: User }) {
       </Field>
       <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
     </form>
+  );
+}
+
+export function StorageUsage({ used, limitGb }: { used: number; limitGb: number | null }) {
+  const limitBytes = limitGb ? limitGb * 1024 ** 3 : null;
+  return (
+    <div>
+      <p className="hint">
+        {limitBytes
+          ? t("Foglalt tárhely: {used} / {limit} GiB ({percent})", {
+              used: size(used),
+              limit: limitGb ?? 0,
+              percent: percent(Math.min(used, limitBytes), limitBytes),
+            })
+          : t("Foglalt tárhely: {used}", { used: size(used) })}
+      </p>
+      {limitBytes && (
+        <progress max={limitBytes} value={Math.min(used, limitBytes)} aria-label={t("Foglalt tárhely")} />
+      )}
+    </div>
+  );
+}
+
+function StorageLimit({ user }: { user: User }) {
+  const [limit, setLimit] = useState(String(user.max_storage_gb ?? ""));
+  const change = api.useMutation("put", "/web/users/{user_id}");
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    change.mutate({
+      params: { path: { user_id: user.id } },
+      body: { ...user, max_storage_gb: limit ? Number(limit) : null },
+    });
+  }
+
+  return (
+    <form onSubmit={submit} onChange={() => change.reset()}>
+      <Field
+        label={t("Tárhelykeret (GiB)")}
+        hint={t(
+          "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.",
+        )}
+      >
+        {(field) => (
+          <div className="row">
+            <input
+              {...field}
+              type="number"
+              min={1}
+              max={1000000}
+              value={limit}
+              onChange={(event) => setLimit(event.target.value)}
+            />
+            <button type="submit" disabled={change.isPending}>
+              {t("Beállítás")}
+            </button>
+          </div>
+        )}
+      </Field>
+      <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
+    </form>
+  );
+}
+
+function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["TrackerView"][] }) {
+  const change = api.useMutation("put", "/web/users/{user_id}");
+  const allAllowed = user.allowed_trackers === null;
+
+  function save(allowed_trackers: string[] | null) {
+    change.mutate({ params: { path: { user_id: user.id } }, body: { ...user, allowed_trackers } });
+  }
+
+  function toggleOne(trackerId: string, checked: boolean) {
+    const current = user.allowed_trackers ?? trackers.map((tracker) => tracker.id);
+    const next = checked ? [...current, trackerId] : current.filter((existing) => existing !== trackerId);
+    save(next);
+  }
+
+  return (
+    <fieldset className="options">
+      <legend>{t("Engedélyezett trackerek")}</legend>
+      <Check
+        label={t("Minden beállított tracker")}
+        hint={t("Kikapcsolva megadhatod, mely trackerekről kereshet és tölthet le.")}
+        checked={allAllowed}
+        onChange={(checked) => save(checked ? null : trackers.map((tracker) => tracker.id))}
+      />
+      {!allAllowed &&
+        (trackers.length === 0 ? (
+          <p className="hint">{t("Nincs beállított tracker.")}</p>
+        ) : (
+          trackers.map((tracker) => (
+            <Check
+              key={tracker.id}
+              label={tracker.name}
+              checked={user.allowed_trackers?.includes(tracker.id) ?? false}
+              onChange={(checked) => toggleOne(tracker.id, checked)}
+            />
+          ))
+        ))}
+      <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
+    </fieldset>
   );
 }
 

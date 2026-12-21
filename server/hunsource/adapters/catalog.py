@@ -1,4 +1,4 @@
-"""Search from the player: the trackers' torrents as movies and series, even if no catalogue knows them."""
+"""Search from the player and browse downloaded torrents: even if no external catalogue knows them."""
 
 import re
 from typing import Any, Literal
@@ -7,11 +7,12 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Request
 
 from hunsource.adapters.address import Addresses
-from hunsource.areas.accounts import Accounts
+from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.preferences import PreferenceStore
-from hunsource.core.errors import Forbidden, InvalidRequest
-from hunsource.core.texts import Text
+from hunsource.areas.retention import Retention
+from hunsource.core.errors import Forbidden, InvalidRequest, NotFound
+from hunsource.core.texts import Language, Text
 
 # `hunsource:<tracker>:<torrent>[:<file>]`. Players may still remember the ones of StremHU Source.
 TORRENT_PREFIXES = ["hunsource:", "stremhu-source:"]
@@ -19,6 +20,7 @@ _TORRENT = re.compile(
     r"(?:hunsource|stremhu-source):([a-z0-9_-]{1,40}):([\w-]{1,80})(?::(\d{1,6}))?", re.ASCII
 )
 _SEARCH = "search"
+_DOWNLOADED = "downloaded"
 # Players want a date for every episode, but a torrent does not tell it.
 _SOME_DAY = "2000-01-01T00:00:00.000Z"
 
@@ -27,11 +29,25 @@ NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszhat
 
 type Kind = Literal["movie", "series"]
 
-# Part of the manifest. Players store it, so it does not depend on whether the user has turned search off.
-CATALOGS = [
-    {"type": kind, "id": _SEARCH, "name": "HunSource", "extra": [{"name": "search", "isRequired": True}]}
-    for kind in ("movie", "series")
-]
+
+def catalogs_for(language: Language) -> list[dict[str, Any]]:
+    """Part of the manifest. Players store it, so it does not depend on user toggles."""
+    downloaded_name = Text("HunSource – Letöltve").to(language)
+    return [
+        *[
+            {
+                "type": kind,
+                "id": _SEARCH,
+                "name": "HunSource",
+                "extra": [{"name": "search", "isRequired": True}],
+            }
+            for kind in ("movie", "series")
+        ],
+        *[
+            {"type": kind, "id": _DOWNLOADED, "name": downloaded_name, "extra": []}
+            for kind in ("movie", "series")
+        ],
+    ]
 
 
 def parse_torrent_id(text: str) -> tuple[str, str, int | None] | None:
@@ -43,7 +59,11 @@ def parse_torrent_id(text: str) -> tuple[str, str, int | None] | None:
 
 
 def catalog_router(
-    accounts: Accounts, preferences: PreferenceStore, discovery: Discovery, addresses: Addresses
+    accounts: Accounts,
+    preferences: PreferenceStore,
+    discovery: Discovery,
+    retention: Retention,
+    addresses: Addresses,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
 
@@ -53,25 +73,75 @@ def catalog_router(
         request: Request, api_key: str, kind: Kind, catalog_id: str, extra: str = ""
     ) -> dict[str, list[dict[str, Any]]]:
         user = await accounts.by_api_key(api_key)
+        wanted = await preferences.of(user.id)
+        if catalog_id == _DOWNLOADED:
+            if user.max_age is not None or not wanted.downloaded_catalog:
+                return {"metas": []}
+            return {
+                "metas": await _downloaded(
+                    kind, user, retention, discovery, addresses.of(request), wanted.text_language
+                )
+            }
         # The raw address, because an encoded `&` may be part of what was typed.
         raw = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2].removesuffix(".json")
         text = dict(parse_qsl(raw)).get("search", "").strip() if extra else ""
-        is_allowed = user.max_age is None and (await preferences.of(user.id)).player_search
-        if catalog_id != _SEARCH or not text or not is_allowed:
+        if catalog_id != _SEARCH or not text or user.max_age is not None or not wanted.player_search:
             return {"metas": []}
-        found = await discovery.search(text, series=kind == "series")
+        found = await discovery.search(text, series=kind == "series", allowed_trackers=user.allowed_trackers)
         return {"metas": [_card(listing, addresses.of(request)) for listing in found]}
 
     @router.get("/meta/{kind}/{meta_id}.json")
     async def meta(request: Request, api_key: str, kind: Kind, meta_id: str) -> dict[str, dict[str, Any]]:
-        if (await accounts.by_api_key(api_key)).max_age is not None:
+        user = await accounts.by_api_key(api_key)
+        if user.max_age is not None:
             raise Forbidden(NO_AGE_RATING)
         if (parsed := parse_torrent_id(meta_id)) is None:
             raise InvalidRequest("Ismeretlen azonosító.")
+        if not user.allows_tracker(parsed[0]):
+            raise Forbidden("Ez a tracker nálad nem érhető el.")
         listing = await discovery.listing(parsed[0], parsed[1])
         return {"meta": _page(listing, addresses.of(request))}
 
     return router
+
+
+async def _downloaded(
+    kind: Kind, user: User, retention: Retention, discovery: Discovery, address: str, language: Language
+) -> list[dict[str, Any]]:
+    metas: list[dict[str, Any]] = []
+    seen_imdb: set[str] = set()
+    for kept in await retention.torrents():
+        if (
+            not kept.tracker_id
+            or not kept.torrent_id
+            or kept.torrent.size <= 0
+            or not user.allows_tracker(kept.tracker_id)
+        ):
+            continue
+        try:
+            listing = await discovery.listing(kept.tracker_id, kept.torrent_id)
+        except NotFound:
+            continue
+        if bool(listing.episodes) != (kind == "series"):
+            continue
+        if listing.imdb_id:
+            if listing.imdb_id in seen_imdb:
+                continue
+            seen_imdb.add(listing.imdb_id)
+        metas.append(_downloaded_card(listing, address, kept.torrent.size, kept.torrent.full_size, language))
+    return metas
+
+
+def _downloaded_card(
+    listing: Listing, address: str, done: int, total: int, language: Language
+) -> dict[str, Any]:
+    card = _card(listing, address)
+    percent = 100 if total > 0 and done >= total else min(99, max(1, (done * 100) // max(total, 1)))
+    status = f"⚡ {Text('Letöltve').to(language)}" if percent == 100 else f"⬇️ {percent}%"
+    return card | {
+        "id": listing.imdb_id or _id(listing),
+        "description": f"{status} | 🧲 {listing.tracker} | 💾 {done / 1024**3:.2f} GiB",
+    }
 
 
 def _id(listing: Listing) -> str:

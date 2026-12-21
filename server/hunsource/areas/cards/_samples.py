@@ -22,6 +22,7 @@ def _sample(
     days: int = 10,
     downloaded: bool = False,
     last_used: bool = False,
+    downloaded_percent: int = 0,
 ) -> Choice:
     return Choice(
         Source(
@@ -39,6 +40,7 @@ def _sample(
         ),
         downloaded=downloaded,
         last_used=last_used,
+        downloaded_percent=100 if downloaded else downloaded_percent,
     )
 
 
@@ -62,6 +64,7 @@ SAMPLES = (
         total_gib=34.8,
         days=400,
         last_used=True,
+        downloaded_percent=42,
     ),
     _sample(
         "[Proba] Hoshi no Machi - 13 (1080p).mkv",

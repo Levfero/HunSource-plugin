@@ -39,7 +39,10 @@ def server_steps() -> list[tuple[str, list[str]]]:
         ),
         ("description of the API", [*python, "../scripts/update_api.py", "--check"]),
         ("security of the pipeline", [*zizmor, "--offline", "--quiet", "../.github"]),
-        ("pytest", [*python, "-m", "pytest", "-q"]),
+        (
+            "pytest",
+            [*python, "-m", "pytest", "-q", "--cov=hunsource", "--cov-report=term-missing:skip-covered"],
+        ),
     ]
 
 
@@ -63,6 +66,8 @@ def guide_steps() -> list[tuple[str, list[str]]]:
         sys.exit("Checking the guide requires Node.js: https://nodejs.org/")
     if not (ROOT / "site" / "node_modules").is_dir():
         sys.exit("The packages of the guide are missing: cd site && npm ci")
+    if not (ROOT / "web" / "node_modules").is_dir():
+        sys.exit("The packages of the web interface are missing (needed for the demo): cd web && npm ci")
     return [("build, links, both languages", [npm, "run", "--silent", "build"])]
 
 

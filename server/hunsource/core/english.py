@@ -26,6 +26,8 @@ ENGLISH: dict[str, str] = {
     "Nincs ilyen kód, vagy már lejárt.": "There is no such code, or it has expired.",
     # Trackers
     "Nincs beállított tracker.": "No tracker is set up.",
+    "Nincs engedélyezett tracker a fiókodhoz.": "No tracker is allowed for your account.",
+    "Ez a tracker nálad nem érhető el.": "This tracker is not available for your account.",
     "Ismeretlen tracker: {tracker}": "Unknown tracker: {tracker}",
     "Nincs beállított fiók: {tracker}": "No account is set up: {tracker}",
     "A(z) {tracker} most nem érhető el.": "{tracker} is not available right now.",
@@ -45,6 +47,9 @@ ENGLISH: dict[str, str] = {
     ),
     "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
         "HunTorrent has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
+    ),
+    "A HunTorrent seedkötelezettség-listája nem olvasható.": (
+        "The hit and run list of HunTorrent cannot be read."
     ),
     "Ez nem süti. Ilyesminek kell lennie: nev=ertek; masiknev=masikertek": (
         "This is not a cookie. It should look like this: name=value; othername=othervalue"
@@ -106,6 +111,7 @@ ENGLISH: dict[str, str] = {
     "Saját trackereid torrentjei, letöltés közben lejátszva.": (
         "The torrents of your own trackers, played while they are downloading."
     ),
+    "HunSource – Letöltve": "HunSource – Downloaded",
     "🇭🇺 Magyar": "🇭🇺 Hungarian",
     "🇬🇧 Angol": "🇬🇧 English",
     "🇯🇵 Japán": "🇯🇵 Japanese",
@@ -148,6 +154,7 @@ ENGLISH: dict[str, str] = {
     "Különleges változat": "Special edition",
     "A torrent kora": "Age of the torrent",
     "Teljesen letöltve": "Completely downloaded",
+    "Letöltöttség (%)": "Downloaded (%)",
     "Ezt nézted legutóbb": "You watched this last",
     "A „Letöltve” szó": "The word “Downloaded”",
     "A „Legutóbb használt” szöveg": "The text “Used last time”",
@@ -167,8 +174,23 @@ ENGLISH: dict[str, str] = {
     "A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.": (
         "The VPN is not connected: only what has already been downloaded can be played."
     ),
+    "Betelt a tárhelykereted ({used} / {limit} GiB): csak a már letöltött tartalmak játszhatók le.": (
+        "Your storage limit is full ({used} / {limit} GiB): "
+        "only what has already been downloaded can be played."
+    ),
+    (
+        "A tárhelykeretedből {left} GiB maradt ({used} / {limit} GiB), "
+        "ezért a nagyobb találatok rejtve vannak."
+    ): "{left} GiB of your storage limit is left ({used} / {limit} GiB), so larger results are hidden.",
+    "🟢 {free} szabad a szerveren\n📦 {used} letöltött torrent": (
+        "🟢 {free} free on the server\n📦 {used} downloaded torrents"
+    ),
+    "{bar} {pct}%\n📦 {used} / {limit} · {dot} {left} szabad": (
+        "{bar} {pct}%\n📦 {used} / {limit} · {dot} {left} free"
+    ),
     # Playing and downloading
     "Egyszerre legfeljebb {count} lejátszás mehet.": "Playing at the same time is limited to {count}.",
+    "Elérted a tárhelykeretedet ({limit} GiB).": "You have reached your storage limit ({limit} GiB).",
     "Érvénytelen lejátszási link.": "This playback link is not valid.",
     "A kért tartomány nem szolgálható ki.": "The requested range cannot be served.",
     "Ez a torrent már nem érhető el, keresd meg újra.": (

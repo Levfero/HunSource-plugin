@@ -176,6 +176,22 @@
         "title": "CardPreview",
         "type": "object"
       },
+      "CleanupResult": {
+        "properties": {
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "CleanupResult",
+        "type": "object"
+      },
       "Connection": {
         "description": "How to connect to other peers. The defaults are the best for nearly everybody.",
         "properties": {
@@ -709,6 +725,11 @@
               }
             ]
           },
+          "downloaded_catalog": {
+            "default": true,
+            "title": "Downloaded Catalog",
+            "type": "boolean"
+          },
           "hidden_codecs": {
             "default": [],
             "items": {
@@ -824,6 +845,11 @@
             },
             "title": "Resolutions",
             "type": "array"
+          },
+          "show_storage": {
+            "default": true,
+            "title": "Show Storage",
+            "type": "boolean"
           },
           "sounds": {
             "default": [
@@ -1283,6 +1309,17 @@
             "title": "Size",
             "type": "integer"
           },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          },
           "time_left": {
             "anyOf": [
               {
@@ -1483,6 +1520,21 @@
       },
       "UserChange": {
         "properties": {
+          "allowed_trackers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Trackers"
+          },
           "is_admin": {
             "title": "Is Admin",
             "type": "boolean"
@@ -1496,6 +1548,19 @@
                 "type": "null"
               }
             ]
+          },
+          "max_storage_gb": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Storage Gb"
           },
           "max_streams": {
             "anyOf": [
@@ -1529,6 +1594,20 @@
             "title": "Addon Url",
             "type": "string"
           },
+          "allowed_trackers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Trackers"
+          },
           "can_log_in": {
             "title": "Can Log In",
             "type": "boolean"
@@ -1551,6 +1630,17 @@
               }
             ]
           },
+          "max_storage_gb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Storage Gb"
+          },
           "max_streams": {
             "anyOf": [
               {
@@ -1565,6 +1655,10 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "used_storage_bytes": {
+            "title": "Used Storage Bytes",
+            "type": "integer"
           }
         },
         "required": [
@@ -1574,6 +1668,9 @@
           "can_log_in",
           "max_streams",
           "max_age",
+          "max_storage_gb",
+          "used_storage_bytes",
+          "allowed_trackers",
           "addon_url"
         ],
         "title": "UserView",
@@ -2357,6 +2454,25 @@
           }
         },
         "summary": "List Torrents"
+      }
+    },
+    "/web/torrents/cleanup": {
+      "post": {
+        "description": "Runs the same check as the daily cleanup right now, and returns what was deleted.",
+        "operationId": "clean_up_now_web_torrents_cleanup_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clean Up Now"
       }
     },
     "/web/torrents/{info_hash}": {

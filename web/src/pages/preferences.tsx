@@ -306,6 +306,22 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
               onChange={(player_search) => set({ player_search })}
             />
           </Card>
+          <Card title={t("Letöltött tartalmak")}>
+            <Check
+              label={t("A letöltött és megkezdett tartalmak jelenjenek meg külön sávban")}
+              hint={t(
+                "A szerveren lévő filmek és sorozatok megjelennek a lejátszóban (HunSource – Letöltve). A kiegészítőt egyszer újra fel kell venni hozzá.",
+              )}
+              checked={wanted.downloaded_catalog}
+              onChange={(downloaded_catalog) => set({ downloaded_catalog })}
+            />
+            <Check
+              label={t("Tárhely kijelzése a forráslistában")}
+              hint={t("A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).")}
+              checked={wanted.show_storage}
+              onChange={(show_storage) => set({ show_storage })}
+            />
+          </Card>
           <Card title={t("Nyelv")}>
             <Field
               label={t("A lejátszó szövegeinek nyelve")}

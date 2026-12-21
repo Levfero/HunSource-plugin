@@ -3,6 +3,10 @@ title: Mit tud a HunSource?
 description: A HunSource funkciói részletesen, a kereséstől a seedelésig.
 ---
 
+:::tip[Próbáld ki telepítés nélkül!]
+Az [interaktív bemutató felületen](/HunSource-plugin/demo/?lang=hu) végigkattinthatod a teljes adminfelületet mintaadatokkal (semmi nem mentődik el).
+:::
+
 ## Lejátszás letöltés közben
 
 - **Pár másodperc után indul.** Nem kell megvárni a letöltést: mindig az a rész jön le először, amelyiket éppen nézed.
@@ -11,6 +15,8 @@ description: A HunSource funkciói részletesen, a kereséstől a seedelésig.
 - **Előre készül a következő részre.** Ha egy epizód letöltődött, ugyanabból a csomagból már jön a következő eleje és a felirata.
 - **Nem alakít át semmit.** Az eredeti fájlt kapod, veszteség nélkül. Ezért fut el egy Raspberry Pi-n is.
 - **Többen is nézhetitek** egyszerre, akár ugyanazt a filmet.
+
+Részletesen, példákkal: [Lejátszás és előtöltés](../playback/).
 
 ## Keresés a trackereken
 
@@ -25,10 +31,11 @@ description: A HunSource funkciói részletesen, a kereséstől a seedelésig.
 - **Saját sorrend:** seederek száma, nyelv, felbontás, forrás, HDR, hangformátum vagy tracker szerint.
 - **Elrejtheted, ami nem kell:** CAM, 3D, HDR, AV1 vagy x265, túl nagy fájlok, kevés seeder.
 - **Felbontásonként csak a legjobbak,** ha túl hosszú a lista.
-- **Ami már megvan, az elöl áll.** Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
+- **Ami már megvan, az elöl áll,** és a megkezdett fájloknál a letöltöttségi százalék is látszik. Utána az, amit legutóbb néztél, így a sorozatot ugyanabból a csomagból folytatod.
+- **Külön „HunSource – Letöltve” sáv** a lejátszóban a szerveren lévő letöltött és megkezdett filmekkel, sorozatokkal.
 - **Saját kinézet:** három kész kártya, vagy saját sablon élő előnézettel. Az AIOStreams sablonjait is ismeri.
 
-Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) oldalon.
+Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) oldalon. Részletesen, példákkal: [Keresés, streamlista és sablonok](../stream-list/).
 
 ## Magyar feliratok
 
@@ -36,6 +43,8 @@ Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) o
 - **A régi kódolású feliratokat kijavítja,** így nem lesz hibás az ő és az ű.
 - **A formázott (ASS) feliratokat** eredetiben és egyszerűsítve is felkínálja, azoknak a lejátszóknak, amelyek nem ismerik.
 - **Kölcsönözhet másik torrentből,** ha a nézettben nincs magyar felirat. Ez alapból ki van kapcsolva, mert elcsúszhat a képhez képest.
+
+Részletesen: [Magyar feliratok](../subtitles/).
 
 ## Seedelés és tárhely
 
@@ -45,11 +54,15 @@ Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) o
 - **Átlátható a [Torrentek](../usage/#torrentek) oldal:** mennyi van meg, mennyit töltöttél vissza, meddig kell még seedelni, és mikor törlődik. Több száz torrentnél is kereshető és rendezhető.
 - **Sebességkorlát** a le- és feltöltésre, hogy ne vegye el a többiek elől a hálózatot.
 
+Részletesen, példákkal: [Seedelés, tárhely és takarítás](../storage-seeding/).
+
 ## Család
 
 - **Külön felhasználó mindenkinek,** saját címmel, streamlistával és előzménnyel.
 - **[Korhatár](../family/) gyereknek:** 6, 12, 16 vagy 18 év, a magyar besorolás szerint. Aminek nem ismert a besorolása, azt nem adja.
-- **Látszik, ki mit néz,** és korlátozhatod, hány lejátszás mehet egyszerre.
+- **Látszik, ki mit néz,** korlátozhatod, hány lejátszás mehet egyszerre, beállíthatsz felhasználónkénti **tárhelykeretet** és **engedélyezett trackereket** is.
+
+Részletesen, példákkal: [Felhasználók, korhatár és korlátok](../family/).
 
 ## Biztonság
 
@@ -68,9 +81,9 @@ Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) o
 
 | Program | Hogyan |
 | :--- | :--- |
-| [Nuvio](../nuvio/) és Stremio | kiegészítőként |
-| Kodi | a StremHU Kodi-kiegészítőjével, párosító kóddal |
-| Prowlarr, Sonarr, Radarr | Torznab-indexerként |
+| [Nuvio](../nuvio/) és [Stremio](../stremio/) | kiegészítőként |
+| [Kodi](../kodi/) | a StremHU Kodi-kiegészítőjével, párosító kóddal |
+| [Prowlarr, Sonarr, Radarr](../torznab/) | Torznab-indexerként |
 | StremHU Source | a [beállításaid, a fiókjaid és a letöltéseid átvihetők](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) (a leírás angol nyelvű) |
 
 ## Amit nem tud

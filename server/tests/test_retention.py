@@ -29,9 +29,9 @@ def watched(name: str, days_ago: float, *, was_listed: bool = False) -> Candidat
         # What has not been on the tracker's list yet stays for three days, even if it does not fit.
         ([watched("a", 2.9), watched("b", 1)], 14, 1, []),
         ([watched("a", 2.9), watched("b", 3)], 0, None, ["b"]),
-        # What has been there does not have to wait, only for the next day.
-        ([watched("a", 0.9, was_listed=True), watched("b", 1, was_listed=True)], 0, None, ["b"]),
-        ([watched("a", 0.9, was_listed=True), watched("b", 1, was_listed=True)], 14, 1, ["b"]),
+        # What has been on the tracker's list can go as soon as it is no longer owed (if keep_days allows).
+        ([watched("a", 0.1, was_listed=True), watched("b", 1, was_listed=True)], 0, None, ["b", "a"]),
+        ([watched("a", 0.1, was_listed=True), watched("b", 1, was_listed=True)], 14, 1, ["b", "a"]),
         # Nothing is too old, but the space may still be limited.
         ([watched("a", 2000), watched("b", 1000)], None, None, []),
         ([watched("a", 2000), watched("b", 1000)], None, 15, ["a"]),
@@ -97,8 +97,6 @@ def test_torrent_is_only_kept_while_the_tracker_requires_it(run_server, ncore, m
         retention = server.services.retention
         server.call(retention.set_policy, Policy(keep_days=0))
         server.client.get(server.path(server.streams("movie", MOVIE)[0]))
-        assert server.call(retention.clean_up, later(0.9)) == []
-        assert ncore.owed_requests == 0
 
         # It is not on the list yet, which may only mean that the tracker is late.
         assert server.call(retention.clean_up, later(2)) == []
@@ -114,8 +112,7 @@ def test_settled_torrent_does_not_have_to_wait_for_the_list(run_server, ncore, m
         server.call(retention.set_policy, Policy(keep_days=0))
         server.client.get(server.path(server.streams("movie", MOVIE)[0]))
         ncore.settled = ["100"]
-        assert server.call(retention.clean_up, later(0.9)) == []
-        assert server.call(retention.clean_up, later(1.1)) == ["Film.2024.1080p"]
+        assert server.call(retention.clean_up, later(0.01)) == ["Film.2024.1080p"]
 
 
 def test_torrents_are_only_deleted_at_the_daily_cleanup(run_server, ncore, movie):
@@ -128,8 +125,8 @@ def test_torrents_are_only_deleted_at_the_daily_cleanup(run_server, ncore, movie
         server.call(retention._settings.save, Policy(keep_days=0))
         ncore.settled = ["100"]
         assert server.call(retention.clean_up_if_time, at(0, 23)) == []
-        # The server did not run for days. Once it does, it makes up for what it has missed.
-        assert server.call(retention.clean_up_if_time, at(5, 7)) == ["Film.2024.1080p"]
+        # The next daily cleanup deletes it right away once settled.
+        assert server.call(retention.clean_up_if_time, at(1, 1)) == ["Film.2024.1080p"]
 
 
 def test_new_settings_wait_for_the_next_cleanup(run_server):
@@ -184,7 +181,7 @@ def test_hit_and_run_list_of_a_tracker_can_be_ignored(run_server, ncore, movie):
         (torrent,) = server.call(retention.torrents)
         assert (torrent.heeds_owed, torrent.is_owed) == (False, None)
         assert torrent.due_at is not None
-        assert server.call(retention.clean_up, later(0.9)) == []
+        assert ncore.owed_requests == asked
     with run_server() as server:
         retention, discovery = server.services.retention, server.services.discovery
         assert not discovery.heeds_owed("ncore")  # remembered

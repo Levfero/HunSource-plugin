@@ -23,7 +23,12 @@ class Preset:
     card: Card
 
 
-_STATE = """{service.cached["⚡ {text.downloaded}"||"{stream.lastUsed["🕒 {text.lastUsed}"||""]}"]}"""
+_STATE = (
+    """{service.cached["⚡ {text.downloaded}"||"""
+    """"{stream.downloadProgress::exists["⬇️ {stream.downloadProgress}"""
+    """{stream.lastUsed[" · 🕒 {text.lastUsed}"||""]}"||"""
+    """"{stream.lastUsed["🕒 {text.lastUsed}"||""]}"]}"]}"""
+)
 
 # The first one is the default.
 PRESETS = (
@@ -45,7 +50,7 @@ PRESETS = (
         Text("Tömör"),
         Card(
             name="""{stream.resolution::replace('2160p','4K')::default('?')}{? {stream.visualTags::join(' ')}?}"""
-            """{service.cached[" ⚡"||"{stream.lastUsed[" 🕒"||""]}"]}""",
+            """{service.cached[" ⚡"||"{? ⬇️ {stream.downloadProgress}?}{stream.lastUsed[" 🕒"||""]}"]}""",
             description="""{?{stream.languageEmojis::join(' ')}?}{stream.hungarianSubtitles[" 💬"||""]}"""
             """ · {stream.size::sbytes2} · 👥 {stream.seeders}""",
         ),
