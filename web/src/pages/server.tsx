@@ -100,7 +100,7 @@ function StorageForm({ saved }: { saved: Policy }) {
           <Radio
             name="stay"
             label={t("Csak amíg seedelni kell")}
-            hint={t("Ha a tracker már nem kéri, törlődik. A nézés utáni egy napban még nem.")}
+            hint={t("Ha a tracker már nem kéri, a következő takarításkor törlődik.")}
             checked={stay === "owed"}
             onChoose={() => setStay("owed")}
           />
