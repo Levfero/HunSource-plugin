@@ -126,7 +126,43 @@ Ami kell hozzá: Cloudflare-fiók, és egy domain, amelyet a Cloudflare kezel (n
 Amire figyelj:
 
 - A `HUNSOURCE_PUBLIC_URL` miatt **minden** lejátszó ezt a címet kapja, az otthoniak is. Alapból így otthon is az interneten (a Cloudflare-en) át megy a film — ezt a lenti [Split-DNS](#split-dns-helyben-közvetlenül-kívülről-tunnelen-át) megoldással tudod elkerülni.
-- A Cloudflare Access belépőoldalát ne tedd az egész cím elé: a lejátszók nem tudnak belépni rajta. Ha a kezelőoldalt véded vele, az `/api` útvonalat hagyd szabadon.
+- A Cloudflare Access belépőoldalát ne tedd az egész cím elé: a lejátszók nem tudnak belépni rajta. Ha a kezelőoldalt véded vele, az `/api` útvonalat hagyd szabadon — vagy még jobb, ha a lenti `Path` szűrővel az adminfelületet egyáltalán ki sem engeded az internetre.
+
+### Gyorsítótár (Caching) kikapcsolása
+
+Ha Cloudflare Tunnelen át nézel tartalmat, érdemes kikapcsolni a Cloudflare gyorsítótárazását erre az aldomainre:
+
+1. A Cloudflare kezelőoldalán válaszd ki a domained, majd nyisd meg: **Caching → Cache Rules → Create rule**.
+2. A feltételnél állítsd be: **Hostname** `equals` `film.sajatdomain.hu`.
+3. A **Cache eligibility** résznél válaszd a **Bypass cache** opciót, majd mentsd el (**Deploy**).
+4. A **Speed → Optimization** menüben érdemes a **Rocket Loader**-t is kikapcsolva hagyni, hogy ne nyúljon bele a válaszokba.
+
+Így a Cloudflare edge-szerverei nem próbálják eltárolni a videó-, felirat- vagy streamlistás válaszokat (és a lejátszók `Range` kérései is megbízhatóbban mennek át).
+
+:::note
+A **Bypass cache** csökkenti a problémák esélyét, de **önmagában nem jelent garanciát** a tiltás ellen: a Cloudflare feltételei a hálózatukon át proxizott videóforgalmat a gyorsítótár kikerülése mellett is korlátozhatják. Ezért érdemes mellé otthonra a [Split-DNS](#split-dns-helyben-közvetlenül-kívülről-tunnelen-át) beállítása (hogy az otthoni nagy forgalom egyáltalán ne menjen át a Cloudflare-en), vagy távolról a Tailscale használata.
+:::
+
+### Csak a lejátszók útvonalainak megnyitása (szűk Path szűrő)
+
+Ha a tunnelnél üresen hagyod a **Path** mezőt, a teljes adminfelület belépőoldala is kikerül az internetre. Ezt elkerülheted, ha a tunnel **Routes → Published application** beállításánál a **Path** mezőbe (egy sorban) ezt a Go-kompatibilis reguláris kifejezést adod meg:
+
+```txt
+^/(logo\.png|api/[^/]+/(stremio(-[A-Za-z0-9_-]+)?/(manifest\.json|(catalog|meta|stream|subtitles)/[^/]+/[^/]+(/[^/]+)?\.json)|stream/[^/]+|subtitles/[^/]+(/[^/]+)?))$
+```
+
+| Mit enged át? | Mire kell? |
+| :--- | :--- |
+| `/logo.png` | A kiegészítő ikonja a lejátszókban |
+| `/api/<kulcs>/stremio.../manifest.json` | A Stremio / Nuvio kiegészítő leírója |
+| `/api/<kulcs>/stremio.../(catalog\|meta\|stream\|subtitles)/...json` | Katalógusok, keresés, forrás- és feliratlisták |
+| `/api/<kulcs>/stream/<token>` | A videófolyam lejátszása |
+| `/api/<kulcs>/subtitles/<token>(/<fájlnév>)` | A feliratfájlok letöltése |
+
+**Mit tilt le kívülről?** A főoldalt (`/`), a bejelentkezést és a teljes webes kezelőfelületet (`/web/...`), így az adminoldal csak otthonról vagy Tailscale-en érhető el.
+
+- Ne maradjon a tunnelben ugyanerre a domainre egy másik, minden útvonalat átengedő szabály a szűk útvonal alatt.
+- A `Path` minta csak az útvonal alakját korlátozza — az API-kulcsok és lejátszási tokenek érvényességét továbbra is a HunSource ellenőrzi.
 
 Képekkel, CasaOS-sel és domainvásárlással együtt a [stremio-ncore-addon leírása](https://github.com/detarkende/stremio-ncore-addon/blob/master/docs/installation-guides/beginners/remote-with-domain.md) mutatja be a tunnel létrehozását. Ott a kiegészítő más, és azóta a Cloudflare menüi is változhattak, de a lépések ugyanazok.
 
