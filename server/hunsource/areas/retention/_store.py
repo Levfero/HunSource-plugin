@@ -18,3 +18,4 @@ class WatchedTorrentRow(Table):
     is_whole: Mapped[bool | None] = mapped_column(default=None)  # none: as set for the tracker
     # Since it was last watched, the tracker has told whether it has to be seeded.
     was_listed: Mapped[bool] = mapped_column(default=False)
+    started_by: Mapped[str | None] = mapped_column(default=None)  # user who first started downloading it

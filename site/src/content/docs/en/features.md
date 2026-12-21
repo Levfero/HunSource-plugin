@@ -31,7 +31,8 @@ In detail, with examples: [Playback and preloading](../playback/).
 - **Your own order:** by number of seeders, language, resolution, source, HDR, sound format or tracker.
 - **Hide what you do not need:** CAM, 3D, HDR, AV1 or x265, files that are too large, few seeders.
 - **Only the best of each resolution,** if the list is too long.
-- **What you already have comes first.** Then what you watched last, so you go on with a series from the same pack.
+- **What you already have comes first,** and partially downloaded files show their progress percentage. Then what you watched last, so you go on with a series from the same pack.
+- **A separate “HunSource – Downloaded” row** in the player with the movies and series already downloaded or started on the server.
 - **Your own look:** three ready-made cards, or a template of your own with a live preview. It knows the templates of AIOStreams too.
 
 Everybody sets these for themselves on the [Stream list](../usage/#the-stream-list) page. In detail, with examples: [Search, stream list and templates](../stream-list/).

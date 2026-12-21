@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Collection
 
 from hunsource.areas.discovery import SUBTITLE_EXTENSIONS, Discovery, Findings, Source
 from hunsource.areas.playback import Media, Playback
@@ -29,9 +30,16 @@ class Subtitles:
         # Where the whole torrent has to be downloaded, a subtitle would cost gigabytes.
         return not self._discovery.needs_whole_torrent(source.tracker_id)
 
-    async def open(self, token: str, file_name: str, range_header: str | None) -> bytes | Media:
+    async def open(
+        self,
+        token: str,
+        file_name: str,
+        range_header: str | None,
+        *,
+        allowed_trackers: Collection[str] | None = None,
+    ) -> bytes | Media:
         """The subtitle as UTF-8 text; a very large one as a file. The name asked for decides the format."""
-        media = await self._playback.open(token, range_header)
+        media = await self._playback.open(token, range_header, allowed_trackers=allowed_trackers)
         name = media.name.lower()
         if not name.endswith(SUBTITLE_EXTENSIONS):
             raise InvalidRequest("Ez a fájl nem felirat.")

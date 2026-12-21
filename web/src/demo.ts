@@ -23,6 +23,9 @@ const ANNA: Schemas["UserView"] = {
   can_log_in: true,
   max_streams: null,
   max_age: null,
+  max_storage_gb: null,
+  used_storage_bytes: Math.round(35.8 * GB),
+  allowed_trackers: null,
   addon_url: `${DEMO_HOST}/api/demo-anna-key/stremio/manifest.json`,
 };
 
@@ -33,6 +36,9 @@ const BENCE: Schemas["UserView"] = {
   can_log_in: false,
   max_streams: 2,
   max_age: 12,
+  max_storage_gb: 50,
+  used_storage_bytes: Math.round(18.4 * GB),
+  allowed_trackers: ["ncore"],
   addon_url: `${DEMO_HOST}/api/demo-bence-key/stremio/manifest.json`,
 };
 
@@ -54,6 +60,8 @@ function demoPreferences(): Schemas["Preferences"] {
     max_per_resolution: 2,
     borrow_subtitles: true,
     player_search: true,
+    downloaded_catalog: true,
+    show_storage: true,
     text_language: language,
     card: null,
   };
@@ -65,7 +73,7 @@ function demoCards(): Schemas["CardChoices"] {
       id: "standard",
       label: t("Alapértelmezett"),
       card: {
-        name: '{stream.resolution}{? | {stream.visualTags}?}{service.cached[" | ⚡ {text.downloaded}"||""]}',
+        name: '{stream.resolution}{? | {stream.visualTags}?}{service.cached[" | ⚡ {text.downloaded}"||"{? | ⬇️ {stream.downloadProgress}?}"]}',
         description:
           "🧲 {addon.name} | 👥 {stream.seeders} | 💾 {stream.size}\n{stream.languages}{? | {stream.quality}?}{? | {stream.encode}?}{? | {stream.audioTags}?}\n📁 {stream.filename}",
       },
@@ -127,6 +135,7 @@ function sampleStreams(lang: Schemas["Language"]): SampleStream[] {
         "stream.languages": `🇭🇺 ${hu}, 🇬🇧 ${en} | 💬 ${sub}`,
         "stream.size": "24.6 GiB",
         "stream.seeders": "128",
+        "stream.downloadProgress": "100%",
         "addon.name": "nCore, HunTorrent",
         "stream.filename": "A.Kek.Vilagitotorony.2024.2160p.WEB-DL.DV.Atmos.5.1.H.265.HUN.ENG-MiNTA.mkv",
         "text.downloaded": downloaded,
@@ -143,6 +152,7 @@ function sampleStreams(lang: Schemas["Language"]): SampleStream[] {
         "stream.languages": `🇭🇺 ${hu}`,
         "stream.size": "3.42 GiB",
         "stream.seeders": "41",
+        "stream.downloadProgress": "42%",
         "addon.name": "nCore",
         "stream.filename": "Kisvarosi.Mesek.S02E05.1080p.BluRay.DTS.5.1.x264.HUN-PELDA.mkv",
         "text.downloaded": downloaded,
@@ -159,6 +169,7 @@ function sampleStreams(lang: Schemas["Language"]): SampleStream[] {
         "stream.languages": `🇯🇵 ${jp} | 💬 ${sub}`,
         "stream.size": "1.31 GiB",
         "stream.seeders": "7",
+        "stream.downloadProgress": "",
         "addon.name": MAJOMPARADE,
         "stream.filename": "[Proba] Hoshi no Machi - 13 (1080p).mkv",
         "text.downloaded": downloaded,
@@ -311,6 +322,7 @@ function demoTorrents(): Schemas["StorageView"] {
         peers: 6,
         download_rate: 0,
         upload_rate: Math.round(1.4 * MB),
+        started_by: "Anna",
       },
       {
         info_hash: "b2c3d4e5f60718293a4b5c6d7e8f901234567890",
@@ -331,6 +343,7 @@ function demoTorrents(): Schemas["StorageView"] {
         peers: 9,
         download_rate: Math.round(6.8 * MB),
         upload_rate: Math.round(420 * 1024),
+        started_by: "Bence",
       },
       {
         info_hash: "c3d4e5f60718293a4b5c6d7e8f901234567890ab",
@@ -351,6 +364,7 @@ function demoTorrents(): Schemas["StorageView"] {
         peers: 3,
         download_rate: 0,
         upload_rate: Math.round(680 * 1024),
+        started_by: "Anna",
       },
     ],
   };

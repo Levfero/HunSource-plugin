@@ -172,6 +172,7 @@ ADMIN_ONLY = [
     ("PUT", "/trackers/ncore/whole"),
     ("PUT", "/trackers/ncore/owed"),
     ("GET", "/torrents"),
+    ("POST", "/torrents/cleanup"),
     ("GET", "/torrents/abc"),
     ("DELETE", "/torrents/abc"),
     ("PUT", "/torrents/abc/kept"),

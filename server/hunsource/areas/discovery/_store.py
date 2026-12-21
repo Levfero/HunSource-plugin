@@ -38,3 +38,4 @@ class TorrentFileRow(Table):
     torrent_id: Mapped[str] = mapped_column(primary_key=True)
     data: Mapped[bytes]
     used_at: Mapped[datetime]  # last found or played, to the day
+    imdb_id: Mapped[str | None] = mapped_column(default=None)

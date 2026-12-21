@@ -11,7 +11,7 @@ from hunsource.areas.playback._preload import Preloader
 from hunsource.areas.playback._ranges import ByteRange, parse_range
 from hunsource.areas.retention import Retention
 from hunsource.core.db import Database
-from hunsource.core.errors import NotFound, TooMany
+from hunsource.core.errors import Forbidden, NotFound, TooMany
 
 _WAIT_FOR_START_SECONDS = 0.4
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
@@ -35,6 +35,7 @@ class Choice:
     source: Source
     downloaded: bool
     last_used: bool
+    downloaded_percent: int = 0  # 0..100; 100 only when the entire file is on the disk
 
 
 class Playback:
@@ -68,15 +69,22 @@ class Playback:
     async def choices(self, viewer: str, sources: Collection[Source]) -> list[Choice]:
         """What is on the disk comes first, then what this user watched last, e.g. the same season pack."""
         last_used = await self._history.last_used(viewer, {source.info_hash for source in sources})
-        choices = [
-            Choice(
-                source,
-                downloaded=self._engine.has_file(source.info_hash, source.file.index, source.file.size),
-                last_used=source.info_hash == last_used,
+        choices: list[Choice] = []
+        for source in sources:
+            done = self._engine.file_done(source.info_hash, source.file.index)
+            percent = _downloaded_percent(done, source.file.size)
+            choices.append(
+                Choice(
+                    source,
+                    downloaded=percent == 100,
+                    last_used=source.info_hash == last_used,
+                    downloaded_percent=percent,
+                )
             )
-            for source in sources
-        ]
-        return sorted(choices, key=lambda choice: (not choice.downloaded, not choice.last_used))
+        return sorted(
+            choices,
+            key=lambda choice: (not choice.downloaded, not choice.last_used, -choice.downloaded_percent),
+        )
 
     def playing(self) -> list[Playing]:
         """What is being watched now, by anybody."""
@@ -92,9 +100,13 @@ class Playback:
         *,
         viewer: str | None = None,
         max_streams: int | None = None,
+        max_storage_gb: int | None = None,
+        allowed_trackers: Collection[str] | None = None,
     ) -> Media:
         """The file behind the link. `viewer` is the user if this is the video they are watching."""
         target = self._links.read(token)
+        if allowed_trackers is not None and target.tracker_id not in allowed_trackers:
+            raise Forbidden("Ez a tracker nálad nem érhető el.")
         torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
         if not 0 <= target.file_index < len(torrent.files):
             raise NotFound("A torrentben nincs ilyen fájl.")
@@ -104,6 +116,17 @@ class Playback:
         if viewing:
             if max_streams is not None and self._history.others_open(viewing) >= max_streams:
                 raise TooMany("Egyszerre legfeljebb {count} lejátszás mehet.", count=max_streams)
+            torrent_size = sum(item.size for item in torrent.files)
+            if not self._retention.fits_quota(
+                viewing.user_id,
+                max_storage_gb,
+                torrent.info_hash,
+                target.tracker_id,
+                file.index,
+                file.size,
+                torrent_size,
+            ):
+                raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=max_storage_gb)
             await self._history.started(viewing, torrent, file)
         read = partial(self._read, target, torrent, file, requested, viewing)
         return Media(file.name, file.size, requested, read)
@@ -116,7 +139,12 @@ class Playback:
         requested: ByteRange,
         viewing: Viewing | None,
     ) -> AsyncGenerator[bytes]:
-        await self._retention.watched(torrent.info_hash, target.tracker_id, target.torrent_id)
+        await self._retention.watched(
+            torrent.info_hash,
+            target.tracker_id,
+            target.torrent_id,
+            user_id=viewing.user_id if viewing else None,
+        )
         whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
         chunks = self._engine.read(torrent, file.index, requested.start, requested.end, whole=whole)
         position, total = requested.start, 0
@@ -144,3 +172,11 @@ class Playback:
         is_watched = total >= max(_MIN_WATCHED_BYTES, file.size // 20)
         if is_watched and self._engine.has_rest(torrent, file.index, position):
             self._preloader.load_following(torrent, file)
+
+
+def _downloaded_percent(done: int, size: int) -> int:
+    if size <= 0 or done <= 0:
+        return 0
+    if done >= size:
+        return 100
+    return min(99, max(1, (done * 100) // size))

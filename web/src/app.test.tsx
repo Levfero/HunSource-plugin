@@ -15,6 +15,9 @@ const USER = {
   can_log_in: true,
   max_streams: null,
   max_age: null,
+  max_storage_gb: null as number | null,
+  used_storage_bytes: 0,
+  allowed_trackers: null as string[] | null,
   addon_url: "http://szerver/api/kulcs/stremio/manifest.json",
 };
 const PREFERENCES = {
@@ -34,6 +37,8 @@ const PREFERENCES = {
   max_per_resolution: null,
   borrow_subtitles: false,
   player_search: true,
+  downloaded_catalog: true,
+  show_storage: true,
   text_language: "hu",
 };
 const TORRENT = {
@@ -55,6 +60,7 @@ const TORRENT = {
   peers: 0,
   download_rate: 0,
   upload_rate: 0,
+  started_by: null as string | null,
 };
 
 let answers: Record<string, (body: unknown) => Answer>;
@@ -763,15 +769,77 @@ test("only the best of each resolution can be kept", async () => {
 });
 
 test("the age limit of a user is saved at once", async () => {
-  const child = { ...USER, id: "2", name: "bela", is_admin: false };
-  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
-  answers["GET /web/users"] = () => ({ body: [{ ...USER, is_admin: true }, child] });
+  const child = { ...USER, id: "2", name: "bela", is_admin: false, used_storage_bytes: 5 * 1024 ** 3 };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true, used_storage_bytes: 2 * 1024 ** 3 });
+  answers["GET /web/users"] = () => ({
+    body: [{ ...USER, is_admin: true, used_storage_bytes: 2 * 1024 ** 3 }, child],
+  });
+  answers["GET /web/trackers"] = () => ({
+    body: [
+      {
+        id: "ncore",
+        name: "nCore",
+        has_two_factor: true,
+        username: "anna",
+        problem: null,
+        whole_torrents: false,
+        must_be_whole: false,
+        heeds_owed: true,
+        needs_cookie: false,
+        site: "https://ncore.pro",
+      },
+      {
+        id: "bithumen",
+        name: "BitHUmen",
+        has_two_factor: false,
+        username: null,
+        problem: null,
+        whole_torrents: false,
+        must_be_whole: false,
+        heeds_owed: true,
+        needs_cookie: false,
+        site: "https://bithumen.be",
+      },
+    ],
+  });
   answers["PUT /web/users/2"] = (body) => ({ body });
   open("/felhasznalok");
-  const limit = await screen.findByLabelText<HTMLSelectElement>("Korhatár");
+  expect(await screen.findByText("Foglalt tárhely: 2 GiB")).toBeTruthy();
+  expect(screen.getByText("Foglalt tárhely: 5 GiB")).toBeTruthy();
+  const limit = screen.getByLabelText<HTMLSelectElement>("Korhatár");
   expect(limit.value).toBe("");
   fireEvent.change(limit, { target: { value: "12" } });
   await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ name: "bela", max_age: 12 }));
+
+  const storage = screen.getByLabelText("Tárhelykeret (GiB)");
+  fireEvent.change(storage, { target: { value: "50" } });
+  fireEvent.submit(storage.closest("form") as HTMLFormElement);
+  await waitFor(() => expect(requests.at(-1)?.body).toMatchObject({ name: "bela", max_storage_gb: 50 }));
+
+  fireEvent.click(screen.getByLabelText(/^Minden beállított tracker/));
+  await waitFor(() =>
+    expect(requests.at(-1)?.body).toMatchObject({ name: "bela", allowed_trackers: ["ncore"] }),
+  );
+});
+
+test("storage usage is shown on the player page even without a limit", async () => {
+  answers["GET /web/session"] = () =>
+    session({ ...USER, used_storage_bytes: 12 * 1024 ** 3, max_storage_gb: null });
+  open("/");
+  expect(await screen.findByText("Foglalt tárhely: 12 GiB")).toBeTruthy();
+});
+
+test("manual cleanup can be triggered on demand", async () => {
+  let removed: string[] = [];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({ body: SERVER_SETTINGS });
+  answers["POST /web/torrents/cleanup"] = () => ({ body: { removed } });
+  open("/szerver");
+  fireEvent.click(await screen.findByRole("button", { name: "Takarítás most" }));
+  expect(await screen.findByText("Nem volt törölhető torrent.")).toBeTruthy();
+  removed = ["Film.1", "Film.2"];
+  click("Takarítás most");
+  expect(await screen.findByText("Törölve: 2 torrent.")).toBeTruthy();
 });
 
 test("hundreds of torrents can be looked through", async () => {
