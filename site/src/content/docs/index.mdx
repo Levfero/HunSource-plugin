@@ -12,6 +12,10 @@ hero:
     - text: Telepítés
       link: install/
       icon: right-arrow
+    - text: Felület kipróbálása
+      link: /HunSource-plugin/demo/?lang=hu
+      variant: secondary
+      icon: laptop
     - text: Hibaelhárítás
       link: troubleshooting/
       variant: minimal
@@ -42,7 +46,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 
 1. Feltelepíted a HunSource-ot egy gépre, amely éjjel-nappal megy: ez a **szerver**.
 2. Megadod neki a trackerfiókjaidat.
-3. A címét felveszed a lejátszódba ([Nuvio](nuvio/) vagy Stremio), kiegészítőként.
+3. A címét felveszed a lejátszódba ([Nuvio](nuvio/) vagy [Stremio](stremio/)), kiegészítőként.
 4. Ha megnyitsz egy filmet a lejátszóban, a szerver megkeresi a trackereiden, letölti, és közben már küldi is a lejátszónak.
 
 A szerver eredetiben küldi a filmet, nem alakítja át. Ezért egy **Raspberry Pi vagy egy NAS is bőven elég** hozzá.
@@ -53,7 +57,7 @@ A szerver eredetiben küldi a filmet, nem alakítja át. Ezért egy **Raspberry 
 - 64 bites processzor (x86-64 vagy ARM64) és néhány száz MB szabad memória.
 - Hely a filmeknek. Egy film 2–25 GB, egy nagy 4K-s akár 80 GB.
 - Saját fiók legalább egy támogatott trackeren.
-- Egy lejátszó: [Nuvio](nuvio/) vagy Stremio.
+- Egy lejátszó: [Nuvio](nuvio/), [Stremio](stremio/) vagy [Kodi](kodi/).
 - A lejátszóban egy [katalógus](catalogue/) is.
 
 :::note[A HunSource csak forrást ad]

@@ -5,7 +5,9 @@ import { defineConfig } from "astro/config";
 const PAGES = {
   "Bemutatás|Overview": ["features"],
   "Telepítés|Installation": ["install", "raspberry-nas", "windows"],
-  "Beállítás|Setting up": ["setup", "nuvio", "catalogue", "family", "https-vpn", "remote"],
+  "Beállítás|Setting up": ["setup", "catalogue", "https-vpn", "remote"],
+  "Integrációk|Integrations": ["nuvio", "stremio", "kodi", "torznab"],
+  "Funkciók|Features": ["playback", "stream-list", "subtitles", "storage-seeding", "family"],
   "Használat|Using it": ["usage", "tips", "troubleshooting"],
 };
 

@@ -10,6 +10,7 @@
     "api": "openapi-typescript openapi.json -o src/api-types.ts",
     "dev": "npm run api && vite",
     "build": "npm run api && tsc && vite build",
+    "build:demo": "npm run api && vite build --mode demo --base ./ --outDir ../site/dist/demo --emptyOutDir",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",

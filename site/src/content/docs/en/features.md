@@ -3,6 +3,10 @@ title: What can HunSource do?
 description: The features of HunSource in detail, from searching to seeding.
 ---
 
+:::tip[Try it without installing]
+Click through the full admin interface with sample data in the [interactive demo](/HunSource-plugin/demo/?lang=en) (nothing is saved).
+:::
+
 ## Plays while downloading
 
 - **Starts in a few seconds.** No need to wait for the download: what you are watching always arrives first.
@@ -11,6 +15,8 @@ description: The features of HunSource in detail, from searching to seeding.
 - **Prepares for the next episode.** When an episode has been downloaded, the beginning and the subtitles of the next one follow, from the same pack.
 - **Converts nothing.** You get the original file, without any loss. That is why it runs on a Raspberry Pi too.
 - **Several people can watch** at once, even the same movie.
+
+In detail, with examples: [Playback and preloading](../playback/).
 
 ## Searches the trackers
 
@@ -29,7 +35,7 @@ description: The features of HunSource in detail, from searching to seeding.
 - **A separate “HunSource – Downloaded” row** in the player with the movies and series already downloaded or started on the server.
 - **Your own look:** three ready-made cards, or a template of your own with a live preview. It knows the templates of AIOStreams too.
 
-Everybody sets these for themselves on the [Stream list](../usage/#the-stream-list) page.
+Everybody sets these for themselves on the [Stream list](../usage/#the-stream-list) page. In detail, with examples: [Search, stream list and templates](../stream-list/).
 
 ## Hungarian subtitles
 
@@ -37,6 +43,8 @@ Everybody sets these for themselves on the [Stream list](../usage/#the-stream-li
 - **Subtitles in an old encoding are repaired,** so accented letters are right.
 - **Styled (ASS) subtitles** are offered as they are and simplified too, for players that do not know them.
 - **It can borrow from another torrent,** if the watched one has no Hungarian subtitles. This is off by default, because it may be out of sync.
+
+In detail: [Hungarian subtitles](../subtitles/).
 
 ## Seeding and storage
 
@@ -46,11 +54,15 @@ Everybody sets these for themselves on the [Stream list](../usage/#the-stream-li
 - **The [Torrents](../usage/#torrents) page is easy to follow:** how much is there, how much you have uploaded, how long it has to be seeded, and when it will be deleted. It can be searched and sorted even with hundreds of torrents.
 - **Speed limits** for downloading and uploading, so that the others can use the network too.
 
+In detail, with examples: [Seeding, storage and cleanup](../storage-seeding/).
+
 ## Family
 
 - **A user for everybody,** with an address, a stream list and a history of their own.
 - **[Age limit](../family/) for children:** 6, 12, 16 or 18 years, by the Hungarian rating. What has no known rating is refused.
-- **You see who is watching what,** can limit how many playbacks may run at once, and can set a **storage limit** for each user.
+- **You see who is watching what,** can limit how many playbacks may run at once, and can set per-user **storage limits** and **allowed trackers**.
+
+In detail, with examples: [Users, age limit and limits](../family/).
 
 ## Security
 
@@ -69,9 +81,9 @@ Everybody sets these for themselves on the [Stream list](../usage/#the-stream-li
 
 | Program | How |
 | :--- | :--- |
-| [Nuvio](../nuvio/) and Stremio | as an add-on |
-| Kodi | with the Kodi add-on of StremHU, with a pairing code |
-| Prowlarr, Sonarr, Radarr | as a Torznab indexer |
+| [Nuvio](../nuvio/) and [Stremio](../stremio/) | as an add-on |
+| [Kodi](../kodi/) | with the Kodi add-on of StremHU, with a pairing code |
+| [Prowlarr, Sonarr, Radarr](../torznab/) | as a Torznab indexer |
 | StremHU Source | your [settings, accounts and downloads can be moved over](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) |
 
 ## What it cannot do

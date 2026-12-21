@@ -56,5 +56,5 @@ The **Log** page shows everything that the server has done. If you ask somebody 
 
 ## Other programs
 
-- **Kodi:** with the Kodi add-on of StremHU, on the **Pair a device** page.
-- **Prowlarr, Sonarr, Radarr:** as a Torznab indexer, with the data on the **Player** page.
+- **[Kodi](../kodi/):** with the Kodi add-on of StremHU, on the **Pair a device** page.
+- **[Prowlarr, Sonarr, Radarr](../torznab/):** as a Torznab indexer, with the data on the **Player** page.

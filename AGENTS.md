@@ -54,11 +54,12 @@ A change is done when `python scripts/check.py` passes.
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `GROUPS` in `web/src/app.tsx`, with an icon from `icons.tsx` |
 | Longer explanation of a setting | a `Help` (`web/src/puli.tsx`) as the `aside` of its `Card` |
-| API of the pages | `adapters/web`; a new address also has to be listed in `test_web.py`, with who may use it |
+| API of the pages | `adapters/web`; a new address also has to be listed in `test_web.py`, with who may use it, and new `GET` endpoints or response fields added to `web/src/demo.ts` |
+| Interactive demo of the admin UI | `web/src/demo.ts` (built from `web/` into `site/dist/demo` during `site` build) |
 | What a user can set about the stream list | `areas/preferences`, and `web/src/pages/preferences.tsx` |
 | New setting of the server | the model of the area it belongs to, stored with `core/settings.py`; `core/config.py` only if it is needed before the start |
 | A text that the user sees | an error or a `Text` on the server, `t("...")` on the pages; a test tells if it has no translation |
-| What users read: installation, settings, troubleshooting | `site/src/content/docs`, in Hungarian, and the same in `en` |
+| What users read: installation, features, integrations, settings, troubleshooting | `site/src/content/docs`, in Hungarian, and the same in `en`, with screenshots in `site/src/images/{hu,en}` |
 | Another language | `core/texts.py` and a file like `core/english.py`; `web/src/language.ts` and a file like `web/src/english.ts` |
 | What is checked, and how strictly | `scripts/check.py`, `[tool.ruff.lint]` in `server/pyproject.toml`, `web/biome.json` |
 | The log: what is kept, and what is cut from it | `core/log.py`, `web/src/pages/log.tsx` |
@@ -85,7 +86,11 @@ A change is done when `python scripts/check.py` passes.
   translated. The log and the command line are only in Hungarian.
 - If a check complains, change the code. An exception (`noqa`, `biome-ignore`) needs its reason next to it, unless the
   line itself makes it plain.
-- A change that users notice is also written down in the guide (`site`), in both languages, with the exact labels of the pages.
+- Every new feature and every change that users notice must be documented on the guide website (`site/src/content/docs`),
+  in both Hungarian and English, with exact page labels, usage examples, and updated screenshots (`site/src/images/{hu,en}`)
+  where helpful (including `features.md` and the relevant section under *Funkciók / Features* or *Integrációk / Integrations*).
+- When changing `adapters/web` response schemas or adding new `GET /web/*` endpoints, update the sample data in
+  `web/src/demo.ts` so the interactive demo on the guide website stays working and up to date.
 - Comments explain why, not what the code already says. Use plain, common words for new concepts.
 
 ## Traps

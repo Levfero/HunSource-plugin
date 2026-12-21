@@ -56,5 +56,5 @@ A **Napló** oldalon minden látszik, amit a szerver csinált. Ha segítséget k
 
 ## Más programok
 
-- **Kodi:** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
-- **Prowlarr, Sonarr, Radarr:** Torznab-indexerként, a **Lejátszó** oldalon lévő adatokkal.
+- **[Kodi](../kodi/):** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
+- **[Prowlarr, Sonarr, Radarr](../torznab/):** Torznab-indexerként, a **Lejátszó** oldalon lévő adatokkal.

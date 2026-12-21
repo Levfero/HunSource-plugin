@@ -80,9 +80,17 @@ export function Check(props: {
 }
 
 /** A link to another site. */
-export function Elsewhere({ href, children }: { href: string; children: ReactNode }) {
+export function Elsewhere({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <a href={href} target="_blank" rel="noreferrer">
+    <a href={href} className={className} target="_blank" rel="noreferrer">
       {children}
     </a>
   );

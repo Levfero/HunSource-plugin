@@ -30,7 +30,8 @@ HunSource uses the TMDb API, but is not endorsed or certified by TMDb.
 On the **Player** page copy the **Address of the add-on**, and paste it into your player:
 
 - **Nuvio:** Settings → Content & Discovery → Addons. In detail, with the installation: [Nuvio](../nuvio/).
-- **Stremio:** on the same device with the **Open in Stremio** button, elsewhere by pasting it into the search field of the add-ons.
+- **Stremio:** on the same device with the **Open in Stremio** button, elsewhere by pasting it into the search field of the add-ons. In detail: [Stremio](../stremio/).
+- **Kodi and Prowlarr / Sonarr / Radarr:** see the **Integrations** section ([Kodi](../kodi/), [Prowlarr, Sonarr, Radarr](../torznab/)).
 
 ![The Player page](../../../images/en/player.webp)
 

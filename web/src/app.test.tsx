@@ -351,7 +351,11 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
   answers["GET /web/trackers"] = () => ({ body: [tracker] });
   answers["PUT /web/trackers/ncore"] = () => ({ status: 401, body: { detail: "Az nCore nem fogadta el." } });
   open("/trackerek");
-  fireEvent.click(await screen.findByRole("button", { name: "Fiók megadása" }));
+  const siteLink = await screen.findByRole("link", { name: "nCore" });
+  expect(siteLink.getAttribute("href")).toBe("https://ncore.pro");
+  expect(siteLink.getAttribute("target")).toBe("_blank");
+  expect(siteLink.getAttribute("rel")).toBe("noreferrer");
+  fireEvent.click(screen.getByRole("button", { name: "Fiók megadása" }));
   fireEvent.change(screen.getByLabelText("Felhasználónév"), { target: { value: "anna" } });
   fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "rossz" } });
   click("Belépés és mentés");
