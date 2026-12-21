@@ -125,7 +125,7 @@ What you need: a Cloudflare account, and a domain managed by Cloudflare (you can
 
 What to look out for:
 
-- Because of `HUNSOURCE_PUBLIC_URL`, **every** player gets this address, those at home too. So movies go through the internet even at home.
+- Because of `HUNSOURCE_PUBLIC_URL`, **every** player gets this address, those at home too. By default, movies go through the internet (Cloudflare) even at home — you can avoid this with [Split-DNS](#split-dns-direct-at-home-tunnelled-away) below.
 - Do not put the login page of Cloudflare Access in front of the whole address: players cannot log in there. If you protect the web page with it, leave the `/api` path open.
 
 The [guide of stremio-ncore-addon](https://github.com/detarkende/stremio-ncore-addon/blob/master/docs/installation-guides/beginners/remote-with-domain.md) shows how to create a tunnel with pictures, with CasaOS and buying a domain. The add-on is a different one there, and the menus of Cloudflare may have changed since, but the steps are the same.
@@ -133,6 +133,78 @@ The [guide of stremio-ncore-addon](https://github.com/detarkende/stremio-ncore-a
 ### Cloudflare without a public address
 
 Zero Trust can also be used as a private network, similar to Tailscale: you add the home address of the server to the tunnel (**Networking → Routes → Create route → Tunnel CIDR**), and install the Cloudflare One Client on your devices. It needs more settings, because by default it leaves out home addresses. The [official guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-cidr/) leads you through it.
+
+## Split-DNS: direct at home, tunnelled away
+
+When you use your own domain (such as `https://movies.yourdomain.com`) with Cloudflare Tunnel or a reverse proxy, by default even the living-room TV goes out to the internet and back to your server. **Split-DNS** (local DNS rewriting) solves this while keeping **one single add-on address** on every device.
+
+### Why is it worth setting up?
+
+- **Direct local playback at home (LAN / Wi-Fi).** Even 4K remuxes stream at full local network speed without touching your internet upload/download bandwidth.
+- **Home streams bypass Cloudflare.** Watching at home does not pass video through Cloudflare's network and avoids extra latency.
+- **One address everywhere.** As soon as you leave home Wi-Fi (mobile data, travelling), the very same `https://movies.yourdomain.com` address resolves through public DNS (Cloudflare Tunnel) — nothing has to be changed in your players.
+
+### What you need
+
+1. **A local DNS server** on your home network — most commonly **AdGuard Home** or **Pi-hole** (or a router with local DNS entries such as OpenWrt, UniFi, or MikroTik).
+2. **A local reverse proxy with a valid HTTPS certificate** on the server (such as **Caddy**), because players connect to `https://movies.yourdomain.com` on port 443 and expect a valid certificate for that domain at home too.
+
+### 1. Add a local DNS rewrite (AdGuard Home)
+
+1. In AdGuard Home, open **Filters → DNS rewrites → Add DNS rewrite**.
+2. Enter your domain and the **local IP address** of your server (`192.168.1.10` in the example):
+   - **Domain:** `movies.yourdomain.com`
+   - **Answer:** `192.168.1.10`
+3. *(In Pi-hole, do the same under **Local DNS → DNS Records**.)*
+4. In your **router's DHCP settings**, set the DNS server to the IP address of AdGuard Home, and **remove any secondary public DNS** (such as `8.8.8.8` or `1.1.1.1`), otherwise your TV or phone may bypass the local rewrite.
+
+### 2. Local HTTPS proxy with a valid certificate (Caddy + Cloudflare DNS-01)
+
+So that your server presents a valid HTTPS certificate for `movies.yourdomain.com` on your LAN too, the easiest option is **Caddy** with **DNS-01 verification**. You **do not need to open ports 80 or 443** on your router: Caddy proves domain ownership through the Cloudflare API and renews the certificate automatically.
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/profile/api-tokens), create an API token from the **Edit zone DNS** template (scoped to your domain only).
+2. Create a `Caddyfile` on your server:
+
+   ```txt
+   movies.yourdomain.com {
+       tls {
+           dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+       }
+       reverse_proxy http://127.0.0.1:7070
+   }
+   ```
+
+3. Add Caddy to your `compose.yaml` (using a Caddy image built with the `cloudflare` DNS module):
+
+   ```yaml
+   services:
+     caddy:
+       image: serfriz/caddy-cloudflare:latest
+       restart: unless-stopped
+       network_mode: host
+       environment:
+         CLOUDFLARE_API_TOKEN: your-dns-token
+       volumes:
+         - ./Caddyfile:/etc/caddy/Caddyfile:ro
+         - ./caddy-data:/data
+         - ./caddy-config:/config
+   ```
+
+:::note
+If HunSource does not run with `network_mode: host` and instead shares a Docker network with Caddy, use `reverse_proxy http://hunsource:7070` in `Caddyfile` and publish `ports: ["443:443"]` on the Caddy container. You do not need to enable HunSource's built-in HTTPS on port 7443 in this setup.
+:::
+
+### 3. Verify that it works
+
+- **At home (Wi-Fi / LAN):** run a DNS lookup from any device on your home network:
+
+  ```sh
+  nslookup movies.yourdomain.com
+  ```
+
+  The answer must be your server's **local IP address** (`192.168.1.10`), not a Cloudflare IP.
+- **Away from home (phone with Wi-Fi turned off):** open `https://movies.yourdomain.com` — it loads through public DNS (Cloudflare Tunnel).
+- **If traffic still goes via the internet:** some smart TVs, Android devices, and browsers use their own encrypted DNS (*Private DNS* / *DNS over HTTPS*) by default, bypassing your router's DHCP DNS server. Turn off Private DNS on the device for your home network (or block outbound ports 53/853 on your router for everything except AdGuard Home).
 
 ## Reverse proxy
 

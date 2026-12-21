@@ -58,4 +58,4 @@ Several devices can play at the same time — even the exact same movie in two r
 
 ![Live playbacks and watch history on the Playbacks page](../../../images/en/playbacks.webp)
 
-Administrators can see who is watching what live and their playback progress on the **Playbacks** page, along with the watch history of the past six months. Playback links never expire, so the *Continue Watching* list in Nuvio and Stremio keeps working even weeks later.
+Administrators can see who is watching what live and their playback progress on the **Playbacks** page, along with the watch history of the past six months (**Recently** card). The history list stays compact with internal scrolling and can be filtered by file/torrent name, user, or time period (last 24 hours, 7 days, or 30 days). Playback links never expire, so the *Continue Watching* list in Nuvio and Stremio keeps working even weeks later.
