@@ -5,6 +5,7 @@ import shutil
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import libtorrent as lt
 import pytest
@@ -244,3 +245,18 @@ async def test_torrents_with_the_same_name_keep_their_own_files(tmp_path, swarm,
             swarm.stop_seeding()
             assert await engine.remove(read_torrent(other.torrent).info_hash)
             assert await read(engine, swarm, 0, SIZE - 1) == swarm.contents["film.mkv"]
+
+
+def test_free_space_is_that_of_the_disk_with_the_downloads(tmp_path, monkeypatch):
+    asked: list[Path] = []
+
+    def disk_usage(path: Path) -> SimpleNamespace:
+        asked.append(path)
+        return SimpleNamespace(free=1)
+
+    monkeypatch.setattr("shutil.disk_usage", disk_usage)
+    engine = Engine(tmp_path, "127.0.0.1:0")
+    assert engine.free_space() == 1  # nothing has been downloaded yet
+    (tmp_path / "downloads").mkdir()
+    engine.free_space()
+    assert asked == [tmp_path, tmp_path / "downloads"]

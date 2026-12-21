@@ -75,6 +75,14 @@ sudo chown -R 1000:1000 /mnt/filmek/hunsource
 docker compose up -d
 ```
 
+Az is jó, ha **csak a filmek** kerülnek a nagy lemezre, a beállítások pedig a gyors SSD-n maradnak:
+
+```yaml
+    volumes:
+      - data:/data
+      - /mnt/filmek/hunsource:/data/downloads
+```
+
 Ezt az első indítás előtt érdemes eldönteni, mert a meglévő adatok nem költöznek át maguktól.
 
 ## Frissítés

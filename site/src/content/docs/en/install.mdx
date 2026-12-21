@@ -75,6 +75,14 @@ sudo chown -R 1000:1000 /mnt/movies/hunsource
 docker compose up -d
 ```
 
+It is also fine if **only the movies** go to the large disk, and the settings stay on the fast SSD:
+
+```yaml
+    volumes:
+      - data:/data
+      - /mnt/movies/hunsource:/data/downloads
+```
+
 Decide this before the first start, because existing data does not move by itself.
 
 ## Updating

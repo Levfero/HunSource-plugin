@@ -21,6 +21,18 @@ add it to one player. Do not let both seed the same torrent with the same tracke
          - /path/to/the/old/data:/data
    ```
 
+   If the old server had its downloads on another disk, mount that folder inside this one. The files get a second name there, so
+   it has to be the same folder that the old server used:
+
+   ```yaml
+       volumes:
+         - /path/to/the/old/data:/data
+         - /path/on/the/other/disk:/data/downloads
+   ```
+
+   If the old server got its `SESSION_SECRET` from an environment variable, write its value into the file
+   `system/session_secret` in the data folder. Without it, links that players have stored stop working.
+
 4. Take the data over. It has to run as root once, because the old server did:
 
    ```sh
