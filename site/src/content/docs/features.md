@@ -68,9 +68,9 @@ Ezeket mindenki magának állítja be a [Streamlista](../usage/#a-streamlista) o
 
 | Program | Hogyan |
 | :--- | :--- |
-| [Nuvio](../nuvio/) és Stremio | kiegészítőként |
-| Kodi | a StremHU Kodi-kiegészítőjével, párosító kóddal |
-| Prowlarr, Sonarr, Radarr | Torznab-indexerként |
+| [Nuvio](../nuvio/) és [Stremio](../stremio/) | kiegészítőként |
+| [Kodi](../kodi/) | a StremHU Kodi-kiegészítőjével, párosító kóddal |
+| [Prowlarr, Sonarr, Radarr](../torznab/) | Torznab-indexerként |
 | StremHU Source | a [beállításaid, a fiókjaid és a letöltéseid átvihetők](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) (a leírás angol nyelvű) |
 
 ## Amit nem tud

@@ -28,7 +28,8 @@ A HunSource a TMDb API-t használja, de a TMDb nem támogatja és nem hitelesít
 A **Lejátszó** oldalon másold ki **A kiegészítő címét**, és illeszd be a lejátszódba:
 
 - **Nuvio:** Beállítások → Tartalom és felfedezés → Kiegészítők. Részletesen, a telepítéssel együtt: [Nuvio](../nuvio/).
-- **Stremio:** ugyanezen az eszközön a **Megnyitás Stremióban** gombbal, máshol a kiegészítők keresőjébe illesztve.
+- **Stremio:** ugyanezen az eszközön a **Megnyitás Stremióban** gombbal, máshol a kiegészítők keresőjébe illesztve. Részletesen: [Stremio](../stremio/).
+- **Kodi és Prowlarr / Sonarr / Radarr:** lásd az **Integrációk** menüpontban ([Kodi](../kodi/), [Prowlarr, Sonarr, Radarr](../torznab/)).
 
 ![A Lejátszó oldal](../../images/hu/player.webp)
 

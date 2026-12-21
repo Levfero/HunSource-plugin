@@ -68,9 +68,9 @@ Everybody sets these for themselves on the [Stream list](../usage/#the-stream-li
 
 | Program | How |
 | :--- | :--- |
-| [Nuvio](../nuvio/) and Stremio | as an add-on |
-| Kodi | with the Kodi add-on of StremHU, with a pairing code |
-| Prowlarr, Sonarr, Radarr | as a Torznab indexer |
+| [Nuvio](../nuvio/) and [Stremio](../stremio/) | as an add-on |
+| [Kodi](../kodi/) | with the Kodi add-on of StremHU, with a pairing code |
+| [Prowlarr, Sonarr, Radarr](../torznab/) | as a Torznab indexer |
 | StremHU Source | your [settings, accounts and downloads can be moved over](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) |
 
 ## What it cannot do
