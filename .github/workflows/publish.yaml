@@ -1,6 +1,7 @@
 name: Publish
 
 # Every state of `main` that has passed the checks becomes an image: ghcr.io/<owner>/<repository>:latest
+# Pushing a version tag (`v*`) via `release.yaml` also publishes versioned image tags.
 on:
   workflow_call:
 
@@ -26,15 +27,28 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: name
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          {
+            echo "tags<<EOF"
+            echo "${image}:latest"
+            echo "${image}:${GITHUB_SHA}"
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              version="${GITHUB_REF_NAME#v}"
+              echo "${image}:${version}"
+              minor="$(echo "${version}" | awk -F. 'NF >= 2 { print $1 "." $2 }')"
+              if [ -n "${minor}" ] && [ "${minor}" != "${version}" ]; then
+                echo "${image}:${minor}"
+              fi
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ steps.name.outputs.image }}:latest
-            ${{ steps.name.outputs.image }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
