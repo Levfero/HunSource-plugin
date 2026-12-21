@@ -2,6 +2,16 @@
 
 # HunSource-plugin
 
+[![User Guide (Magyar)](https://img.shields.io/badge/%C3%9Atmutat%C3%B3-Magyar-2563eb?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/)
+[![User Guide (English)](https://img.shields.io/badge/User_Guide-English-0f766e?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/en/)
+[![Interactive Demo](https://img.shields.io/badge/Interactive_Demo-Try_it_online-7c3aed?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/demo/)
+
+> [!TIP]
+> **Documentation & Live Demo Website:**
+> - **User guide (Magyar):** [levfero.github.io/HunSource-plugin](https://levfero.github.io/HunSource-plugin/) — installation (Linux, Raspberry Pi, NAS, Windows), features, integrations (Nuvio, Stremio, Kodi, Prowlarr/Sonarr/Radarr) and troubleshooting.
+> - **User guide (English):** [levfero.github.io/HunSource-plugin/en](https://levfero.github.io/HunSource-plugin/en/)
+> - **Interactive admin demo (no install needed):** [Magyarul](https://levfero.github.io/HunSource-plugin/demo/) | [In English](https://levfero.github.io/HunSource-plugin/demo/?lang=en)
+
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
 downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.
 
@@ -15,11 +25,8 @@ extend. The original program, and the knowledge of how the trackers work, is the
 > [!WARNING]
 > Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
 
-**User guide: [magyarul](https://levfero.github.io/HunSource-plugin/) | [in English](https://levfero.github.io/HunSource-plugin/en/)**:
-installation on Linux, Raspberry Pi, NAS and Windows, the first steps, everyday use and troubleshooting. Its source is in the
+Moving from StremHU Source: [docs/switching.md](docs/switching.md). The source of the guide website is in the
 [site](site/src/content/docs) folder.
-
-Moving from StremHU Source: [docs/switching.md](docs/switching.md).
 
 ## Getting started
 
