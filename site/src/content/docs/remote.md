@@ -125,7 +125,7 @@ Ami kell hozzá: Cloudflare-fiók, és egy domain, amelyet a Cloudflare kezel (n
 
 Amire figyelj:
 
-- A `HUNSOURCE_PUBLIC_URL` miatt **minden** lejátszó ezt a címet kapja, az otthoniak is. Így otthon is az interneten át megy a film.
+- A `HUNSOURCE_PUBLIC_URL` miatt **minden** lejátszó ezt a címet kapja, az otthoniak is. Alapból így otthon is az interneten (a Cloudflare-en) át megy a film — ezt a lenti [Split-DNS](#split-dns-helyben-közvetlenül-kívülről-tunnelen-át) megoldással tudod elkerülni.
 - A Cloudflare Access belépőoldalát ne tedd az egész cím elé: a lejátszók nem tudnak belépni rajta. Ha a kezelőoldalt véded vele, az `/api` útvonalat hagyd szabadon.
 
 Képekkel, CasaOS-sel és domainvásárlással együtt a [stremio-ncore-addon leírása](https://github.com/detarkende/stremio-ncore-addon/blob/master/docs/installation-guides/beginners/remote-with-domain.md) mutatja be a tunnel létrehozását. Ott a kiegészítő más, és azóta a Cloudflare menüi is változhattak, de a lépések ugyanazok.
@@ -133,6 +133,78 @@ Képekkel, CasaOS-sel és domainvásárlással együtt a [stremio-ncore-addon le
 ### Cloudflare nyilvános cím nélkül
 
 A Zero Trust magánhálózatként is használható, a Tailscale-hez hasonlóan: a tunnelhez a szerver otthoni címét veszed fel (**Networking → Routes → Create route → Tunnel CIDR**), az eszközeidre pedig a Cloudflare One Client kerül. Több beállítást igényel, mert alapból kihagyja az otthoni címeket. A [hivatalos leírás](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-cidr/) végigvezet rajta.
+
+## Split-DNS: helyben közvetlenül, kívülről tunnelen át
+
+Ha saját domaint (pl. `https://film.sajatdomain.hu`) használsz Cloudflare Tunnellel vagy fordított proxyval, alapból a nappali tévéje is kimegy az internetre, majd onnan jön vissza a szerveredre. A **Split-DNS** (belső DNS-átírás) ezt oldja meg úgy, hogy közben **minden eszközön egyetlen kiegészítő-cím** marad.
+
+### Miért jó?
+
+- **Otthon közvetlenül, helyi hálózaton (LAN / Wi-Fi) megy a videó.** A 4K-s remuxok is teljes helyi sebességgel indulnak, és nem terhelik az internetes feltöltési/letöltési sávszélességedet.
+- **Nem megy át a Cloudflare-en az otthoni lejátszás.** Otthonról nézve nem sérti a Cloudflare videostreamelési feltételeit, és kisebb a késleltetés.
+- **Egyetlen cím mindenhol.** Amint elhagyod az otthoni Wi-Fi-t (mobilnet, nyaraló), ugyanez a `https://film.sajatdomain.hu` cím automatikusan a nyilvános DNS-en (Cloudflare Tunnelen) át ér el — a lejátszóban semmit nem kell átállítani.
+
+### Mire van szükség hozzá?
+
+1. **Helyi DNS-szerver** az otthoni hálózaton — leggyakrabban **AdGuard Home** vagy **Pi-hole** (vagy olyan router, amely támogatja a helyi DNS-bejegyzéseket, pl. OpenWrt, UniFi, MikroTik).
+2. **Helyi fordított proxy érvényes HTTPS-tanúsítvánnyal** a szerveren (pl. **Caddy**), mert a lejátszók a `https://film.sajatdomain.hu` címet a 443-as porton hívják, ezért otthon is érvényes tanúsítványt várnak ugyanahhoz a domainhez.
+
+### 1. Helyi DNS-átírás beállítása (AdGuard Home)
+
+1. Nyisd meg az AdGuard Home felületén: **Szűrők → DNS-átírások → DNS-átírás hozzáadása** (*Filters → DNS rewrites → Add DNS rewrite*).
+2. Add meg a domained és a szervered **belső IP-címét** (a példában `192.168.1.10`):
+   - **Domain:** `film.sajatdomain.hu`
+   - **Válasz:** `192.168.1.10`
+3. *(Pi-hole esetén ugyanez: **Local DNS → DNS Records**.)*
+4. A **routered DHCP-beállításaiban** állítsd be DNS-szervernek az AdGuard Home IP-címét, és **ne hagyj meg másodlagos külső DNS-t** (pl. `8.8.8.8` vagy `1.1.1.1`), különben a tévé vagy a telefon kikerülheti a helyi átírást.
+
+### 2. Helyi HTTPS-proxy érvényes tanúsítvánnyal (Caddy + Cloudflare DNS-01)
+
+Mivel a szerverednek otthon is érvényes HTTPS-tanúsítványt kell adnia a `film.sajatdomain.hu` névre, a legegyszerűbb a **Caddy** használata **DNS-01 hitelesítéssel**. Ehhez **nem kell megnyitnod a 80-as vagy 443-as portot** a routeren: a Caddy a Cloudflare API-n keresztül igazolja a domaint, és automatikusan megújítja a tanúsítványt.
+
+1. A [Cloudflare kezelőoldalán](https://dash.cloudflare.com/profile/api-tokens) hozz létre egy API-tokent a **Edit zone DNS** sablonnal (csak a saját domainedre korlátozva).
+2. Hozz létre egy `Caddyfile` fájlt a szerveren:
+
+   ```txt
+   film.sajatdomain.hu {
+       tls {
+           dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+       }
+       reverse_proxy http://127.0.0.1:7070
+   }
+   ```
+
+3. Vedd fel a Caddy-t a `compose.yaml` fájlba (olyan Caddy image-dzsel, amelyben benne van a `cloudflare` DNS-bővítmény):
+
+   ```yaml
+   services:
+     caddy:
+       image: serfriz/caddy-cloudflare:latest
+       restart: unless-stopped
+       network_mode: host
+       environment:
+         CLOUDFLARE_API_TOKEN: ide-a-dns-token
+       volumes:
+         - ./Caddyfile:/etc/caddy/Caddyfile:ro
+         - ./caddy-data:/data
+         - ./caddy-config:/config
+   ```
+
+:::note
+Ha a HunSource nem `network_mode: host`-ban fut, hanem közös Docker-hálózaton a Caddyvel, a `Caddyfile`-ban `reverse_proxy http://hunsource:7070` szerepeljen, a Caddy konténernél pedig add meg a `ports: ["443:443"]` porttovábbítást. A HunSource saját, 7443-as beépített HTTPS-ét ilyenkor nem kell bekapcsolni.
+:::
+
+### 3. Ellenőrzés
+
+- **Otthonról (Wi-Fi / LAN):** futtass le egy DNS-lekérdezést bármelyik otthoni gépről:
+
+  ```sh
+  nslookup film.sajatdomain.hu
+  ```
+
+  A válasznak a szerver **belső IP-címének** (`192.168.1.10`) kell lennie, nem egy Cloudflare IP-nek.
+- **Otthonon kívül (telefonon, Wi-Fi kikapcsolva):** nyisd meg a `https://film.sajatdomain.hu` címet — ekkor a nyilvános DNS-en (Cloudflare Tunnelen) át töltődik be.
+- **Ha mégis kimegy az internetre:** több okostévé, Android-eszköz és böngésző alapból saját titkosított DNS-t (*Privát DNS* / *DNS over HTTPS*) használ, ami megkerüli a router DHCP-vel adott DNS-szerverét. Kapcsold ki az eszközön a Privát DNS-t az otthoni hálózaton (vagy a routeren tiltsd a kimenő 53-as / 853-as DNS-portokat az AdGuard Home kivételével).
 
 ## Fordított proxy
 

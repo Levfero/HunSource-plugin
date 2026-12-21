@@ -726,7 +726,7 @@
             ]
           },
           "downloaded_catalog": {
-            "default": true,
+            "default": false,
             "title": "Downloaded Catalog",
             "type": "boolean"
           },

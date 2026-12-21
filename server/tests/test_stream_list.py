@@ -247,7 +247,7 @@ def test_one_bad_torrent_does_not_take_the_others_with_it(run_server, ncore, mon
     monkeypatch.setattr("hunsource.areas.discovery._service.find_subtitles", find)
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
-        assert "Jo Film" in stream["description"]
+        assert "jo.mkv" in stream["description"]
         assert stream["behaviorHints"]["filename"] == "jo.mkv"
     assert "ncore/2" in caplog.text
 

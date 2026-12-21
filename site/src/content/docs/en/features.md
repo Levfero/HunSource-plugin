@@ -60,7 +60,7 @@ In detail, with examples: [Seeding, storage and cleanup](../storage-seeding/).
 
 - **A user for everybody,** with an address, a stream list and a history of their own.
 - **[Age limit](../family/) for children:** 6, 12, 16 or 18 years, by the Hungarian rating. What has no known rating is refused.
-- **You see who is watching what,** can limit how many playbacks may run at once, and can set per-user **storage limits** and **allowed trackers**.
+- **You see who is watching what** (live and in a searchable, filterable six-month watch history), can limit how many playbacks may run at once, and can set per-user **storage limits** and **allowed trackers**.
 
 In detail, with examples: [Users, age limit and limits](../family/).
 

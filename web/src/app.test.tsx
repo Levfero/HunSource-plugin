@@ -602,6 +602,47 @@ test("the puli sleeps while nobody is watching anything", async () => {
   expect(screen.queryByText("Most senki nem néz semmit.")).toBeNull();
 });
 
+test("watch history can be filtered by text, user, and time period", async () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/playbacks"] = () => ({
+    body: {
+      playing: [],
+      watched: [
+        { user: "anna", torrent: "Dune.2021", file: "Dune.2021.mkv", watched_at: hoursAgo(2) },
+        { user: "bence", torrent: "Naruto.S01", file: "Naruto.S01E01.mkv", watched_at: hoursAgo(48) },
+        { user: "anna", torrent: "Regi.Film", file: "Regi.Film.mkv", watched_at: hoursAgo(24 * 45) },
+      ],
+    },
+  });
+  open("/lejatszasok");
+  expect(await screen.findByText("Dune.2021.mkv")).toBeTruthy();
+  expect(document.querySelector("ul.list.scroll")).toBeTruthy();
+
+  // Filter by user
+  fireEvent.change(screen.getByLabelText("Felhasználó"), { target: { value: "bence" } });
+  expect(screen.getByText("Naruto.S01E01.mkv")).toBeTruthy();
+  expect(screen.queryByText("Dune.2021.mkv")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("1 találat");
+
+  // Reset user, filter by time period (last 24 hours)
+  fireEvent.change(screen.getByLabelText("Felhasználó"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Időszak"), { target: { value: "day" } });
+  expect(screen.getByText("Dune.2021.mkv")).toBeTruthy();
+  expect(screen.queryByText("Naruto.S01E01.mkv")).toBeNull();
+  expect(screen.queryByText("Regi.Film.mkv")).toBeNull();
+
+  // Reset period, filter by search text
+  fireEvent.change(screen.getByLabelText("Időszak"), { target: { value: "all" } });
+  fireEvent.change(screen.getByLabelText("Keresés"), { target: { value: "regi" } });
+  expect(screen.getByText("Regi.Film.mkv")).toBeTruthy();
+  expect(screen.queryByText("Dune.2021.mkv")).toBeNull();
+
+  // Empty search result message
+  fireEvent.change(screen.getByLabelText("Keresés"), { target: { value: "nincsilyen" } });
+  expect(screen.getByText("Nincs ilyen bejegyzés.")).toBeTruthy();
+});
+
 test("only the groups with a page for the user are in the menu", async () => {
   answers["GET /web/users/1/preferences"] = () => ({ body: PREFERENCES });
   open("/lista");

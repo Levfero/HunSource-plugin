@@ -49,7 +49,7 @@ What is already on the server always appears at the top of the stream list — *
 HunSource also offers two browseable rows in Stremio and Nuvio (**HunSource – Downloaded** for movies and series). They list **all movies and series currently downloaded or started on the server**, most recently watched first.
 
 - **Why is it useful?** Everyone in the household can immediately see which titles are already cached on the server and play them right away without using their storage quota.
-- **Where to set it:** under **Stream list → Downloaded content** (**Show downloaded and started titles in a separate row**). If you added the add-on before this existed, add it to your player again once so the new row appears.
+- **Where to set it:** off by default; enable it under **Stream list → Downloaded content** (**Show downloaded and started titles in a separate row**). If you added the add-on before this existed, add it to your player again once so the new row appears.
 - For accounts with an **age limit**, this row stays empty for safety.
 
 ## Parallel playback and watch history
@@ -58,4 +58,4 @@ Several devices can play at the same time — even the exact same movie in two r
 
 ![Live playbacks and watch history on the Playbacks page](../../../images/en/playbacks.webp)
 
-Administrators can see who is watching what live and their playback progress on the **Playbacks** page, along with the watch history of the past six months. Playback links never expire, so the *Continue Watching* list in Nuvio and Stremio keeps working even weeks later.
+Administrators can see who is watching what live and their playback progress on the **Playbacks** page, along with the watch history of the past six months (**Recently** card). The history list stays compact with internal scrolling and can be filtered by file/torrent name, user, or time period (last 24 hours, 7 days, or 30 days). Playback links never expire, so the *Continue Watching* list in Nuvio and Stremio keeps working even weeks later.

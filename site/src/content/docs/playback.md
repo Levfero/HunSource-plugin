@@ -49,7 +49,7 @@ A streamlistában mindig elöl jelenik meg, ami már megvan a szerveren — **ak
 A HunSource két saját böngészhető sávot is ad Stremióban és Nuvióban (**HunSource – Letöltve** filmekhez és sorozatokhoz). Ebben megjelenik **az összes, a szerveren már letöltött vagy megkezdett film és sorozat**, a legutóbb nézettől visszafelé.
 
 - **Mire jó?** Egy családtag rögtön látja, milyen filmek vannak már lent a szerveren — ezeket azonnal, tárhelykeret nélkül is meg tudja nézni.
-- **Hol állítható?** A **Streamlista → Letöltött tartalmak** résznél kapcsolható ki vagy be (**A letöltött és megkezdett tartalmak jelenjenek meg külön sávban**). Ha régebben vetted fel a kiegészítőt a lejátszóba, egyszer vedd fel újra, hogy az új sáv megjelenjen.
+- **Hol állítható?** Alapból ki van kapcsolva; a **Streamlista → Letöltött tartalmak** résznél kapcsolható be (**A letöltött és megkezdett tartalmak jelenjenek meg külön sávban**). Ha régebben vetted fel a kiegészítőt a lejátszóba, egyszer vedd fel újra, hogy az új sáv megjelenjen.
 - **Korhatáros fióknál** biztonsági okból ez a sáv üres marad.
 
 ## Párhuzamos lejátszás és előzmények
@@ -58,4 +58,4 @@ Több eszközről is lehet egyszerre filmet nézni — akár ugyanazt a filmet k
 
 ![Élő lejátszások és nézési előzmények a Lejátszások oldalon](../../images/hu/playbacks.webp)
 
-A rendszergazda a **Lejátszások** oldalon élőben látja, ki mit néz éppen és hol tart a filmben, alatta pedig az elmúlt fél év nézési előzményeit. A lejátszási linkek nem járnak le, így a Nuvio és a Stremio *Folytatás* (*Continue Watching*) listája hetek múlva is működik.
+A rendszergazda a **Lejátszások** oldalon élőben látja, ki mit néz éppen és hol tart a filmben, alatta pedig az elmúlt fél év nézési előzményeit (**Legutóbb** kártya). Az előzménylista kompakt, belső görgetésű, és fájlnévre/torrentre, felhasználóra vagy időszakra (utolsó 24 óra, 7 nap, 30 nap) is szűrhető. A lejátszási linkek nem járnak le, így a Nuvio és a Stremio *Folytatás* (*Continue Watching*) listája hetek múlva is működik.

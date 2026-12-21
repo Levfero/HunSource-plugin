@@ -125,6 +125,11 @@ def test_downloaded_catalog_lists_started_and_completed_torrents(run_server, nco
                 server.client.get(server.path(ep_stream)).content == season.contents["S04/Musor.S04E01.mkv"]
             )
 
+            # Off by default: nothing is shown until the user enables the catalogue.
+            assert downloaded(server, "movie") == []
+            assert downloaded(server, "series") == []
+
+            server.prefer(downloaded_catalog=True)
             (listed_movie,) = downloaded(server, "movie")
             assert listed_movie["id"] == "tt1234567"
             assert "tt1234567" in listed_movie["poster"]

@@ -183,7 +183,8 @@ def test_list_tells_the_details(run_server, ncore, tmp_path):
         with run_server() as server:
             (stream,) = server.streams("movie", SERIES)
             assert stream["name"] == "🟣 4K · DV\n────────────────"
-            assert "WEB-DL · x265" in stream["description"]
+            assert stream["description"].startswith(f"🎬 {name}.mkv\n")
+            assert "WEB-DL · HEVC" in stream["description"]
             assert "Atmos 5.1" in stream["description"]
 
 

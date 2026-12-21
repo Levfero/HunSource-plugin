@@ -60,7 +60,7 @@ Részletesen, példákkal: [Seedelés, tárhely és takarítás](../storage-seed
 
 - **Külön felhasználó mindenkinek,** saját címmel, streamlistával és előzménnyel.
 - **[Korhatár](../family/) gyereknek:** 6, 12, 16 vagy 18 év, a magyar besorolás szerint. Aminek nem ismert a besorolása, azt nem adja.
-- **Látszik, ki mit néz,** korlátozhatod, hány lejátszás mehet egyszerre, beállíthatsz felhasználónkénti **tárhelykeretet** és **engedélyezett trackereket** is.
+- **Látszik, ki mit néz** (élőben és az elmúlt fél év kereshető, szűrhető előzményeiben), korlátozhatod, hány lejátszás mehet egyszerre, beállíthatsz felhasználónkénti **tárhelykeretet** és **engedélyezett trackereket** is.
 
 Részletesen, példákkal: [Felhasználók, korhatár és korlátok](../family/).
 

@@ -173,6 +173,12 @@ export const ENGLISH = {
   "{user}, {when} kezdte": "{user}, started {when}",
   "Eddig ért a lejátszó": "Position of the player",
   "Még nincs mit mutatni.": "There is nothing to show yet.",
+  "fájl, torrent vagy felhasználó": "file, torrent or user",
+  Felhasználó: "User",
+  Időszak: "Time period",
+  "Utolsó 24 óra": "Last 24 hours",
+  "Utolsó 7 nap": "Last 7 days",
+  "Utolsó 30 nap": "Last 30 days",
 
   // Trackers
   "Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak.":
