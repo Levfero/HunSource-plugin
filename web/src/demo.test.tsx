@@ -1,10 +1,21 @@
-import { expect, test } from "vitest";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { queryClient } from "./api";
+import { App } from "./app";
 import { demoFetch } from "./demo";
 
 async function call(path: string, init?: RequestInit) {
   const response = await demoFetch(new Request(`http://localhost${path}`, init));
   return { status: response.status, body: await response.json() };
 }
+
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
 
 test("serves sample data for every read-only admin endpoint", async () => {
   for (const path of [
@@ -59,4 +70,34 @@ test("allows VPN test probe and blocks mutating requests cleanly", async () => {
   });
   expect(blocked.status).toBe(403);
   expect(typeof blocked.body.detail).toBe("string");
+});
+
+test("renders every admin page in front of demoFetch without errors", async () => {
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal("fetch", (request: Request) => demoFetch(request));
+  const pages: [string, string][] = [
+    ["/", "Lejátszó"],
+    ["/lista", "Streamlista"],
+    ["/eszkoz", "Eszköz párosítása"],
+    ["/fiok", "Fiókom"],
+    ["/lejatszasok", "Lejátszások"],
+    ["/trackerek", "Trackerek"],
+    ["/torrentek", "Torrentek"],
+    ["/felhasznalok", "Felhasználók"],
+    ["/vpn", "VPN"],
+    ["/szerver", "Szerver"],
+    ["/naplo", "Napló"],
+  ];
+  for (const [route, heading] of pages) {
+    cleanup();
+    queryClient.clear();
+    window.location.hash = `#${route}`;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  }
 });

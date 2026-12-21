@@ -39,7 +39,10 @@ def server_steps() -> list[tuple[str, list[str]]]:
         ),
         ("description of the API", [*python, "../scripts/update_api.py", "--check"]),
         ("security of the pipeline", [*zizmor, "--offline", "--quiet", "../.github"]),
-        ("pytest", [*python, "-m", "pytest", "-q"]),
+        (
+            "pytest",
+            [*python, "-m", "pytest", "-q", "--cov=hunsource", "--cov-report=term-missing:skip-covered"],
+        ),
     ]
 
 
