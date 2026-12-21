@@ -892,6 +892,7 @@ test("hundreds of torrents can be looked through", async () => {
     size: (number + 1) * 1024 ** 2,
     is_kept: number === 7,
     upload_rate: number === 5 ? 2048 : 0,
+    started_by: number === 9 ? "Bence" : "Anna",
   }));
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 1 } });
@@ -923,6 +924,9 @@ test("hundreds of torrents can be looked through", async () => {
   expect(names()).toEqual(["Film.005.1080p"]);
   choose("Melyek látszanak", "kept");
   expect(names()).toEqual(["Film.007.1080p"]);
+  choose("Melyek látszanak", "all");
+  choose("Felhasználó", "Bence");
+  expect(names()).toEqual(["Film.009.1080p"]);
 });
 
 test("the log can be searched, and tells the place of an unexpected error", async () => {

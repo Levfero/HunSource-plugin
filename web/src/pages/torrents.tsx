@@ -64,13 +64,26 @@ export function TorrentsPage() {
 function TorrentList({ torrents }: { torrents: Torrent[] }) {
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState<Shown>("all");
+  const [user, setUser] = useState("");
   const [order, setOrder] = useState<Order>("watched");
   const [count, setCount] = useState(PART);
+
+  const users = [
+    ...new Set(torrents.map((torrent) => torrent.started_by).filter((name): name is string => Boolean(name))),
+  ].sort((one, other) => one.localeCompare(other, locale));
+  const activeUser = users.includes(user) ? user : "";
+  const userOptions = [
+    { value: "", label: t("Mindegyik") },
+    ...users.map((name) => ({ value: name, label: name })),
+  ];
 
   const words = search.toLocaleLowerCase(locale).split(/[\s.]+/);
   const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
   const found = torrents
     .filter((torrent) => {
+      if (activeUser && torrent.started_by !== activeUser) {
+        return false;
+      }
       const name = `${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`.toLocaleLowerCase(locale);
       return holds(torrent) && words.every((word) => name.includes(word));
     })
@@ -93,6 +106,11 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
         <Field label={t("Melyek látszanak")}>
           {(field) => <Select {...field} options={SHOWN} value={shown} onChange={setShown} />}
         </Field>
+        {users.length > 0 && (
+          <Field label={t("Felhasználó")}>
+            {(field) => <Select {...field} options={userOptions} value={activeUser} onChange={setUser} />}
+          </Field>
+        )}
         <Field label={t("Sorrend")}>
           {(field) => <Select {...field} options={ORDERS} value={order} onChange={setOrder} />}
         </Field>

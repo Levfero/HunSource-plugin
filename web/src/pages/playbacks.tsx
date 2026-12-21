@@ -19,7 +19,7 @@ const PERIODS: { value: Period; label: string; days: number | null }[] = [
 export function PlaybacksPage() {
   const playbacks = api.useQuery("get", "/web/playbacks", {}, { refetchInterval: 5000 });
   return (
-    <Page isWide title={t("Lejátszások")} intro={t("Ki mit néz most, és mit nézett az elmúlt fél évben.")}>
+    <Page isWide>
       <Loaded query={playbacks}>
         {({ playing, watched }) => (
           <div className="lounge">

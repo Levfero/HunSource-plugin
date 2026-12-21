@@ -4,11 +4,11 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
-export function Page(props: { title: string; intro?: ReactNode; isWide?: boolean; children: ReactNode }) {
+export function Page(props: { title?: string; intro?: ReactNode; isWide?: boolean; children: ReactNode }) {
   const { title, intro, isWide, children } = props;
   return (
     <main className={isWide ? "wide" : undefined}>
-      <h1>{title}</h1>
+      {title && <h1>{title}</h1>}
       {intro && <p className="intro">{intro}</p>}
       {children}
     </main>
