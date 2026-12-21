@@ -33,7 +33,7 @@ In detail, with examples: [Playback and preloading](../playback/).
 - **Only the best of each resolution,** if the list is too long.
 - **What you already have comes first,** and partially downloaded files show their progress percentage. Then what you watched last, so you go on with a series from the same pack.
 - **A separate “HunSource – Downloaded” row** in the player with the movies and series already downloaded or started on the server.
-- **Your own look:** three ready-made cards, or a template of your own with a live preview. It knows the templates of AIOStreams too.
+- **Your own look:** four ready-made cards (**Standard**, **Short**, **Classic**, **Cinema**), or a template of your own with a live preview. It knows the templates of AIOStreams too.
 
 Everybody sets these for themselves on the [Stream list](../usage/#the-stream-list) page. In detail, with examples: [Search, stream list and templates](../stream-list/).
 
@@ -84,7 +84,7 @@ In detail, with examples: [Users, age limit and limits](../family/).
 | [Nuvio](../nuvio/) and [Stremio](../stremio/) | as an add-on |
 | [Kodi](../kodi/) | with the Kodi add-on of StremHU, with a pairing code |
 | [Prowlarr, Sonarr, Radarr](../torznab/) | as a Torznab indexer |
-| StremHU Source | your [settings, accounts and downloads can be moved over](https://github.com/Levfero/HunSource-plugin/blob/main/docs/switching.md) |
+| StremHU Source | your [settings, accounts and downloads can be moved over](../switching/) (from upstream or a fork) |
 
 ## What it cannot do
 

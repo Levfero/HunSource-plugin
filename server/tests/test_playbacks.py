@@ -182,8 +182,9 @@ def test_list_tells_the_details(run_server, ncore, tmp_path):
         ncore.add("1", swarm.torrent, imdb_id=SERIES)
         with run_server() as server:
             (stream,) = server.streams("movie", SERIES)
-            assert stream["name"] == "2160p | DV"
-            assert "WEB-DL | x265 | Atmos 5.1" in stream["description"]
+            assert stream["name"] == "🟣 4K · DV\n────────────────"
+            assert "WEB-DL · x265" in stream["description"]
+            assert "Atmos 5.1" in stream["description"]
 
 
 def test_codecs_can_be_hidden_and_only_the_best_shown():

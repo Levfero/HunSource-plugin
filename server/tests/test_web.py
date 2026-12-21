@@ -323,7 +323,7 @@ def test_tracker_accounts_change_while_the_server_is_running(server, admin, ncor
     assert "Nincs beállított tracker" in server.streams("movie", "tt7654321")[0]["description"]
     admin("PUT", "/trackers/ncore", 204, {"username": " anna ", "password": ncore.password})
     ncore.add("2", torrent_file("Masik.1080p", ["masik.mkv"]), imdb_id="tt7654321")
-    assert server.streams("movie", "tt7654321")[0]["name"] == "1080p"
+    assert server.streams("movie", "tt7654321")[0]["name"].splitlines()[0] == "🔵 Full HD"
 
 
 def test_unreachable_tracker_is_not_saved(server, admin, monkeypatch):

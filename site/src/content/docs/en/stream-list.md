@@ -42,7 +42,7 @@ Under **Hide these**, you can filter out formats you do not want or your TV cann
 
 ## Card templates and AIOStreams
 
-Under **Stream list → Look of the results**, you can pick from three built-in cards (**Standard**, **Short**, **Detailed**) with a live preview.
+Under **Stream list → Look of the results**, you can pick from four built-in cards (**Standard**, **Short**, **Classic**, **Cinema**) with a live preview. The **Standard** card shows colour-coded resolution markers (`🟣 4K`, `🔵 Full HD`, `🟢 HD`, `🟡 SD`), a highlighted “Used last time” line, a header divider, and detailed release info.
 
 Choosing **Custom** lets you write your own template using the **AIOStreams** template language — `.json` template files exported from AIOStreams can also be imported directly with **Load from a file**.
 

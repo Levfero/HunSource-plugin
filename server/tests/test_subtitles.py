@@ -229,7 +229,7 @@ def movie(tmp_path, ncore):
 def test_subtitles_can_be_played(run_server, movie):
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
-        assert "💬 Magyar felirat" in stream["description"]
+        assert "💬 Magyar" in stream["description"]
         offered = {subtitle["label"]: subtitle for subtitle in stream["subtitles"]}
         assert list(offered) == ["Mellékelt", "Mellékelt 2 (konvertált)", "Mellékelt 2"]
 

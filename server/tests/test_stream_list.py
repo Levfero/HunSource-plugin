@@ -65,7 +65,7 @@ def test_languages_in_the_details(details, audio, subtitles):
 
 
 def titles(streams: list[dict]) -> list[str]:
-    return [stream["name"] for stream in streams]
+    return [stream["name"].splitlines()[0] for stream in streams]
 
 
 def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, ncore):
@@ -75,9 +75,14 @@ def test_actual_languages_replace_the_guess_and_decide_the_order(run_server, nco
     with run_server() as server:
         server.prefer(order=("language", "resolution"))
         first, second = server.streams("movie", MOVIE)
-        assert titles([first, second]) == ["720p", "1080p"]  # only the second one has Hungarian sound
-        assert "🇭🇺 Magyar, 🇯🇵 Japán | 💬 Magyar felirat" in first["description"]
-        assert "🇯🇵 Japán | 💬 Magyar felirat" in second["description"]
+        assert titles([first, second]) == [
+            "🟢 HD",
+            "🔵 Full HD",
+        ]  # only the second one has Hungarian sound
+        assert "🇭🇺 Magyar, 🇯🇵 Japán" in first["description"]
+        assert "💬 Magyar" in first["description"]
+        assert "🇯🇵 Japán" in second["description"]
+        assert "💬 Magyar" in second["description"]
 
 
 def test_name_tells_the_subtitles_until_the_details_do(run_server, ncore):
@@ -86,7 +91,7 @@ def test_name_tells_the_subtitles_until_the_details_do(run_server, ncore):
     ncore.add("3", torrent_file("C.Film.1080p.HunSub", ["c.mkv"]), imdb_id=MOVIE, seeders=1)
     ncore.details = {"2": "Hangsáv: Japán 2.0", "3": "Hangsáv: Japán 2.0<br>Felirat: angol"}
     with run_server() as server:
-        marks = ["💬 Magyar felirat" in stream["description"] for stream in server.streams("movie", MOVIE)]
+        marks = ["💬 Magyar" in stream["description"] for stream in server.streams("movie", MOVIE)]
         assert marks == [True, True, False]
 
 
@@ -96,7 +101,8 @@ def test_texts_are_in_the_language_of_the_user(run_server, ncore):
     with run_server() as server:
         server.prefer(text_language="en")
         (stream,) = server.streams("movie", MOVIE)
-        assert "🇭🇺 Hungarian, 🇯🇵 Japanese | 💬 Hungarian subtitles" in stream["description"]
+        assert "🇭🇺 Hungarian, 🇯🇵 Japanese" in stream["description"]
+        assert "💬 Hungarian" in stream["description"]
         server.call(server.services.discovery.remove_tracker, "ncore")
         (problem,) = server.streams("movie", "tt7654321")
         assert problem["description"] == "No tracker is set up."
@@ -160,13 +166,17 @@ def two_movies(tmp_path, ncore):
 def test_downloaded_comes_first_then_the_last_used_one(run_server, two_movies):
     with run_server() as server:
         streams = server.streams("movie", MOVIE)
-        assert titles(streams) == ["1080p", "720p", "480p"]
+        assert titles(streams) == ["🔵 Full HD", "🟢 HD", "🟡 SD"]
         server.client.get(server.path(streams[2]))  # the whole file
         server.client.head(server.path(streams[1]))
-        expected = ["480p | ⚡ Letöltve", "720p | 🕒 Legutóbb használt", "1080p"]
-        assert titles(server.streams("movie", MOVIE)) == expected
+        expected = [
+            "🟡 SD · ⚡ Letöltve\n────────────────",
+            "🕒 Legutóbb használt\n🟢 HD\n────────────────",
+            "🔵 Full HD\n────────────────",
+        ]
+        assert [stream["name"] for stream in server.streams("movie", MOVIE)] == expected
     with run_server() as server:
-        assert titles(server.streams("movie", MOVIE)) == expected
+        assert [stream["name"] for stream in server.streams("movie", MOVIE)] == expected
 
 
 def test_last_used_belongs_to_the_user(run_server, two_movies):
@@ -174,7 +184,7 @@ def test_last_used_belongs_to_the_user(run_server, two_movies):
         streams = server.streams("movie", MOVIE)
         server.client.head(server.path(streams[1]))
         server.api_key = server.call(server.services.accounts.create, "bela").api_key
-        assert titles(server.streams("movie", MOVIE)) == ["1080p", "720p", "480p"]
+        assert titles(server.streams("movie", MOVIE)) == ["🔵 Full HD", "🟢 HD", "🟡 SD"]
 
 
 def test_new_episode_is_found_even_if_the_stored_results_are_old(run_server, ncore, monkeypatch):
@@ -237,7 +247,8 @@ def test_one_bad_torrent_does_not_take_the_others_with_it(run_server, ncore, mon
     monkeypatch.setattr("hunsource.areas.discovery._service.find_subtitles", find)
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
-        assert "jo.mkv" in stream["description"]
+        assert "Jo Film" in stream["description"]
+        assert stream["behaviorHints"]["filename"] == "jo.mkv"
     assert "ncore/2" in caplog.text
 
 
