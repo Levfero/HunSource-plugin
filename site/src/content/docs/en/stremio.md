@@ -28,6 +28,8 @@ A handy feature is the **Stremio account**: once you sign in with a free account
 
 Open the web page of HunSource at the network address of the server (not `localhost` if you want to watch on other devices), and go to the **Player** page.
 
+![The Stremio card and add-on address on the Player page](../../../images/en/player.webp)
+
 ### With one click
 
 If Stremio is installed on the same device where you opened the HunSource web page:

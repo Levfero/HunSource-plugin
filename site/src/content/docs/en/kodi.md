@@ -36,6 +36,8 @@ To browse movies and series in Kodi, you typically also need a metadata/catalogu
 
 On a TV you do not have to type your API key: a four-digit code links Kodi to your HunSource account.
 
+![The Pair a device page with the server address and code field](../../../images/en/device.webp)
+
 1. Open the web page of HunSource at the network address of the server, and go to **Pair a device**.
 2. Copy the **Address of the server** (for example `http://192.168.1.10:7070`), and enter it in the settings of the StremHU Kodi add-on.
 3. Kodi shows a **four-digit code** (and mentions `/activate`, which opens this same page).

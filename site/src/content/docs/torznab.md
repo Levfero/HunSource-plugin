@@ -30,6 +30,8 @@ Nyisd meg a HunSource kezelőoldalán a **Lejátszó** oldalt, és keresd meg a 
 - **Torznab-cím:** például `http://192.168.1.10:7070/api/torznab`
 - **API-kulcs:** a saját felhasználód kulcsa
 
+![A Prowlarr, Sonarr, Radarr kártya a Lejátszó oldalon](../../images/hu/torznab.webp)
+
 ### Prowlarr
 
 Ha Sonarrt és Radarrt is használsz, a legegyszerűbb egyszer a Prowlarrba felvenni:

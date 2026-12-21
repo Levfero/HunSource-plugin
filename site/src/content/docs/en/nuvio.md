@@ -36,6 +36,8 @@ Have both addresses ready first:
 - **AIOMetadata:** the **Install URL**, as described on the [page about the catalogue](../catalogue/).
 - **HunSource:** the **Address of the add-on** on the **Player** page.
 
+![The add-on address on the Player page](../../../images/en/player.webp)
+
 Both end in `manifest.json`. Then, in Nuvio:
 
 1. Open **Settings → Content & Discovery → Addons**.

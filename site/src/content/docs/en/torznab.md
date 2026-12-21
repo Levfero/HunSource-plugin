@@ -30,6 +30,8 @@ Open the **Player** page of HunSource and look for the **Prowlarr, Sonarr, Radar
 - **Torznab address:** for example `http://192.168.1.10:7070/api/torznab`
 - **API key:** the key of your user
 
+![The Prowlarr, Sonarr, Radarr card on the Player page](../../../images/en/torznab.webp)
+
 ### Prowlarr
 
 If you use both Sonarr and Radarr, the easiest way is to add HunSource once in Prowlarr:

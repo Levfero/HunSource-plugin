@@ -36,6 +36,8 @@ A filmek és sorozatok böngészéséhez a Kodiban jellemzően egy metaadat-/kat
 
 Tévén nem kell begépelned az API-kulcsodat: egy négyjegyű kóddal kapcsolhatod össze a Kodit a HunSource-fiókoddal.
 
+![Az Eszköz párosítása oldal a szerver címével és a kód mezővel](../../images/hu/device.webp)
+
 1. Nyisd meg a HunSource kezelőoldalát a szerver hálózati címén, és lépj az **Eszköz párosítása** oldalra.
 2. Másold ki **A szerver címe** mezőt (például `http://192.168.1.10:7070`), és add meg a StremHU Kodi-kiegészítő beállításaiban.
 3. A Kodi megmutat egy **négyjegyű kódot** (és megadja a `/activate` címet, amely ugyanezt az oldalt nyitja meg).

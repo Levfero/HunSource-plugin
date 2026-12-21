@@ -28,6 +28,8 @@ Nagy előnye a **Stremio-fiók**: ha egyszer belépsz egy ingyenes fiókkal, és
 
 Nyisd meg a HunSource kezelőoldalát a szerver hálózati címén (ne `localhost`-on, ha más eszközről is néznéd), és lépj a **Lejátszó** oldalra.
 
+![A Stremio kártya és a kiegészítő címe a Lejátszó oldalon](../../images/hu/player.webp)
+
 ### Egy kattintással
 
 Ha ugyanazon az eszközön van telepítve a Stremio, amelyiken a HunSource kezelőoldalát megnyitottad:
