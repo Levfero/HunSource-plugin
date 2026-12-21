@@ -126,7 +126,43 @@ What you need: a Cloudflare account, and a domain managed by Cloudflare (you can
 What to look out for:
 
 - Because of `HUNSOURCE_PUBLIC_URL`, **every** player gets this address, those at home too. By default, movies go through the internet (Cloudflare) even at home — you can avoid this with [Split-DNS](#split-dns-direct-at-home-tunnelled-away) below.
-- Do not put the login page of Cloudflare Access in front of the whole address: players cannot log in there. If you protect the web page with it, leave the `/api` path open.
+- Do not put the login page of Cloudflare Access in front of the whole address: players cannot log in there. If you protect the web page with it, leave the `/api` path open — or better yet, keep the admin interface off the internet altogether with the `Path` filter below.
+
+### Turning off caching (Bypass cache)
+
+If you serve playback through Cloudflare Tunnel, turn off Cloudflare caching for this subdomain:
+
+1. In the Cloudflare dashboard, select your domain and open **Caching → Cache Rules → Create rule**.
+2. Set the match condition to **Hostname** `equals` `movies.yourdomain.com`.
+3. Under **Cache eligibility**, choose **Bypass cache** and click **Deploy**.
+4. Under **Speed → Optimization**, keep **Rocket Loader** turned off so responses are not modified.
+
+This stops Cloudflare's edge servers from trying to cache video, subtitle, or stream-list responses and avoids issues with HTTP `Range` requests.
+
+:::note
+**Bypass cache** reduces technical issues, but **does not by itself guarantee** compliance with Cloudflare's terms: proxying large video streams through Cloudflare's network is still covered by their service terms even when caching is bypassed. For this reason, pair it with [Split-DNS](#split-dns-direct-at-home-tunnelled-away) at home (so heavy home playback never goes through Cloudflare) or use Tailscale when away.
+:::
+
+### Exposing only player endpoints (strict Path filter)
+
+If you leave the **Path** field empty on the tunnel route, the admin login page is exposed to the internet too. You can block it cleanly by entering this Go-compatible regular expression on a single line in the **Path** field under **Routes → Published application**:
+
+```txt
+^/(logo\.png|api/[^/]+/(stremio(-[A-Za-z0-9_-]+)?/(manifest\.json|(catalog|meta|stream|subtitles)/[^/]+/[^/]+(/[^/]+)?\.json)|stream/[^/]+|subtitles/[^/]+(/[^/]+)?))$
+```
+
+| What is allowed | Why it is needed |
+| :--- | :--- |
+| `/logo.png` | The add-on icon shown in players |
+| `/api/<key>/stremio.../manifest.json` | The Stremio / Nuvio add-on manifest |
+| `/api/<key>/stremio.../(catalog\|meta\|stream\|subtitles)/...json` | Catalogues, search, stream lists, and subtitle lists |
+| `/api/<key>/stream/<token>` | Video stream playback |
+| `/api/<key>/subtitles/<token>(/<filename>)` | Subtitle file downloads |
+
+**What is blocked from outside:** the home page (`/`), login, and the entire web admin UI (`/web/...`), so you only manage the server from your home network or over Tailscale.
+
+- Make sure no broader catch-all route for the same hostname remains underneath this path rule.
+- The `Path` filter only restricts URL structure — HunSource still validates every API key and signed playback token.
 
 The [guide of stremio-ncore-addon](https://github.com/detarkende/stremio-ncore-addon/blob/master/docs/installation-guides/beginners/remote-with-domain.md) shows how to create a tunnel with pictures, with CasaOS and buying a domain. The add-on is a different one there, and the menus of Cloudflare may have changed since, but the steps are the same.
 
