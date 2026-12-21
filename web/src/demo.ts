@@ -70,12 +70,12 @@ function demoPreferences(): Schemas["Preferences"] {
 function demoCards(): Schemas["CardChoices"] {
   const presets: Schemas["PresetView"][] = [
     {
-      id: "standard",
+      id: "default",
       label: t("Alapértelmezett"),
       card: {
-        name: '{stream.resolution}{? | {stream.visualTags}?}{service.cached[" | ⚡ {text.downloaded}"||"{? | ⬇️ {stream.downloadProgress}?}"]}',
+        name: '╭────────────────────\n│ {stream.resolution}{? · {stream.visualTags}?}{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}\n╰────────────────────',
         description:
-          "🧲 {addon.name} | 👥 {stream.seeders} | 💾 {stream.size}\n{stream.languages}{? | {stream.quality}?}{? | {stream.encode}?}{? | {stream.audioTags}?}\n📁 {stream.filename}",
+          "🎬 {stream.filename}\n🎥 {stream.quality}{? · {stream.encode}?}\n🔊 {stream.languages}{? · {stream.audioTags}?}\n💾 {stream.size} · 👥 {stream.seeders}\n🧲 {addon.name}",
       },
     },
     {
@@ -87,12 +87,21 @@ function demoCards(): Schemas["CardChoices"] {
       },
     },
     {
-      id: "detailed",
-      label: t("Részletes"),
+      id: "classic",
+      label: t("Klasszikus"),
       card: {
-        name: '{stream.resolution}{? · {stream.visualTags}?}{service.cached[" · ⚡ {text.downloaded}"||""]}',
+        name: '{stream.resolution}{? | {stream.visualTags}?}{service.cached[" | ⚡ {text.downloaded}"||"{? | ⬇️ {stream.downloadProgress}?}"]}',
         description:
-          "🧲 {addon.name} | 👥 {stream.seeders} | 💾 {stream.size}\n🎬 {stream.quality}{? · {stream.encode}?}{? · {stream.audioTags}?}\n🗣️ {stream.languages}\n📁 {stream.filename}",
+          "🧲 {addon.name} | 👥 {stream.seeders} | 💾 {stream.size}\n{stream.languages}{? | {stream.quality}?}{? | {stream.encode}?}{? | {stream.audioTags}?}\n📁 {stream.filename}",
+      },
+    },
+    {
+      id: "cinema",
+      label: t("Mozi"),
+      card: {
+        name: '🎬 {stream.resolution}{? · {stream.visualTags}?}\n{service.cached["⚡ {text.downloaded}"||"{?⬇️ {stream.downloadProgress}?}"]}',
+        description:
+          "🔊 {stream.languages}\n🎞️ {stream.quality}{? · {stream.encode}?}{? · 🎧 {stream.audioTags}?}\n💾 {stream.size} · 👥 {stream.seeders} · 🧲 {addon.name}",
       },
     },
   ];

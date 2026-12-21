@@ -123,18 +123,18 @@ def test_list_follows_the_preferences_of_the_user(run_server, ncore):
     with run_server() as server:
 
         def names() -> list[str]:
-            return [stream["name"] for stream in server.streams("movie", MOVIE)]
+            return [stream["name"].splitlines()[1] for stream in server.streams("movie", MOVIE)]
 
-        assert names() == ["720p", "1080p"]
+        assert names() == ["│ 💿 HD", "│ 💎 Full HD"]
         server.prefer(order=("language", "resolution", "seeders"))
-        assert names() == ["1080p", "720p"]
+        assert names() == ["│ 💎 Full HD", "│ 💿 HD"]
         server.prefer(resolutions=(720,))
-        assert names() == ["720p"]
+        assert names() == ["│ 💿 HD"]
         server.prefer(resolutions=(480,))
         (notice,) = server.streams("movie", MOVIE)
         assert "2 találatot elrejtik" in notice["description"]
         server.api_key = server.call(server.services.accounts.create, "bela").api_key
-        assert names() == ["720p", "1080p"]
+        assert names() == ["│ 💿 HD", "│ 💎 Full HD"]
 
 
 def test_unreadable_stored_preferences_fall_back_to_the_defaults(run_server, ncore):
@@ -148,4 +148,4 @@ def test_unreadable_stored_preferences_fall_back_to_the_defaults(run_server, nco
             session.connection().exec_driver_sql("UPDATE preferences SET value = '{\"order\": 5}'")
 
         server.call(server.services.db.run, damage)
-        assert server.streams("movie", MOVIE)[0]["name"] == "1080p"
+        assert server.streams("movie", MOVIE)[0]["name"].splitlines()[1] == "│ 💎 Full HD"

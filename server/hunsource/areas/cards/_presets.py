@@ -23,11 +23,26 @@ class Preset:
     card: Card
 
 
-_STATE = (
-    """{service.cached["⚡ {text.downloaded}"||"""
-    """"{stream.downloadProgress::exists["⬇️ {stream.downloadProgress}"""
+_BOX_RESOLUTION = (
+    "{stream.resolution::replace('2160p','🔥 4K')::replace('1080p','💎 Full HD')"
+    "::replace('720p','💿 HD')::replace('576p','📼 SD')::replace('480p','📼 SD')::default('❓ ?')}"
+)
+
+_RESOLUTION_BADGE = (
+    "{stream.resolution::replace('2160p','🟣 4K')::replace('1080p','🔵 Full HD')"
+    "::replace('720p','🟢 HD')::replace('576p','🟡 SD')::replace('480p','🟡 SD')::default('⚪ ?')}"
+)
+
+_CINEMA_RESOLUTION = (
+    "{stream.resolution::replace('2160p','🎬 4K')::replace('1080p','🎬 Full HD')"
+    "::replace('720p','🎬 HD')::replace('576p','🎬 SD')::replace('480p','🎬 SD')::default('🎬 ?')}"
+)
+
+_CLASSIC_STATE = (
+    """{service.cached[" | ⚡ {text.downloaded}"||"""
+    """"{stream.downloadProgress::exists[" | ⬇️ {stream.downloadProgress}"""
     """{stream.lastUsed[" · 🕒 {text.lastUsed}"||""]}"||"""
-    """"{stream.lastUsed["🕒 {text.lastUsed}"||""]}"]}"]}"""
+    """"{stream.lastUsed[" | 🕒 {text.lastUsed}"||""]}"]}"]}"""
 )
 
 # The first one is the default.
@@ -36,7 +51,35 @@ PRESETS = (
         "default",
         Text("Alap"),
         Card(
-            name="""{stream.resolution::default('?')}{? | {stream.visualTags::join(' ')}?} | """ + _STATE,
+            name="╭────────────────────\n│ " + _BOX_RESOLUTION + """{? · {stream.visualTags::join(' ')}?}"""
+            """{service.cached[" · ⚡ {text.downloaded}"||"{? · ⬇️ {stream.downloadProgress}?}"]}
+{stream.lastUsed["├────────────────────"||""]}
+{stream.lastUsed["│ ⭐ 🕒 {text.lastUsed}"||""]}
+╰────────────────────""",
+            description="""🎬 {stream.title}{? ({stream.year})?}{? · {stream.seasonEpisode::join('')}?}
+{?🎥 {stream.quality}?}{? · {stream.encode}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
+{?🔊 {stream.flaggedLanguages::join(', ')}?}{? · {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
+{?💬 {stream.subtitles::join(', ')}?}
+💾 {stream.size::sbytes2}{stream.seasonPack[" / {stream.folderSize::sbytes2}"||""]} · 👥 {stream.seeders}{? · 📅 {stream.age}?}
+🧲 {stream.trackers::join(', ')}{? · 🏷️ {stream.releaseGroup}?}""",
+        ),
+    ),
+    Preset(
+        "short",
+        Text("Tömör"),
+        Card(
+            name=_RESOLUTION_BADGE + """{? {stream.visualTags::join(' ')}?}"""
+            """{service.cached[" ⚡"||"{? ⬇️ {stream.downloadProgress}?}{stream.lastUsed[" 🕒"||""]}"]}""",
+            description="""{?{stream.languageEmojis::join(' ')} · ?}{stream.hungarianSubtitles["💬 · "||""]}"""
+            """{stream.size::sbytes2} · 👥 {stream.seeders} · {stream.trackers::join(', ')}""",
+        ),
+    ),
+    Preset(
+        "classic",
+        Text("Klasszikus"),
+        Card(
+            name="""{stream.resolution::default('?')}{? | {stream.visualTags::join(' ')}?}"""
+            + _CLASSIC_STATE,
             description="""🧲 {stream.trackers::join(', ')} | 👥 {stream.seeders} | 💾 {stream.size::sbytes2}
 {?{stream.flaggedLanguages::join(', ')}?}"""
             """{stream.hungarianSubtitles[" | 💬 {text.hungarianSubtitles}"||""]}"""
@@ -46,28 +89,16 @@ PRESETS = (
         ),
     ),
     Preset(
-        "short",
-        Text("Tömör"),
+        "cinema",
+        Text("Mozi"),
         Card(
-            name="""{stream.resolution::replace('2160p','4K')::default('?')}{? {stream.visualTags::join(' ')}?}"""
-            """{service.cached[" ⚡"||"{? ⬇️ {stream.downloadProgress}?}{stream.lastUsed[" 🕒"||""]}"]}""",
-            description="""{?{stream.languageEmojis::join(' ')}?}{stream.hungarianSubtitles[" 💬"||""]}"""
-            """ · {stream.size::sbytes2} · 👥 {stream.seeders}""",
-        ),
-    ),
-    Preset(
-        "detailed",
-        Text("Részletes"),
-        Card(
-            name="""{stream.resolution::replace('2160p','4K')::default('?')}{? · {stream.visualTags::join(' ')}?}
-"""
-            + _STATE,
-            description="""🎬 {stream.title}{? ({stream.year})?}{? · {stream.seasonEpisode::join('')}?}
-{?🎥 {stream.quality}?}{? · {stream.encode}?}{? · {stream.network}?}{? · {stream.editions::join(', ')}?}
-{?🔊 {stream.flaggedLanguages::join(', ')}?}{? · {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
-{?💬 {stream.subtitles::join(', ')}?}
-💾 {stream.size::sbytes2}{stream.seasonPack[" / {stream.folderSize::sbytes2}"||""]} · 👥 {stream.seeders}{? · 📅 {stream.age}?}
-🧲 {stream.trackers::join(', ')}{? · 🏷️ {stream.releaseGroup}?}""",
+            name=_CINEMA_RESOLUTION + """{? · {stream.visualTags::join(' ')}?}
+{service.cached["⚡ {text.downloaded}"||"{?⬇️ {stream.downloadProgress}?}"]}"""
+            """{stream.lastUsed["{service.cached[" · "||"{stream.downloadProgress::exists[" · "||""]}"]}⭐ {text.lastUsed}"||""]}""",
+            description="""{?🔊 {stream.flaggedLanguages::join(' · ')}?}"""
+            """{stream.hungarianSubtitles[" · 💬 {text.hungarianSubtitles}"||""]}
+{?🎞️ {stream.quality}?}{? · {stream.encode}?}{? · 🎧 {stream.audioTags::join(' ')}?}{? {stream.audioChannels::join(' ')}?}
+💾 {stream.size::sbytes2} · 👥 {stream.seeders} · 🧲 {stream.trackers::join(', ')}""",
         ),
     ),
 )
