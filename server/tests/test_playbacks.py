@@ -2,17 +2,18 @@
 
 import asyncio
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 
 from hunsource.areas.discovery import Findings, Quality, Source
 from hunsource.areas.discovery._names import parse_quality
-from hunsource.areas.engine import Limits, TorrentFile
+from hunsource.areas.engine import Limits, TorrentFile, read_torrent
 from hunsource.areas.playback import Choice, Playback
-from hunsource.areas.playback._history import History
+from hunsource.areas.playback._history import History, Viewing
 from hunsource.areas.preferences import Preferences, arrange, best_few
 from hunsource.core.db import Database
-from tests.swarm import PIECE, Swarm
+from tests.swarm import PIECE, Swarm, torrent_file
 from tests.test_https import Admin
 
 SERIES = "tt1234567"
@@ -211,3 +212,22 @@ def test_codecs_can_be_hidden_and_only_the_best_shown():
     assert best(downloaded=None) == ["3", "2"]
     # What is already here must not be left out because others have more seeders.
     assert best(downloaded="1") == ["1", "3"]
+
+
+def test_connection_still_counts_after_a_long_pause(run_server, monkeypatch):
+    now = 1000.0
+    clock = SimpleNamespace(monotonic=lambda: now)  # only for this module: the server needs the real one
+    monkeypatch.setattr("hunsource.areas.playback._history.time", clock)
+    torrent = read_torrent(torrent_file("Film", ["film.mkv"]))
+    film, other = Viewing("1", torrent.info_hash, 0), Viewing("1", "other", 0)
+    with run_server() as server:
+        history = History(server.services.db)
+        server.call(history.started, film, torrent, torrent.files[0])
+        history.connected(film, 1)
+        now += 3 * 3600  # paused, but the player keeps its connection
+        server.call(history.started, film, torrent, torrent.files[0])
+        history.connected(film, 1)
+        history.connected(film, -1)
+        assert history.others_open(other) == 1
+        history.connected(film, -1)
+        assert history.others_open(other) == 0

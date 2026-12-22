@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import partial
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
@@ -48,6 +49,24 @@ class LastCleanup(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     local_time: datetime | None = None
+
+
+class Quota:
+    """What is left of a user's storage limit, with the disk as it was when this object was made.
+
+    Looking at the disk takes long with hundreds of torrents, so a whole list of results shares one.
+    """
+
+    def __init__(self, left: int, needed: Callable[[str, str, int, int, int], int]) -> None:
+        self._left = left
+        self._needed = needed
+
+    def fits(
+        self, info_hash: str, tracker_id: str, file_index: int, file_size: int, torrent_size: int
+    ) -> bool:
+        """Whether playing this file stays within the limit."""
+        needed = self._needed(info_hash, tracker_id, file_index, file_size, torrent_size)
+        return needed == 0 or needed <= self._left
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,34 +185,28 @@ class Retention:
                 totals[owner] = totals.get(owner, 0) + _counted_bytes(torrent)
         return totals
 
-    def needed_bytes(
-        self, info_hash: str, tracker_id: str, file_index: int, file_size: int, torrent_size: int
-    ) -> int:
-        """How many extra bytes starting this playback would take against a user's quota."""
-        if self._engine.has_file(info_hash, file_index, file_size):
-            return 0
-        stored = next((t for t in self._engine.torrents() if t.info_hash == info_hash), None)
-        if stored is not None:
-            if stored.is_whole:
-                return 0
-            return max(0, file_size - self._engine.file_done(info_hash, file_index))
-        return torrent_size if self.needs_whole(info_hash, tracker_id) else file_size
-
-    def fits_quota(
+    def _needed_bytes(
         self,
-        user_id: str,
-        max_storage_gb: int | None,
+        on_disk: Mapping[str, StoredTorrent],
         info_hash: str,
         tracker_id: str,
         file_index: int,
         file_size: int,
         torrent_size: int,
-    ) -> bool:
-        """Whether playing this file stays within the user's storage limit."""
-        if max_storage_gb is None:
-            return True
-        needed = self.needed_bytes(info_hash, tracker_id, file_index, file_size, torrent_size)
-        return needed == 0 or self.used_bytes(user_id) + needed <= max_storage_gb * 1024**3
+    ) -> int:
+        """How many extra bytes starting this playback would take against a user's quota."""
+        if self._engine.has_file(info_hash, file_index, file_size):
+            return 0
+        if (stored := on_disk.get(info_hash)) is not None:
+            if stored.is_whole:
+                return 0
+            return max(0, file_size - self._engine.file_done(info_hash, file_index))
+        return torrent_size if self.needs_whole(info_hash, tracker_id) else file_size
+
+    def quota(self, user_id: str, max_storage_gb: int) -> Quota:
+        stored = {torrent.info_hash: torrent for torrent in self._engine.torrents()}
+        left = max_storage_gb * 1024**3 - self.used_bytes(user_id)
+        return Quota(left, partial(self._needed_bytes, stored))
 
     async def policy(self) -> Policy:
         return await self._settings.load(Policy)

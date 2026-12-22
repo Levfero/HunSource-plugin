@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 import pytest
 
+from hunsource.areas.accounts import Rights
 from hunsource.areas.discovery._picking import list_episodes
 from tests.swarm import PIECE, Swarm, torrent_file
 from tests.test_episode_picking import torrent
@@ -145,7 +146,7 @@ def test_downloaded_catalog_lists_started_and_completed_torrents(run_server, nco
 
             server.prefer(downloaded_catalog=True)
             user = server.call(server.services.accounts.by_api_key, server.api_key)
-            server.call(server.services.accounts.limit_age, user.id, 12)
+            server.call(server.services.accounts.change, user.id, user.name, Rights(max_age=12))
             assert downloaded(server, "movie") == []
             assert downloaded(server, "series") == []
 

@@ -66,7 +66,8 @@ deletes anything on the spot, so there is time to change them back or to keep a 
 Anime episodes are numbered by season or from the beginning of the series, and catalogues do not always agree. A number is
 only used where it cannot mean something else: not in the folder of another season, and a number within a story arc only if
 the torrent is about that arc. For anime, the number comes from a catalogue of anime; adding up the length of the seasons
-is the fallback, because it is sometimes off by one. Torrents found by name must have the title in their name.
+is the fallback, because it is sometimes off by one. Torrents found by name must have the title in their name. For a
+series, no other word of a title may follow it there: "Dexter: Original Sin" is not "Dexter".
 
 ## Loading in advance is an ordinary read
 

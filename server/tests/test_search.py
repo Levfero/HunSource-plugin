@@ -147,6 +147,25 @@ def test_queries(media, expected):
         ("Dunes.of.Mars.2021", Media((), ("Dune",), year=2021), False),
         ("A.Dune.utan", Media((), ("Dune",)), True),
         ("The.Office.US.S02", Media((), ("The Office",), (Episode(2, 1),), year=2005), True),
+        # The rest of the name belongs to the title: this is another series.
+        ("Dexter.Original.Sin.S01.1080p.WEB-DL", Media((), ("Dexter",), (Episode(1, 1),)), False),
+        ("Dexter - Original Sin (2024)", Media((), ("Dexter",), (Episode(1, 1),)), False),
+        ("Star.Wars.Rebels.S01", Media((), ("Star Wars: The Clone Wars",), (Episode(1, 1),)), False),
+        ("Star.Wars.The.Clone.Wars.S01", Media((), ("Star Wars: The Clone Wars",), (Episode(1, 1),)), True),
+        ("Dexter.2006.S01", Media((), ("Dexter",), (Episode(1, 1),)), True),
+        ("Dexter.COMPLETE.720p", Media((), ("Dexter",), (Episode(1, 1),)), True),
+        ("Dexter 1. évad", Media((), ("Dexter",), (Episode(1, 1),)), True),
+        ("Dexter", Media((), ("Dexter",), (Episode(1, 1),)), True),
+        ("South.Park.The.Complete.S08.720p", Media((), ("South Park",), (Episode(8, 1),)), True),
+        ("Dragon.Ball.Full.Series.DVDRip", Media((), ("Dragon Ball",), (Episode(1, 1),)), True),
+        ("Dragon.Ball.Z.S01.1080p", Media((), ("Dragon Ball",), (Episode(1, 1),)), False),
+        ("Jóbarátok - A teljes sorozat", Media((), ("Jóbarátok",), (Episode(1, 1),)), True),
+        ("Star.Wars.The.Bad.Batch.S01", Media((), ("Star Wars",), (Episode(1, 1),)), False),
+        ("[Group] One Piece - 892 [1080p]", Media((), ("One Piece",), (Episode(21, 1),)), True),
+        ("Totál.szívás.Breaking.Bad.S01", Media((), ("Breaking Bad",), (Episode(1, 1),)), True),
+        ("Breaking Bad (Totál szívás) S01", Media((), ("Breaking Bad",), (Episode(1, 1),)), True),
+        ("Shameless (US) S01", Media((), ("Shameless (US)",), (Episode(1, 1),)), True),
+        ("Formula.1.Abu.Dhabi.GP.2026", Media((), ("Formula 1",), (Episode(2026, 124),)), True),
         (
             "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
             Media(("tt6758316",), ("Formula 1",), (Episode(2026, 124),)),
@@ -234,3 +253,22 @@ def test_race_is_found_by_the_number_of_the_season_and_the_round(run_server, nco
     with run_server() as server:
         assert names(server.streams("series", "tt6758316:2:1")) == [f"{uploads[0]}.mkv"]
     assert "rész: 2026x2, 2x1; részcím: Austria (Race)" in caplog.text
+
+
+def test_special_is_not_replaced_by_an_ordinary_episode(run_server, ncore):
+    both = ["Season 1/Sorozat.S01E05.mkv", "Specials/Sorozat.S00E05.mkv"]
+    ncore.add("1", torrent_file("Sorozat.COMPLETE", both), imdb_id=SHOW)
+    ncore.add("2", torrent_file("Sorozat.S01", both[:1]), imdb_id=SHOW)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:0:5")) == ["Sorozat.S00E05.mkv"]
+        assert names(server.streams("series", f"{SHOW}:1:5")) == ["Sorozat.S01E05.mkv"] * 2
+
+
+def test_series_with_a_longer_title_is_not_offered(run_server, ncore, catalogs):
+    catalogs.cinemeta(SHOW, "Dexter", seasons={1: 12})
+    ncore.add("1", torrent_file("Dexter.Original.Sin.S01", ["Dexter.Original.Sin.S01E01.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:1:1")) == []
+        ncore.add("2", torrent_file("Dexter.S01.720p", ["Dexter.S01E01.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:1:1")) == ["Dexter.S01E01.mkv"]

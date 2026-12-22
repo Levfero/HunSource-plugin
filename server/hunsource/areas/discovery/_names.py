@@ -28,8 +28,8 @@ _SOURCES = {
     "CAM": re.compile(r"\b(?:(?:hd)?cam(?:-?rip)?|hd-?ts|telesync)\b", re.IGNORECASE),
     "Remux": re.compile(r"\b(?:bd)?remux\b", re.IGNORECASE),
     "BluRay": re.compile(r"\b(?:blu-?ray|bdrip|brrip|bd)\b", re.IGNORECASE),
-    "WEB-DL": re.compile(r"\bweb(?:-?dl)?\b", re.IGNORECASE),
-    "WEBRip": re.compile(r"\bweb-?rip\b", re.IGNORECASE),
+    "WEB-DL": re.compile(r"\bweb(?:-?dl)?\b(?![-. ]rip\b)", re.IGNORECASE),
+    "WEBRip": re.compile(r"\bweb[-. ]?rip\b", re.IGNORECASE),
     "HDTV": re.compile(r"\bhdtv(?:rip)?\b", re.IGNORECASE),
     "DVD": re.compile(r"\bdvd(?:rip)?\b", re.IGNORECASE),
 }

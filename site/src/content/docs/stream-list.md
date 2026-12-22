@@ -11,7 +11,7 @@ Amikor megnyitsz egy filmet, sorozatot vagy animét a lejátszódban:
 
 1. A HunSource azonosítja a címet (**IMDb**, **TMDb**, **TVDB**, **Kitsu** és **MyAnimeList** azonosítókat is ért; animéknél a sorozat elejétől futó epizódszámozást is feloldja).
 2. **Egyszerre keres** minden beállított (és a felhasználónak engedélyezett) trackeren. Ha az egyik lassú vagy nem elérhető, a többi találatát akkor is megkapod.
-3. Ha azonosítóra nincs találat, automatikusan **név szerint is** megkeresi (csak olyan torrenteket elfogadva, amelyek nevében szerepel a cím).
+3. Ha azonosítóra nincs találat, automatikusan **név szerint is** megkeresi (csak olyan torrenteket elfogadva, amelyek nevében szerepel a cím; sorozatnál a teljes cím, így a *Dexter* helyett nem kapod a *Dexter: Original Sin* részeit).
 4. Az azonos torrenteket több trackerről **egyetlen találatba vonja össze**, összeadott seederszámmal.
 5. Az nCore-nál a torrent **adatlapjáról** kiolvassa a pontos hangsáv- és feliratnyelveket, és elmenti őket (legközelebb már azonnal tudja).
 
