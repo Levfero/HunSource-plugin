@@ -114,6 +114,8 @@ def stremio_router(
         problems = findings.problems
         if vpn.blocks_traffic:
             problems += (Text("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött."),)
+        if storage_problem := await retention.storage_problem():
+            problems += (storage_problem,)
         all_choices = await playback.choices(user.id, findings.sources)
         choices, quota_warning = filter_by_quota(all_choices, user, retention)
         if quota_warning is not None:

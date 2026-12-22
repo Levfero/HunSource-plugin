@@ -1082,6 +1082,17 @@
             "title": "Free Space",
             "type": "integer"
           },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
           "torrents": {
             "items": {
               "$ref": "#/components/schemas/TorrentView"
@@ -1092,7 +1103,8 @@
         },
         "required": [
           "torrents",
-          "free_space"
+          "free_space",
+          "problem"
         ],
         "title": "StorageView",
         "type": "object"

@@ -37,8 +37,9 @@ export function TorrentsPage() {
       )}
     >
       <Loaded query={storage}>
-        {({ torrents, free_space }) => (
+        {({ torrents, free_space, problem }) => (
           <>
+            {problem && <Result error={new Error(problem)} />}
             <dl className="numbers">
               <Fact label={t("Torrentek száma")} value={torrents.length} />
               <Fact label={t("A lemezen")} value={size(sum(torrents, "size"))} />

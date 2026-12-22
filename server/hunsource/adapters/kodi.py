@@ -72,6 +72,8 @@ def kodi_router(
         all_choices = await playback.choices(user.id, findings.sources)
         choices, quota_warning = filter_by_quota(all_choices, user, retention)
         problems = findings.problems + ((quota_warning,) if quota_warning is not None else ())
+        if storage_problem := await retention.storage_problem():
+            problems += (storage_problem,)
         address = f"{addresses.of(request)}/api/{user.api_key}/stream"
         return {
             "streams": [

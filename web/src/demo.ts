@@ -690,6 +690,7 @@ function demoTrackers(): Schemas["TrackerView"][] {
 function demoTorrents(): Schemas["StorageView"] {
   return {
     free_space: Math.round(1.2 * 1024 ** 4),
+    problem: null,
     torrents: [
       {
         info_hash: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
