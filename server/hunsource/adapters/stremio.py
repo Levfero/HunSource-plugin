@@ -23,7 +23,7 @@ from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
 from hunsource.core.texts import Language, Text
 
-_WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
+_WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,4}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
 type MediaType = Literal["movie", "series", "anime"]
 _TYPES = ["movie", "series", "anime"]

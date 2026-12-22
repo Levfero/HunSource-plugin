@@ -22,7 +22,7 @@ In detail, with examples: [Playback and preloading](../playback/).
 
 - **Seven trackers:** nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList and IPTorrents, with your own account.
 - **Searches all of them at once.** If the same torrent is on several, it becomes one result, with the seeders added up. If one of the trackers is slow or down, you still get the results of the others.
-- **Movies, series, anime.** It understands the identifiers of IMDb, TMDb, TVDB, Kitsu and MyAnimeList. It finds an episode of an anime even if it is numbered from the beginning of the series.
+- **Movies, series, anime, sports.** It understands the identifiers of IMDb, TMDb, TVDB, Kitsu and MyAnimeList. It finds an episode even when it is numbered from the beginning of the series (anime), uses four-digit year seasons, or is named by air date (`2026.12.06`) or round (`R23`, e.g. Formula 1).
 - **Searches by name too,** if the identifier finds nothing, or when you type into the search of your player.
 - **Recognises the quality:** resolution, source, HDR and Dolby Vision, codec, sound format and language. On nCore it reads the languages of the sound and the subtitles from the page of the torrent.
 

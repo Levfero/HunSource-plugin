@@ -22,7 +22,7 @@ Részletesen, példákkal: [Lejátszás és előtöltés](../playback/).
 
 - **Hét tracker:** nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList és IPTorrents, a saját fiókoddal.
 - **Egyszerre keres mindegyiken.** Ha ugyanaz a torrent több helyen is fent van, egy találat lesz belőle, összeadott seederszámmal. Ha az egyik tracker lassú vagy áll, a többi találatát akkor is megkapod.
-- **Filmek, sorozatok, animék.** Az IMDb, TMDb, TVDB, Kitsu és MyAnimeList azonosítóit is érti. Az animéknél akkor is megtalálja a részt, ha azt a sorozat elejétől számozzák.
+- **Filmek, sorozatok, animék, sportközvetítések.** Az IMDb, TMDb, TVDB, Kitsu és MyAnimeList azonosítóit is érti. Megtalálja az epizódot akkor is, ha a sorozat elejétől számozzák (animék), ha 4 jegyű évszám az évad, vagy ha dátummal (`2026.12.06`) illetve fordulószámmal (`R23`, Forma 1) töltötték fel.
 - **Név szerint is keres,** ha az azonosító alapján nincs találat, vagy ha a lejátszód keresőjébe írsz.
 - **Felismeri a minőséget:** felbontás, forrás, HDR és Dolby Vision, kódolás, hangformátum és nyelv. Az nCore-nál a torrent adatlapjáról olvassa ki a hangsávok és a feliratok nyelvét.
 

@@ -1,6 +1,6 @@
-"""Series with two IMDb entries, the original Japanese and the international one.
+"""Series with two IMDb entries (e.g. original vs. international anime, or Formula 1).
 
-Trackers use either, so both have to be searched. The list comes from StremHU Source.
+Trackers use either, so both have to be searched. The anime list comes from StremHU Source.
 """
 
 _PAIRS = [
@@ -16,6 +16,7 @@ _PAIRS = [
     ("tt0409591", "tt0371408"),  # Naruto
     ("tt0434665", "tt0831290"),  # Bleach
     ("tt0877057", "tt1049513"),  # Death Note
+    ("tt6758316", "tt1540109"),  # Formula 1 / Formula 1: BBC Sport
 ]
 _OTHER = dict(_PAIRS) | {second: first for first, second in _PAIRS}
 

@@ -1,3 +1,5 @@
+from datetime import date
+
 import httpx2 as httpx
 import pytest
 
@@ -136,3 +138,39 @@ async def test_unavailable_catalogues_only_take_away_the_extras(metadata, catalo
     media = await metadata.identify(MediaId("imdb", "tt1", 2, 3))
     assert await metadata.add_numbers(media) == media
     assert await metadata.add_title(media) == media
+
+
+async def test_formula1_imdb_entries_are_aliased_together(metadata):
+    media = await metadata.identify(MediaId("imdb", "tt6758316", 2026, 124))
+    assert media.imdb_ids == ("tt6758316", "tt1540109")
+
+
+async def test_year_seasons_extract_air_date_title_and_round_without_bogus_absolute_number(
+    metadata, catalogs
+):
+    videos = [
+        {"season": 2025, "episode": 1, "name": "Australia (Race)", "released": "2025-03-16T04:00:00.000Z"},
+        {
+            "season": 2026,
+            "episode": 1,
+            "name": "Bahrain Pre-Season Testing 1 - Day 1",
+            "released": "2026-02-11T13:00:00.000Z",
+        },
+        {"season": 2026, "episode": 14, "name": "Australia (Race)", "released": "2026-03-08T04:00:00.000Z"},
+        {"season": 2026, "episode": 18, "name": "China (Qualifying)", "released": "2026-03-14T07:00:00.000Z"},
+        {"season": 2026, "episode": 19, "name": "China (Race)", "released": "2026-03-15T07:00:00.000Z"},
+        {"season": 2026, "episode": 21, "name": "Japan (Practice 2)", "released": "2026-03-27T06:00:00.000Z"},
+        {"season": 2026, "episode": 24, "name": "Japan (Race)", "released": "2026-03-29T05:00:00.000Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
+        "meta": {"name": "Formula 1", "releaseInfo": "1950-", "videos": videos}
+    }
+    japan_fp2 = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt6758316", 2026, 21)))
+    assert japan_fp2.episodes == (Episode(2026, 21),)  # no cumulative absolute number
+    assert japan_fp2.aired == date(2026, 3, 27)
+    assert japan_fp2.episode_title == "Japan (Practice 2)"
+    assert japan_fp2.round_number == 3
+
+    testing = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt6758316", 2026, 1)))
+    assert testing.aired == date(2026, 2, 11)
+    assert testing.round_number is None

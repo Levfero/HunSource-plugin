@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 
@@ -39,6 +40,9 @@ class Media:
     entry: Entry | None = None
     last_season: int | None = None
     year: int | None = None
+    aired: date | None = None  # air date of the episode, for dated shows and sports
+    episode_title: str | None = None  # e.g. "Abu Dhabi (Race)"
+    round_number: int | None = None  # event round within a year-season, e.g. R23 for Formula 1
 
     @property
     def is_series(self) -> bool:

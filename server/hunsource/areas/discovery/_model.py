@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
 from hunsource.areas.engine import TorrentFile
 from hunsource.core.texts import Text
@@ -101,6 +101,7 @@ class ListedEpisode:
     season: int
     number: int
     file: TorrentFile
+    aired: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

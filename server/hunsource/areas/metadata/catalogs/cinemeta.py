@@ -1,10 +1,21 @@
 """Cinemeta, the catalogue of Stremio: titles and the seasons of a series by IMDb identifier."""
 
 import re
-from collections import Counter
-from dataclasses import dataclass
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
 
 from hunsource.areas.metadata.catalogs.base import Catalog
+
+_EVENT_TITLE = re.compile(r"^(.+?)\s*\(([^)]+)\)\s*$")
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeInfo:
+    aired: date | None = None
+    title: str | None = None
+    round_number: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +24,7 @@ class Description:
     year: int | None
     animation: bool
     seasons: dict[int, int]  # number of episodes by season, without specials
+    episodes: dict[tuple[int, int], EpisodeInfo] = field(default_factory=dict)
 
 
 class Cinemeta(Catalog):
@@ -24,13 +36,58 @@ class Cinemeta(Catalog):
             if title := meta.get("name"):
                 year = re.search(r"\d{4}", str(meta.get("releaseInfo") or meta.get("year") or ""))
                 genres = {str(genre).lower() for genre in meta.get("genres") or []}
-                seasons = Counter(
-                    video["season"] for video in meta.get("videos") or [] if (video.get("season") or 0) > 0
-                )
+                videos = meta.get("videos") or []
+                seasons = Counter(video["season"] for video in videos if (video.get("season") or 0) > 0)
                 return Description(
                     title=str(title),
                     year=int(year[0]) if year else None,
                     animation=bool(genres & {"anime", "animation"}),
                     seasons=dict(sorted(seasons.items())),
+                    episodes=_episode_details(videos),
                 )
+        return None
+
+
+def _episode_details(videos: list[dict[str, Any]]) -> dict[tuple[int, int], EpisodeInfo]:
+    """Air date, title and round number (for racing seasons) of every regular episode."""
+    by_season: dict[int, list[tuple[int, date | None, str | None]]] = defaultdict(list)
+    for video in videos:
+        season, episode = video.get("season"), video.get("episode")
+        if not isinstance(season, int) or not isinstance(episode, int) or season <= 0 or episode <= 0:
+            continue
+        aired = _parse_date(video.get("released"))
+        name = str(video.get("name") or video.get("title") or "").strip() or None
+        if aired or name:
+            by_season[season].append((episode, aired, name))
+    details: dict[tuple[int, int], EpisodeInfo] = {}
+    for season, items in by_season.items():
+        items.sort(key=lambda item: item[0])
+        rounds = _race_rounds(items)
+        for episode, aired, name in items:
+            round_number = rounds.get(_event_name(name)) if name else None
+            details[season, episode] = EpisodeInfo(aired=aired, title=name, round_number=round_number)
+    return details
+
+
+def _race_rounds(items: list[tuple[int, date | None, str | None]]) -> dict[str, int]:
+    """Numbers the race weekends of a season in order (e.g. Australia -> 1, Abu Dhabi -> 23)."""
+    rounds: dict[str, int] = {}
+    for _, _, name in items:
+        if name and (found := _EVENT_TITLE.match(name)) and found[2].strip().lower() == "race":
+            event = found[1].strip().lower()
+            rounds.setdefault(event, len(rounds) + 1)
+    return rounds
+
+
+def _event_name(title: str) -> str:
+    found = _EVENT_TITLE.match(title)
+    return found[1].strip().lower() if found else ""
+
+
+def _parse_date(raw: object) -> date | None:
+    if not isinstance(raw, str) or len(raw) < 10:
+        return None
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
         return None

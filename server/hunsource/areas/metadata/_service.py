@@ -75,17 +75,26 @@ class Metadata:
         usual = media.episodes[0]
         description = await self._describe(media)
         others: list[Episode] = []
-        if all(episode.season is not None for episode in media.episodes):
+        is_year_season = usual.season is not None and usual.season >= 1900
+        if all(episode.season is not None for episode in media.episodes) and not is_year_season:
             # Catalogues do not agree on the length of the seasons, so for anime the sum may be off by one.
             # A wrong number means a wrong episode: the catalogue of anime comes first.
             if len(media.imdb_ids) > 1 or (description is not None and description.animation):
                 others = await self._numbers_of_anime(media.imdb_ids, usual)
             if not others and description:
                 others = _numbers_by_season(usual, description.seasons)
+        info = (
+            description.episodes.get((usual.season, usual.number))
+            if description and usual.season is not None
+            else None
+        )
         return replace(
             media,
             episodes=tuple(dict.fromkeys([*media.episodes, *others])),
             last_season=max(description.seasons, default=None) if description else None,
+            aired=media.aired or (info.aired if info else None),
+            episode_title=media.episode_title or (info.title if info else None),
+            round_number=media.round_number or (info.round_number if info else None),
         )
 
     async def add_title(self, media: Media) -> Media:
