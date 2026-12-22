@@ -32,7 +32,18 @@ There are results, but nothing starts to play, and the log says `Permission deni
    docker compose exec hunsource df -h /data/downloads
    ```
 
-   If you see the size of the system disk, the path in `compose.yaml` is wrong: Docker then makes an empty folder on the system disk without a word. Correct it, then run `docker compose up -d`. On OpenMediaVault the paths of the disks start with `/srv/dev-disk-by-uuid-`.
+   If you see the size of the system disk, there is a mistake in `compose.yaml`. It is usually in one of two places:
+
+   - **on the right side of the colon:** it has to be exactly `/data/downloads`, not `/downloads`
+   - **on the left side:** if the folder does not exist, Docker makes an empty one on the system disk without a word
+
+   ```yaml
+       volumes:
+         - /home/hunsource:/data
+         - /srv/large-disk/hunsource:/data/downloads
+   ```
+
+   Correct it, then run `docker compose up -d`. On OpenMediaVault the paths of the disks start with `/srv/dev-disk-by-uuid-`.
 
 2. **Give the folder to the program**, which runs as user 1000:
 

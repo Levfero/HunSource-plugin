@@ -32,7 +32,18 @@ Van találat, de a lejátszás nem indul, a naplóban pedig ez áll: `Permission
    docker compose exec hunsource df -h /data/downloads
    ```
 
-   Ha a rendszerlemezed méretét látod, elírtad az útvonalat a `compose.yaml` fájlban: a Docker ilyenkor szó nélkül létrehoz egy üres mappát a rendszerlemezen. Javítsd ki, majd `docker compose up -d`. OpenMediaVaulton a lemezek útvonala így kezdődik: `/srv/dev-disk-by-uuid-`.
+   Ha a rendszerlemezed méretét látod, elírás van a `compose.yaml` fájlban. Két helyen szokott lenni:
+
+   - **a kettőspont jobb oldalán:** itt pontosan `/data/downloads` legyen, nem `/downloads`
+   - **a bal oldalán:** ha a megadott mappa nem létezik, a Docker szó nélkül létrehoz egy üreset a rendszerlemezen
+
+   ```yaml
+       volumes:
+         - /home/hunsource:/data
+         - /srv/nagy-lemez/hunsource:/data/downloads
+   ```
+
+   Javítsd ki, majd `docker compose up -d`. OpenMediaVaulton a lemezek útvonala így kezdődik: `/srv/dev-disk-by-uuid-`.
 
 2. **Add oda a mappát a programnak**, amely az 1000-es felhasználóval fut:
 
