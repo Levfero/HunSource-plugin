@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 from itsdangerous import URLSafeSerializer
+from sqlalchemy import text
 
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.engine._pieces import PieceReader
@@ -77,6 +78,15 @@ async def test_cancelled_waiter_does_not_stop_the_shared_load():
     impatient.cancel()
     release.set()
     assert await patient == 1
+
+
+@pytest.mark.anyio
+async def test_database_does_not_wait_for_the_disk_after_every_change(tmp_path):
+    db = Database(tmp_path / "x.db")
+    db.prepare()
+    normal = 1  # the default, 2, would wait
+    assert await db.run(lambda session: session.scalar(text("PRAGMA synchronous"))) == normal
+    db.close()
 
 
 @pytest.mark.anyio

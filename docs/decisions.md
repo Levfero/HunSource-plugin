@@ -126,6 +126,13 @@ be read as well.
 Only the `.torrent` file behind a link is not kept forever. After 90 days in which no search has found it and nobody has
 played it, it is deleted, unless its torrent is still on the disk. Opening the title from the list brings it back.
 
+## The database does not wait for the disk
+
+A search may note something about each of its results, and each note is a change of its own. If SQLite waited for the disk
+every time, 40 results would take seconds on a memory card or a hard disk. So it only does that when it tidies up its log
+(`synchronous=NORMAL`). A power cut may lose the changes of the last moments, but it cannot damage the database, and a
+crash of the program loses nothing. Saving the results together would only have helped with new torrents.
+
 ## Database changes are numbered steps
 
 There is already data worth keeping, so a change to an existing table is an SQL step in `core/migrations.py`, and SQLite
