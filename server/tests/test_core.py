@@ -43,6 +43,15 @@ def test_signing_key_is_created_once(tmp_path):
     assert len(config.signing_key()) >= 32
 
 
+def test_empty_signing_key_is_replaced(tmp_path):
+    """A full disk can leave an empty file behind, and anybody could sign with an empty key."""
+    (tmp_path / "signing.key").touch()
+    config = Config(data_dir=tmp_path)
+    key = config.signing_key()
+    assert len(key) >= 32
+    assert config.signing_key() == key
+
+
 @pytest.mark.anyio
 async def test_cache_shares_the_load_and_never_keeps_errors():
     cache: Cache[str, int] = Cache(max_entries=2, ttl_seconds=60)

@@ -52,5 +52,13 @@ def read_torrent(data: bytes) -> Torrent:
             for index in range(layout.num_files())
         ),
         data=data,
-        created_at=datetime.fromtimestamp(contents.creation_date, UTC) if contents.creation_date else None,
+        created_at=_time(contents.creation_date),
     )
+
+
+def _time(seconds: int) -> datetime | None:
+    """None if it is missing or makes no sense, e.g. because its maker wrote milliseconds."""
+    try:
+        return datetime.fromtimestamp(seconds, UTC) if seconds else None
+    except (OverflowError, ValueError, OSError):
+        return None

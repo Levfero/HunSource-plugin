@@ -17,6 +17,7 @@ _MAX_CHARS = 16 * 1024
 # outside of the tunnel.
 _USUAL_DNS = ("1.1.1.1",)
 _PING_SECONDS = 5
+_LISTS = ("address", "dns", "allowedips")  # these may stand in several lines, which add up
 _ENDPOINT = re.compile(r"(?P<host>\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]{1,253}):(?P<port>\d{1,5})")
 
 
@@ -91,7 +92,8 @@ def _sections(text: str) -> tuple[dict[str, str], dict[str, str]]:
             values = sections[name] = {}
         elif "=" in content:
             name, _, value = content.partition("=")
-            values[name.strip().lower()] = value.strip()
+            name, value = name.strip().lower(), value.strip()
+            values[name] = f"{values[name]},{value}" if name in _LISTS and name in values else value
     if "interface" not in sections or "peer" not in sections:
         raise InvalidRequest("Ez nem WireGuard-konfiguráció: hiányzik az [Interface] vagy a [Peer] rész.")
     return sections["interface"], sections["peer"]
@@ -122,10 +124,17 @@ def _addresses(section: dict[str, str], name: str) -> tuple[str, ...]:
 
 
 def _dns(value: str) -> tuple[str, ...]:
-    try:
-        return tuple(str(ipaddress.ip_address(item)) for item in _items(value))
-    except ValueError:
-        raise _wrong("DNS") from None
+    """The name servers. A domain to search in may also stand among them, which is of no use here."""
+    items = _items(value)
+    found: list[str] = []
+    for item in items:
+        try:
+            found.append(str(ipaddress.ip_address(item)))
+        except ValueError:
+            continue
+    if items and not found:
+        raise _wrong("DNS")
+    return tuple(found)
 
 
 def _items(value: str) -> list[str]:

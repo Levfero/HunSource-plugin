@@ -455,7 +455,8 @@ function Restart() {
   return (
     <Card title={t("Újraindítás")}>
       <p>{t("A beállítások enélkül is életbe lépnek. Akkor lehet rá szükség, ha valami elakadt.")}</p>
-      <Result error={restart.error} done={restart.isSuccess && t("Újraindul, az oldal magától visszatér…")} />
+      {/* The request only counts as done when the server is back, so the text belongs to the wait. */}
+      <Result error={restart.error} done={restart.isPending && t("Újraindul, az oldal magától visszatér…")} />
       <ConfirmButton
         label={t("Szerver újraindítása")}
         confirm={t("Újraindítás")}

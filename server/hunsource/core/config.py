@@ -41,8 +41,11 @@ class Config(BaseSettings):
     def signing_key(self) -> str:
         """The key that signs the playback links; created on the first start, and must not change later."""
         path = self.signing_key_file
-        if not path.exists():
-            self.data_dir.mkdir(parents=True, exist_ok=True)
-            path.touch(mode=0o600)
-            path.write_text(secrets.token_urlsafe(48), encoding="utf-8")
-        return path.read_text(encoding="utf-8").strip()
+        if path.exists() and (key := path.read_text(encoding="utf-8").strip()):
+            return key
+        # A full disk or a power failure can leave an empty file behind, and anybody could sign with that.
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        path.touch(mode=0o600)
+        key = secrets.token_urlsafe(48)
+        path.write_text(key, encoding="utf-8")
+        return key

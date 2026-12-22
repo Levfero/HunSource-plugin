@@ -43,6 +43,14 @@ async def read(engine: Engine, swarm: Swarm, start: int, end: int) -> bytes:
         return b"".join([chunk async for chunk in engine.read(read_torrent(swarm.torrent), 0, start, end)])
 
 
+@pytest.mark.parametrize("seconds", [1_700_000_000_000, 10**18])
+def test_impossible_date_does_not_make_a_torrent_unreadable(seconds):
+    info = {b"name": b"film.mkv", b"length": 5, b"piece length": PIECE, b"pieces": bytes(20)}
+    torrent = read_torrent(lt.bencode({b"creation date": seconds, b"info": info}))
+    assert torrent.name == "film.mkv"
+    assert torrent.created_at is None
+
+
 async def test_playback_continues_after_a_pause(engine, swarm):
     received = b""
     torrent = read_torrent(swarm.torrent)
