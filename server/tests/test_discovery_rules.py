@@ -27,6 +27,10 @@ from hunsource.areas.engine import TorrentFile
         (["Anime 640x480"], Quality(480, False, None)),
         (["Film.1080p.1280x720.mkv"], Quality(1080, False, None)),
         (["Huncutka.mkv"], Quality(None, False, None)),
+        # The title is not the source.
+        (["Cam.2018.1080p.WEB-DL.mkv"], Quality(1080, False, "WEB-DL")),
+        (["Madame.Web.2024.720p.DVDRip.mkv"], Quality(720, False, "DVD")),
+        (["Film.CAM.2024.mkv"], Quality(None, False, "CAM")),
         # The language of the subtitles is not that of the sound.
         (["Anime.1080p.Hun.Sub.mkv"], Quality(1080, False, None)),
         (["Film 1080p magyar felirattal"], Quality(1080, False, None)),

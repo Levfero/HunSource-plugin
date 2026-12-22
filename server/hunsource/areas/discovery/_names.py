@@ -34,6 +34,9 @@ _SOURCES = {
     "DVD": re.compile(r"\bdvd(?:rip)?\b", re.IGNORECASE),
 }
 
+# What stands before these may be the title, and there is a film called "Cam" and another called "Madame Web".
+_AFTER_THE_TITLE = re.compile(r"\b(?:(?:19|20)\d\d|s\d{1,2}(?:[ .]?e\d+)?)\b.*", re.IGNORECASE)
+
 _CODECS = {
     "AV1": re.compile(r"\bav1\b", re.IGNORECASE),
     "x265": re.compile(r"\b(?:x265|h[. ]?265|hevc)\b", re.IGNORECASE),
@@ -84,7 +87,7 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
         hdr=any(_HDR.search(name) for name in names),
         dolby_vision=any(_DOLBY_VISION.search(name) for name in names),
         is_3d=any(_3D.search(name) for name in names),
-        source=_first(_SOURCES, names),
+        source=_first(_SOURCES, tuple(part for name in names for part in (_without_title(name), name))),
         codec=_first(_CODECS, names),
         sound=_first(_SOUNDS, names),
         channels=next((found[1] for name in names if (found := _CHANNELS.search(name))), None),
@@ -94,6 +97,11 @@ def parse_quality(*names: str, hungarian: bool = False, resolution: int | None =
             if (code == "hun" and hungarian) or any(pattern.search(name) for name in of_sound)
         ),
     )
+
+
+def _without_title(name: str) -> str:
+    found = _AFTER_THE_TITLE.search(name)
+    return found[0] if found else ""
 
 
 def _first(patterns: dict[str, re.Pattern[str]], names: tuple[str, ...]) -> str | None:

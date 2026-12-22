@@ -659,6 +659,25 @@ test("only the groups with a page for the user are in the menu", async () => {
   expect(menu.getByRole("link", { name: "Streamlista" }).getAttribute("aria-current")).toBe("page");
 });
 
+test("the page says that the server is restarting until it is back", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: {
+      retention: { keep_days: 14, max_storage_gb: null, cleanup_hour: 4 },
+      limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
+      connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
+      has_tmdb_key: false,
+    },
+  });
+  answers["GET /web/backups"] = () => ({ body: [] });
+  answers["POST /web/restart"] = () => ({});
+  open("/szerver");
+  fireEvent.click(await screen.findByRole("button", { name: "Szerver újraindítása" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Újraindítás" }));
+  expect(await screen.findByText("Újraindul, az oldal magától visszatér…")).toBeTruthy();
+  expect(requests.map(({ what }) => what)).toEqual(["POST /web/restart"]);
+});
+
 test("backups can be made and downloaded", async () => {
   const backups = [{ name: "hunsource-1.zip", at: "2026-01-01T10:00:00Z", size: 2 * 1024 ** 2 }];
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });

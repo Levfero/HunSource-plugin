@@ -264,6 +264,19 @@ def test_configuration_for_the_tunnel():
         assert line in rendered
 
 
+def test_values_in_several_lines_add_up():
+    text = (
+        config()
+        .replace("Address = 10.2.0.2/32", "Address = 10.2.0.2/32\nAddress = fd00::2/128")
+        .replace("DNS = 10.2.0.1", "DNS = 10.2.0.1, otthon.example\nDNS = fd00::1")
+        .replace("AllowedIPs = 0.0.0.0/0, ::/0", "AllowedIPs = 0.0.0.0/0\nAllowedIPs = ::/0")
+    )
+    found = parse(text)
+    assert found.addresses == ("10.2.0.2/32", "fd00::2/128")
+    assert found.dns == ("10.2.0.1", "fd00::1")  # without the domain to search in
+    assert found.allowed_ips == ("0.0.0.0/0", "::/0")
+
+
 def test_names_are_never_resolved_outside_of_the_tunnel():
     assert "DNS = 1.1.1.1" in render(parse(config().replace("DNS = 10.2.0.1", "")), Proxy(1, "a", "b"))
 
