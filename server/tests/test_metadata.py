@@ -230,3 +230,19 @@ async def test_year_seasons_without_races_keep_the_number_of_the_episode(metadat
     media = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt0133300", 2, 1)))
     assert media.episodes == (Episode(1958, 1), Episode(2, 1))
     assert media.aired == date(1958, 2, 11)
+
+
+async def test_rounds_are_known_for_every_motorsport(metadata, catalogs):
+    titles = ["MotoGP Sprint Race", "Moto3 Race", "MotoGP Race", "MotoGP Highlights"]
+    videos = [
+        {"season": 2026, "episode": number, "name": f"{event} - {title}", "released": "2026-03-01"}
+        for number, (event, title) in enumerate(
+            ((event, title) for event in ("THAILAND - Buriram", "BRAZIL - Goiania") for title in titles), 1
+        )
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt3622158.json"] = {
+        "meta": {"name": "MotoGP", "videos": videos}
+    }
+    race = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3622158", 1, 2)))
+    assert race.episodes[0] == Episode(2026, 7)
+    assert (race.episode_title, race.round_number) == ("BRAZIL - Goiania - MotoGP Race", 2)

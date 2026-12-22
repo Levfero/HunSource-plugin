@@ -181,6 +181,8 @@ def _match_event(
     # A file with a number of its own is that episode, even if another one was aired on the same day.
     has_number = bool(episodes) and not media.episodes[0].is_by_year
     aired = None if has_number else own.aired or by_torrent.aired
+    if media.round_number is None and (media.aired is None or aired is None):
+        return _NO_MATCH  # most files of ordinary series: the slower steps below could not match either
     round_num = own.round_number or by_torrent.round_number
     wanted_session = parse_session(media.episode_title) if media.episode_title else None
     if wanted_session is not None and is_pre_or_post_session(file.name):

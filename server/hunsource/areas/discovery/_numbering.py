@@ -154,7 +154,8 @@ def _ascii_words(text: str) -> str:
 
 
 def _parse(text: str) -> Numbering:
-    aired = _air_date(_BRACKETS.sub(" ", text))
+    # Brackets rarely have to be removed, and that is slow.
+    aired = _air_date(_BRACKETS.sub(" ", text)) if _AIR_DATE.search(text) else None
     for pattern in _EXACT:
         if found := pattern.search(text):
             return Numbering((int(found[1]),), _range(found[2], found[3]), aired=aired)

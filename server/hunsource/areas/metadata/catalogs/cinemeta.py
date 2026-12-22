@@ -6,9 +6,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from hunsource.areas.metadata._model import FIRST_YEAR
 from hunsource.areas.metadata.catalogs.base import Catalog
 
-_EVENT_TITLE = re.compile(r"^(.+?)\s*\(([^)]+)\)\s*$")
+# The name of the event, then the session: in brackets, or after a dash.
+_EVENT_TITLE = re.compile(r"(.+?)(?:\s*\(| - ).")
+_RACE = re.compile(r"(?<!sprint )\brace\)?\s*$", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +70,7 @@ def _episode_details(videos: list[dict[str, Any]]) -> dict[tuple[int, int], Epis
     details: dict[tuple[int, int], EpisodeInfo] = {}
     for season, items in by_season.items():
         items.sort(key=lambda item: item[0])
-        rounds = _race_rounds(items)
+        rounds = _race_rounds(items) if season >= FIRST_YEAR else {}
         for episode, aired, name in items:
             round_number = rounds.get(_event_name(name)) if name else None
             details[season, episode] = EpisodeInfo(aired=aired, title=name, round_number=round_number)
@@ -84,8 +87,8 @@ def _race_rounds(items: list[tuple[int, date | None, str | None]]) -> dict[str, 
 
 
 def _is_race(title: str) -> bool:
-    found = _EVENT_TITLE.match(title)
-    return found is not None and found[2].strip().lower() == "race"
+    """The main event of a weekend, e.g. "Austria (Race)" or "THAILAND - Buriram - MotoGP Race"."""
+    return bool(_event_name(title)) and _RACE.search(title) is not None
 
 
 def _event_name(title: str) -> str:

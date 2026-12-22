@@ -204,7 +204,8 @@ class Metadata:
 def _in_season_of_a_year(episode: Episode, description: Description) -> Episode | None:
     """The same episode where the seasons are years: some catalogues count them from the first one.
 
-    Season 77 of Formula 1 is 2026. Such catalogues have one episode for each race weekend, the race.
+    E.g. season 77 of Formula 1 is 2026. For motorsports such catalogues have one episode for each weekend:
+    the race, or the last one if there are more.
     """
     first = min(description.seasons, default=0)
     if first < FIRST_YEAR or not episode.season or episode.is_by_year:
