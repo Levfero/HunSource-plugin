@@ -20,6 +20,7 @@ from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Entry, Episode, Media
 
 _NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
+_LONGEST_SEASON = 100  # of a series that is also counted from its beginning, i.e. an anime
 _OVA = re.compile(r"\b(?:ova|oad|oav)s?(?![a-z])")
 _EVENT_PREFIX = re.compile(r"^(.+?)\s*\([^)]+\)\s*$")
 # Hungarian stems for English Grand Prix country names when neither date nor round number is given.
@@ -189,7 +190,17 @@ def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool
         or (folder_season is not None and many_seasons)
         or (folder_season == wanted_season and folder_season != 1)
     )
-    if not starts_again and _absolute_numbers(torrent, media) & set(episodes):
+    counted_on = _absolute_numbers(torrent, media) & set(episodes)
+    if starts_again and season:
+        # "One Piece S18" with files from 747: no season has that many episodes, so these do not start again.
+        counted_on = {
+            number
+            for number in counted_on
+            if number > _LONGEST_SEASON and (own_season is not None or number // 100 != season)
+        }
+    elif starts_again:
+        counted_on = set()  # the specials
+    if counted_on:
         return _BY_ABSOLUTE_NUMBER
     return _match_event(torrent, file, own, by_torrent, episodes, media)
 
