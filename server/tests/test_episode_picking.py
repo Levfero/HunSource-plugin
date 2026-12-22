@@ -1,5 +1,7 @@
 """Finding the right file. The torrents are real ones that caused trouble in StremHU Source."""
 
+from datetime import date
+
 import pytest
 
 from hunsource.areas.discovery._numbering import (
@@ -7,6 +9,7 @@ from hunsource.areas.discovery._numbering import (
     is_sample,
     parse_file_numbering,
     parse_numbering,
+    parse_session,
 )
 from hunsource.areas.discovery._picking import pick_file
 from hunsource.areas.discovery._subtitles import following_episode
@@ -254,3 +257,213 @@ ANIME = torrent(
 )
 def test_next_episode_in_the_same_torrent(pack, video, following):
     assert [file.index for file in following_episode(pack, pack.files[video])] == following
+
+
+@pytest.mark.parametrize(
+    ("name", "aired", "round_number", "seasons"),
+    [
+        ("Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv", date(2026, 12, 6), None, []),
+        ("Formula.1.2026.R21.2160p.Las.Vegas.Race.F1TV.UHD.mkv", None, 21, [2026]),
+        ("jvc-f1.2026.r21.ver.hdtv.1080i.mkv", None, 21, [2026]),
+        ("jvc-f1.2026.r03.2.szab.hdtv.1080i.mkv", None, 3, [2026]),
+        ("Formula1.2026.R03.Japan.2.Szabadedzes.HDTV.HUN.1080i.H.264-JVC", None, 3, [2026]),
+        ("Formula.1.2026x21.Las.Vegas.Race.SkyF1HD.1080p", None, 21, [2026]),
+        ("The.Daily.Show.2026.05.12.1080p.WEB.h264.mkv", date(2026, 5, 12), None, []),
+        ("Film.2024.1080p.BluRay.x264.mkv", None, None, []),
+        ("Avatar.2009.R5.DVDRip.XviD", None, None, []),
+        ("Avatar.2009.R5.DVDRip.XviD.mkv", None, None, []),
+        ("Code Geass Hangyaku no Lelouch R2 - 02.mkv", None, None, [2]),
+    ],
+)
+def test_dated_and_round_names(name, aired, round_number, seasons):
+    numbering = parse_file_numbering(name) if name.endswith(".mkv") else parse_numbering(name)
+    assert (numbering.aired, numbering.round_number, list(numbering.seasons)) == (
+        aired,
+        round_number,
+        seasons,
+    )
+
+
+def test_anime_with_date_in_name_keeps_its_episode_number():
+    for file_name in (
+        "[2019.07.10] Anime - 02.mkv",
+        "[2019.07.10] Anime 02.mkv",
+        "2019.07.10 Anime - 02.mkv",
+    ):
+        numbering = parse_file_numbering(file_name)
+        assert (list(numbering.seasons), list(numbering.episodes)) == ([], [2])
+        pack = torrent("Anime", file_name)
+        assert pick_file(pack, episode(1, 2)) is not None
+
+
+def test_season_pack_with_date_in_torrent_name_picks_exact_episode():
+    pack = torrent(
+        "Sorozat.2024.03.04.1080p",
+        "Sorozat - 01.mkv",
+        "Sorozat - 02.mkv",
+        "Sorozat - 03.mkv",
+        "Sorozat - 04.mkv",
+    )
+    picked = pick_file(pack, episode(1, 2, aired=date(2024, 3, 4)))
+    assert picked is not None
+    assert picked.name == "Sorozat - 02.mkv"
+
+
+def test_formula1_without_date_or_round_matches_by_year_event_and_session():
+    vegas_hu = torrent(
+        "Forma.1.2026.Las.Vegasi.Nagydij.Verseny.HDTV.1080p",
+        "Forma.1.2026.Las.Vegasi.Nagydij.Verseny.HDTV.1080p.mkv",
+    )
+    vegas_quali = torrent(
+        "Forma.1.2026.Las.Vegasi.Nagydij.Idomero.HDTV.1080p",
+        "Forma.1.2026.Las.Vegasi.Nagydij.Idomero.HDTV.1080p.mkv",
+    )
+    hungary_hu = torrent(
+        "Forma.1.2026.Magyar.Nagydij.Futam.HDTV.720p",
+        "Forma.1.2026.Magyar.Nagydij.Futam.HDTV.720p.mkv",
+    )
+    wanted_vegas = episode(
+        2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21
+    )
+    wanted_hungary = episode(
+        2026, 64, aired=date(2026, 7, 26), episode_title="Hungary (Race)", round_number=11
+    )
+    assert pick_file(vegas_hu, wanted_vegas) is not None
+    assert pick_file(vegas_quali, wanted_vegas) is None
+    assert pick_file(hungary_hu, wanted_hungary) is not None
+    assert pick_file(hungary_hu, wanted_vegas) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Abu Dhabi (Race)", "race"),
+        ("Las Vegas (Qualifying)", "qualifying"),
+        ("China (Sprint Race)", "sprint"),
+        ("China (Sprint Qualifying)", "sprint_qualifying"),
+        ("China (Sprint Shootout)", "sprint_qualifying"),
+        ("China (Practice)", "practice"),
+        ("Japan (Practice 2)", "practice_2"),
+        ("Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG", "race"),
+        ("Formula1.2026.11.07.Brazil.Idomero.HDTV.720p.x264.Hun-BLG", "qualifying"),
+        ("jvc-f1.2026.r21.ver.hdtv.1080i.mkv", "race"),
+        ("jvc-f1.2026.r21.ido.hdtv.1080i.mkv", "qualifying"),
+        ("Formula1.2026.R03.Japan.2.Szabadedzes.HDTV.HUN.1080i.H.264-JVC", "practice_2"),
+        ("Formula.1.2026.R02.China.Sprint.Idomero.HDTV.720p.x264.Hun-BLG", "sprint_qualifying"),
+        ("Formula.1.2026.R02.China.Sprint.Futam.HDTV.720p.x264.Hun-BLG", "sprint"),
+        ("Formula1.2026.R17.Szingapur.Sprintidomero.HDTV.HUN.1080i.H.264-JVC", "sprint_qualifying"),
+        ("Formula1.2026.R04.Miami.Sprintfutam.HDTV.HUN.1080i.H.264-JVC", "sprint"),
+        ("01.Pre-Race.Buildup.mp4", None),
+        ("02.Race.Session.mp4", "race"),
+        ("03.Post-Race.Analysis.mp4", None),
+        ("The.Daily.Show.2026.05.12.1080p.WEB.h264.mkv", None),
+    ],
+)
+def test_session_detection(text, expected):
+    assert parse_session(text) == expected
+
+
+F1_BLG_ABU = torrent(
+    "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
+    "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv",
+)
+F1_BLG_VEGAS = torrent(
+    "Formula1.2026.11.22.Las.Vegas.Futam.HDTV.720p.x264.Hun-BLG",
+    "Formula1.2026.11.22.Las.Vegas.Futam.HDTV.720p.x264.Hun-BLG.mkv",
+)
+F1_JVC_VEGAS_RACE = torrent(
+    "Formula1.2026.R21.Las.Vegas.Verseny.HDTV.HUN.1080i.H.264-JVC",
+    "jvc-f1.2026.r21.ver.hdtv.1080i.mkv",
+    "Sample.mkv",
+)
+F1_JVC_VEGAS_QUALI = torrent(
+    "Formula1.2026.R21.Las.Vegas.Idomero.HDTV.HUN.1080i.H.264-JVC",
+    "jvc-f1.2026.r21.ido.hdtv.1080i.mkv",
+)
+F1_JVC_JAPAN_FP2 = torrent(
+    "Formula1.2026.R03.Japan.2.Szabadedzes.HDTV.HUN.1080i.H.264-JVC",
+    "jvc-f1.2026.r03.fp2.hdtv.1080i.mkv",
+)
+F1_SKY_VEGAS = torrent(
+    "Formula.1.2026x21.Las.Vegas.Race.SkyF1HD.1080p",
+    "01.Pre-Race.Buildup.mp4",
+    "02.Race.Session.mp4",
+    "03.Post-Race.Analysis.mp4",
+)
+DAILY_SHOW = torrent(
+    "The.Daily.Show.2026.05.12.1080p.WEB.h264",
+    "The.Daily.Show.2026.05.12.1080p.WEB.h264.mkv",
+)
+
+
+@pytest.mark.parametrize(
+    ("pack", "wanted", "expected"),
+    [
+        (
+            F1_BLG_ABU,
+            episode(2026, 124, aired=date(2026, 12, 6), episode_title="Abu Dhabi (Race)", round_number=23),
+            "Abu.Dhabi.Futam",
+        ),
+        # Qualifying on the previous day must never match the Race torrent.
+        (
+            F1_BLG_ABU,
+            episode(
+                2026, 123, aired=date(2026, 12, 5), episode_title="Abu Dhabi (Qualifying)", round_number=23
+            ),
+            None,
+        ),
+        # Late-night US race shifted by +1 day in European broadcast date.
+        (
+            F1_BLG_VEGAS,
+            episode(2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21),
+            "Las.Vegas.Futam",
+        ),
+        (
+            F1_JVC_VEGAS_RACE,
+            episode(2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21),
+            "r21.ver",
+        ),
+        (
+            F1_JVC_VEGAS_QUALI,
+            episode(2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21),
+            None,
+        ),
+        (
+            F1_JVC_VEGAS_QUALI,
+            episode(
+                2026, 113, aired=date(2026, 11, 20), episode_title="Las Vegas (Qualifying)", round_number=21
+            ),
+            "r21.ido",
+        ),
+        (
+            F1_JVC_JAPAN_FP2,
+            episode(2026, 21, aired=date(2026, 3, 27), episode_title="Japan (Practice 2)", round_number=3),
+            "r03.fp2",
+        ),
+        (
+            F1_JVC_JAPAN_FP2,
+            episode(2026, 20, aired=date(2026, 3, 27), episode_title="Japan (Practice 1)", round_number=3),
+            None,
+        ),
+        # Multi-file SkyF1 pack picks the main race session, not pre-/post-race buildup.
+        (
+            F1_SKY_VEGAS,
+            episode(2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21),
+            "02.Race.Session",
+        ),
+        # Generic dated show without motorsport session labels.
+        (DAILY_SHOW, episode(31, 40, aired=date(2026, 5, 12)), "2026.05.12"),
+        (DAILY_SHOW, episode(31, 41, aired=date(2026, 5, 13)), None),
+    ],
+)
+def test_dated_and_round_episodes(pack, wanted, expected):
+    file = pick_file(pack, wanted)
+    assert (expected in file.path) if file and expected else file is expected
+
+
+def test_number_of_a_file_is_stronger_than_its_date():
+    """Two episodes are often aired on the same day."""
+    show = torrent("Show.S01E05.2024.03.04", "Show.S01E05.2024.03.04.1080p.mkv")
+    fifth, sixth = (Media(("tt1",), (), (Episode(1, n),), aired=date(2024, 3, 4)) for n in (5, 6))
+    assert pick_file(show, fifth)
+    assert pick_file(show, sixth) is None

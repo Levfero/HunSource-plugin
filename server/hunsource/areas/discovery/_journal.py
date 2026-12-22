@@ -25,6 +25,8 @@ def understood(media: Media, title: str | None) -> str:
         parts.append(
             "rész: " + ", ".join(_number(episode.season, episode.number) for episode in media.episodes)
         )
+    if media.episode_title:
+        parts.append(f"részcím: {media.episode_title[:_MAX_LENGTH]}")
     return "; ".join(parts)
 
 

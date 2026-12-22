@@ -1,5 +1,8 @@
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
+
+FIRST_YEAR = 1900  # a season with a number like this is a year
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +21,11 @@ class Episode:
 
     season: int | None
     number: int
+
+    @property
+    def is_by_year(self) -> bool:
+        """Sports and daily shows: the season is a year, e.g. 2026."""
+        return self.season is not None and self.season >= FIRST_YEAR
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +47,9 @@ class Media:
     entry: Entry | None = None
     last_season: int | None = None
     year: int | None = None
+    aired: date | None = None  # air date of the episode, for dated shows and sports
+    episode_title: str | None = None  # e.g. "Abu Dhabi (Race)"
+    round_number: int | None = None  # event round within a year-season, e.g. R23 for Formula 1
 
     @property
     def is_series(self) -> bool:

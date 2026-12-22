@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import PurePosixPath
 
 import libtorrent as lt
 
@@ -18,7 +17,7 @@ class TorrentFile:
 
     @property
     def name(self) -> str:
-        return PurePosixPath(self.path).name
+        return self.path.rpartition("/")[2]  # asked for very often, and `pathlib` is slow
 
 
 @dataclass(frozen=True, slots=True)

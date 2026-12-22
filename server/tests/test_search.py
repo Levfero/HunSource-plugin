@@ -1,5 +1,7 @@
 """A search from the player's identifier to the stream list: names, numbers and trackers together."""
 
+from datetime import date
+
 import pytest
 
 from hunsource.areas.discovery._titles import is_about, queries
@@ -115,6 +117,16 @@ def test_unknown_identifier_is_explained_to_the_viewer(run_server):
             Media((), ("The Office: Extra", "Az iroda"), (Episode(2, 3),)),
             ["office s02", "the office extra", "office", "iroda s02", "az iroda", "iroda"],
         ),
+        (
+            Media(
+                ("tt6758316",),
+                ("Formula 1",),
+                (Episode(2026, 124),),
+                aired=date(2026, 12, 6),
+                round_number=23,
+            ),
+            ["formula 1 2026 12 06", "formula 1 2026 r23", "formula 1 2026", "formula 1"],
+        ),
         (Media((), ("Rurouni Kenshin",)), ["rurouni kenshin"]),
         (Media((), ("Ocean's Eleven",)), ["oceans eleven"]),
     ],
@@ -135,8 +147,90 @@ def test_queries(media, expected):
         ("Dunes.of.Mars.2021", Media((), ("Dune",), year=2021), False),
         ("A.Dune.utan", Media((), ("Dune",)), True),
         ("The.Office.US.S02", Media((), ("The Office",), (Episode(2, 1),), year=2005), True),
+        (
+            "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
+            Media(("tt6758316",), ("Formula 1",), (Episode(2026, 124),)),
+            True,
+        ),
         ("Valami.mas", Media((), ()), False),
     ],
 )
 def test_torrent_has_to_be_about_the_title(name, media, expected):
     assert is_about(name, media) is expected
+
+
+def test_formula1_episodes_are_found_across_both_imdb_ids_and_naming_styles(run_server, ncore, catalogs):
+    videos = [
+        {"season": 2026, "episode": 1, "name": "Las Vegas (Qualifying)", "released": "2026-11-20T13:00:00Z"},
+        {"season": 2026, "episode": 2, "name": "Las Vegas (Race)", "released": "2026-11-21T13:00:00Z"},
+        {"season": 2026, "episode": 3, "name": "Abu Dhabi (Qualifying)", "released": "2026-12-05T13:00:00Z"},
+        {"season": 2026, "episode": 4, "name": "Abu Dhabi (Race)", "released": "2026-12-06T13:00:00Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
+        "meta": {"name": "Formula 1", "releaseInfo": "1950-", "videos": videos}
+    }
+    ncore.add(
+        "1",
+        torrent_file(
+            "Formula1.2026.11.22.Las.Vegas.Futam.HDTV.720p.x264.Hun-BLG",
+            ["Formula1.2026.11.22.Las.Vegas.Futam.HDTV.720p.x264.Hun-BLG.mkv"],
+        ),
+        imdb_id="tt1540109",
+    )
+    ncore.add(
+        "2",
+        torrent_file(
+            "Formula1.2026.R01.Las.Vegas.Verseny.HDTV.HUN.1080i.H.264-JVC",
+            ["jvc-f1.2026.r01.ver.hdtv.1080i.mkv"],
+        ),
+        imdb_id="tt6758316",
+    )
+    ncore.add(
+        "3",
+        torrent_file(
+            "Formula1.2026.R01.Las.Vegas.Idomero.HDTV.HUN.1080i.H.264-JVC",
+            ["jvc-f1.2026.r01.ido.hdtv.1080i.mkv"],
+        ),
+        imdb_id="tt6758316",
+    )
+    ncore.add(
+        "4",
+        torrent_file(
+            "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
+            ["Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv"],
+        ),
+        imdb_id="tt1540109",
+    )
+    with run_server() as server:
+        vegas_race = sorted(names(server.streams("series", "tt6758316:2026:2")))
+        assert vegas_race == [
+            "Formula1.2026.11.22.Las.Vegas.Futam.HDTV.720p.x264.Hun-BLG.mkv",
+            "jvc-f1.2026.r01.ver.hdtv.1080i.mkv",
+        ]
+        vegas_quali = names(server.streams("series", "tt6758316:2026:1"))
+        assert vegas_quali == ["jvc-f1.2026.r01.ido.hdtv.1080i.mkv"]
+        abu_dhabi_race = names(server.streams("series", "tt6758316:2026:4"))
+        assert abu_dhabi_race == ["Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv"]
+
+
+def test_race_is_found_by_the_number_of_the_season_and_the_round(run_server, ncore, catalogs, caplog):
+    """The catalogue of the player may count the seasons from the first one, and only the races."""
+    caplog.set_level("INFO")
+    videos = [
+        {"season": 2025, "episode": 1, "name": "Austria (Race)", "released": "2025-06-29T13:00:00Z"},
+        {"season": 2026, "episode": 1, "name": "Austria (Qualifying)", "released": "2026-06-27T13:00:00Z"},
+        {"season": 2026, "episode": 2, "name": "Austria (Race)", "released": "2026-06-28T13:00:00Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
+        "meta": {"name": "Formula 1", "videos": videos}
+    }
+    uploads = [
+        "Formula1.2026.06.28.Osztrak.Nagydij.Futam.Hun-BLG",
+        "Formula1.2026.06.27.Osztrak.Nagydij.Idomero.Hun-BLG",
+        "Formula1.2025.R01.Osztrak.Nagydij.Verseny.Hun-JVC",
+    ]
+    for number, name in enumerate(uploads):
+        ncore.add(str(number), torrent_file(name, [f"{name}.mkv"]), imdb_id="tt6758316")
+    with run_server() as server:
+        assert names(server.streams("series", "tt6758316:2:1")) == [f"{uploads[0]}.mkv"]
+    assert "rész: 2026x2, 2x1; részcím: Austria (Race)" in caplog.text

@@ -6,7 +6,7 @@ import httpx2 as httpx
 from pydantic import BaseModel, Field
 
 from hunsource.areas.metadata._aliases import with_alias
-from hunsource.areas.metadata._model import Entry, Episode, Media, MediaId
+from hunsource.areas.metadata._model import FIRST_YEAR, Entry, Episode, Media, MediaId
 from hunsource.areas.metadata.catalogs.cinemeta import Cinemeta, Description
 from hunsource.areas.metadata.catalogs.kitsu import Kitsu
 from hunsource.areas.metadata.catalogs.tmdb import Tmdb
@@ -39,7 +39,8 @@ class Metadata:
         self._wikidata = Wikidata(self._http)
         self._tmdb = Tmdb(self._http)
         self._media: Cache[MediaId, Media] = Cache(max_entries=5000, ttl_seconds=_DAY)
-        self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=2000, ttl_seconds=_DAY)
+        # One with thousands of episodes takes up to 1 MB.
+        self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=300, ttl_seconds=_DAY)
         self._ages: Cache[tuple[str, bool], int] = Cache(max_entries=5000, ttl_seconds=_DAY)
         self._absolute: Cache[str, dict[Episode, int]] = Cache(max_entries=500, ttl_seconds=_DAY)
 
@@ -72,20 +73,30 @@ class Metadata:
         """Adds every other number of the episode, e.g. 892 for episode 1 of season 21."""
         if not media.imdb_ids or not media.episodes:
             return media
-        usual = media.episodes[0]
         description = await self._describe(media)
+        if description and (by_year := _in_season_of_a_year(media.episodes[0], description)):
+            media = replace(media, episodes=(by_year, *media.episodes))
+        usual = media.episodes[0]
         others: list[Episode] = []
-        if all(episode.season is not None for episode in media.episodes):
+        if all(episode.season is not None for episode in media.episodes) and not usual.is_by_year:
             # Catalogues do not agree on the length of the seasons, so for anime the sum may be off by one.
             # A wrong number means a wrong episode: the catalogue of anime comes first.
             if len(media.imdb_ids) > 1 or (description is not None and description.animation):
                 others = await self._numbers_of_anime(media.imdb_ids, usual)
             if not others and description:
                 others = _numbers_by_season(usual, description.seasons)
+        info = (
+            description.episodes.get((usual.season, usual.number))
+            if description and usual.season is not None
+            else None
+        )
         return replace(
             media,
             episodes=tuple(dict.fromkeys([*media.episodes, *others])),
             last_season=max(description.seasons, default=None) if description else None,
+            aired=media.aired or (info.aired if info else None),
+            episode_title=media.episode_title or (info.title if info else None),
+            round_number=media.round_number or (info.round_number if info else None),
         )
 
     async def add_title(self, media: Media) -> Media:
@@ -188,6 +199,28 @@ class Metadata:
             if (number := numbers.get(episode)) and number != episode.number:
                 return [Episode(None, number)]
         return []
+
+
+def _in_season_of_a_year(episode: Episode, description: Description) -> Episode | None:
+    """The same episode where the seasons are years: some catalogues count them from the first one.
+
+    E.g. season 77 of Formula 1 is 2026. For motorsports such catalogues have one episode for each weekend:
+    the race, or the last one if there are more.
+    """
+    first = min(description.seasons, default=0)
+    if first < FIRST_YEAR or not episode.season or episode.is_by_year:
+        return None
+    year = first + episode.season - 1
+    if year not in description.seasons:
+        return None
+    rounds = {
+        info.round_number: number
+        for (season, number), info in description.episodes.items()
+        if season == year and info.is_race
+    }
+    if not rounds:
+        return Episode(year, episode.number)
+    return Episode(year, rounds[episode.number]) if episode.number in rounds else None
 
 
 def _media(imdb_id: str | None, titles: tuple[str, ...], episodes: tuple[Episode, ...]) -> Media:

@@ -507,7 +507,9 @@ class Discovery:
         """The playable file of a result, if it has one."""
         imdb_id = hit.imdb_id or (media.imdb_ids[0] if media.imdb_ids else None)
         torrent = await self._fetch(hit, imdb_id=None if check_title else imdb_id)
-        if torrent is None or (check_title and not is_about(torrent.name, media)):
+        if torrent is None or (
+            check_title and hit.imdb_id not in media.imdb_ids and not is_about(torrent.name, media)
+        ):
             return None
         if check_title and imdb_id:
             await self._stored(hit.tracker_id, hit.torrent_id, imdb_id=imdb_id)

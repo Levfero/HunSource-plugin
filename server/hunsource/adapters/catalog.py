@@ -170,7 +170,7 @@ def _page(listing: Listing, address: str) -> dict[str, Any]:
             "title": episode.file.name,
             "season": episode.season,
             "episode": episode.number,
-            "released": _SOME_DAY,
+            "released": f"{episode.aired.isoformat()}T00:00:00.000Z" if episode.aired else _SOME_DAY,
         }
         for episode in listing.episodes
     ]

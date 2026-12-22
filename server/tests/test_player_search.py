@@ -166,7 +166,80 @@ def test_settings_button_of_the_player_opens_the_web_page(run_server):
         (torrent("Anime", "Anime - 01.mkv", "Anime - 02.mkv", "NCOP 03.mkv"), [(1, 1), (1, 2)]),
         (torrent("Sorozat", "2. évad/01.avi", "1. évad/01.avi", "1. évad/02.avi"), [(1, 1), (1, 2), (2, 1)]),
         (torrent("Film", "Film.mkv", "Sample/sample.mkv"), []),
+        (torrent("Avatar.2009.R5.DVDRip.XviD", "Avatar.2009.R5.DVDRip.XviD.avi"), []),
+        (torrent("Death.Race.2008.1080p.BluRay", "Death.Race.2008.1080p.BluRay.mkv"), []),
+        (torrent("Anime", "[2019.07.10] Anime - 01.mkv", "[2019.07.10] Anime - 02.mkv"), [(1, 1), (1, 2)]),
+        (
+            torrent(
+                "Sorozat.2024.03.04.1080p",
+                "Sorozat - 01.mkv",
+                "Sorozat - 02.mkv",
+                "Sorozat - 03.mkv",
+                "Sorozat - 04.mkv",
+            ),
+            [(1, 1), (1, 2), (1, 3), (1, 4)],
+        ),
+        (torrent("Sorozat.S01E05.2024.03.04.1080p", "Sorozat.S01E05.2024.03.04.1080p.mkv"), [(1, 5)]),
+        (
+            torrent(
+                "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
+                "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv",
+            ),
+            [(2026, 1206)],
+        ),
+        (
+            torrent(
+                "Formula.1.2026.R21.2160p.Las.Vegas.Race.F1TV.UHD.DD.5.1.HLG.HEVC.HUN-B4",
+                "Formula.1.2026.R21.2160p.Las.Vegas.Race.F1TV.UHD.DD.5.1.HLG.HEVC.HUN-B4.mkv",
+            ),
+            [(2026, 21)],
+        ),
+        (
+            torrent(
+                "Formula1.2026.R21.Las.Vegas.Verseny.HDTV.HUN.1080i.H.264-JVC",
+                "jvc-f1.2026.r21.ver.hdtv.1080i.mkv",
+                "Sample.mkv",
+            ),
+            [(2026, 21)],
+        ),
+        (
+            torrent(
+                "Formula.1.2026x21.Las.Vegas.Race.SkyF1HD.1080p",
+                "01.Pre-Race.Buildup.mp4",
+                "02.Race.Session.mp4",
+            ),
+            [(2026, 21)],
+        ),
     ],
 )
 def test_episodes_of_a_torrent(contents, expected):
     assert [(episode.season, episode.number) for episode in list_episodes(contents)] == expected
+
+
+def test_single_file_formula1_torrents_appear_under_series(run_server, ncore):
+    ncore.add(
+        "10",
+        torrent_file(
+            "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",
+            ["Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv"],
+        ),
+        imdb_id="tt1540109",
+        seeders=25,
+    )
+    ncore.add(
+        "11",
+        torrent_file(
+            "Formula1.2026.R23.Abu.Dhabi.Verseny.HDTV.HUN.1080i.H.264-JVC",
+            ["jvc-f1.2026.r23.ver.hdtv.1080i.mkv"],
+        ),
+        imdb_id="tt6758316",
+        seeders=18,
+    )
+    with run_server() as server:
+        assert search(server, "movie", "formula1") == []
+        found = search(server, "series", "formula1")
+        assert [item["id"] for item in found] == ["hunsource:ncore:10", "hunsource:ncore:11"]
+        dated_video = meta(server, "series", "hunsource:ncore:10")["videos"][0]
+        assert dated_video["season"] == 2026
+        assert dated_video["released"] == "2026-12-06T00:00:00.000Z"
+        assert len(server.streams("series", dated_video["id"])) == 1
