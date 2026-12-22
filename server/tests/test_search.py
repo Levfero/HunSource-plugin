@@ -272,3 +272,15 @@ def test_series_with_a_longer_title_is_not_offered(run_server, ncore, catalogs):
         ncore.add("2", torrent_file("Dexter.S01.720p", ["Dexter.S01E01.mkv"]), imdb_id=None)
     with run_server() as server:
         assert names(server.streams("series", f"{SHOW}:1:1")) == ["Dexter.S01E01.mkv"]
+
+
+def test_every_episode_of_a_long_series_is_found(run_server, ncore, catalogs):
+    catalogs.cinemeta(SHOW, "Sorozat", seasons={1: 60, 2: 1})
+    for episode in range(1, 61):  # the later ones have more seeders, and the tracker lists those first
+        name = f"Sorozat.S01E{61 - episode:02}.1080p"
+        ncore.add(str(episode), torrent_file(name, [f"{name}.mkv"]), imdb_id=SHOW, seeders=100 - episode)
+    ncore.add("61", torrent_file("Sorozat.S01.720p", ["Sorozat.S01E05.720p.mkv"]), imdb_id=SHOW, seeders=1)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:1:20")) == ["Sorozat.S01E20.1080p.mkv"]
+        both = ["Sorozat.S01E05.1080p.mkv", "Sorozat.S01E05.720p.mkv"]
+        assert names(server.streams("series", f"{SHOW}:1:5")) == both

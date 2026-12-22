@@ -96,7 +96,7 @@ class Accounts:
             if name.strip() != row.name:
                 row.name = _free_name(session, name)
             if row.is_admin and not rights.is_admin:
-                _check_not_last_admin(session)
+                _check_not_last_admin(session, row)
             row.is_admin = rights.is_admin
             row.max_streams = rights.max_streams
             row.max_age = rights.max_age
@@ -133,7 +133,7 @@ class Accounts:
     async def delete(self, user_id: str) -> None:
         def change(session: Session, row: UserRow) -> None:
             if row.is_admin:
-                _check_not_last_admin(session)
+                _check_not_last_admin(session, row)
             session.delete(row)
 
         await self._change(user_id, change)
@@ -266,7 +266,9 @@ def _needs_setup(session: Session) -> bool:
     return session.scalar(admins.limit(1)) is None
 
 
-def _check_not_last_admin(session: Session) -> None:
+def _check_not_last_admin(session: Session, leaving: UserRow) -> None:
+    if leaving.password_hash is None:
+        return  # could not manage the server anyway
     admins = select(func.count()).where(UserRow.is_admin, UserRow.password_hash.is_not(None))
     if (session.scalar(admins) or 0) <= 1:
         raise InvalidRequest("Legalább egy rendszergazdának maradnia kell.")

@@ -36,6 +36,7 @@ class TrackerHit:
     # What the tracker's category says; the resolution is only used if the name has none.
     hungarian: bool
     resolution: int | None
+    name: str = ""  # only a hint, because some sites shorten it; empty if it is not known
 
 
 @dataclass(frozen=True, slots=True)

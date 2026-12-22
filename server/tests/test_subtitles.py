@@ -158,6 +158,14 @@ async def convert(content: bytes, *, chunk: int = 7, max_chars: int = 10_000) ->
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1250", "utf-16"])
+@pytest.mark.parametrize("chunk", [1, 7, 10_000])
+async def test_every_usual_encoding_can_be_converted(encoding, chunk):
+    content = ass("0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Árvíztűrő").encode(encoding)
+    assert "Árvíztűrő" in await convert(content, chunk=chunk)
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("text", "expected"),
     [

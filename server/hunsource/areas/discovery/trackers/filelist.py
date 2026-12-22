@@ -7,7 +7,13 @@ import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
-from hunsource.areas.discovery.trackers._pages import attribute, find_imdb_id, number, url_parameter
+from hunsource.areas.discovery.trackers._pages import (
+    attribute,
+    find_imdb_id,
+    link_text,
+    number,
+    url_parameter,
+)
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.core.errors import Unavailable
 
@@ -90,6 +96,7 @@ class FileList(Tracker):
             seeders=number(cells[8]),
             hungarian=False,
             resolution=_RESOLUTIONS[category],
+            name=link_text(row, _DETAILS),
         )
 
     async def owed_seeds(self) -> dict[str, str | None]:

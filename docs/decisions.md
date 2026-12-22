@@ -102,6 +102,13 @@ results at most, and does not wait long for them. Where the details say nothing,
 For a day after they expire, stored results are shown at once and refreshed in the background. If they do not contain the
 requested episode, the search waits for fresh ones: the episode may have come out since.
 
+## The results that are opened first
+
+What is in a torrent is only certain from its `.torrent` file, and downloading hundreds of those would be slow and a burden
+for the trackers. So a search opens at most 40 from each. A long series may have more than that, one for each episode, so
+the names in the list of the tracker decide which come first. The name is only a guess: it puts a torrent behind the others,
+but does not leave it out if there is room.
+
 ## Catalogues may be silent
 
 Identifiers are looked up in Cinemeta, Kitsu, TVmaze, Wikidata and, with a key, TMDb. They complement each other, so if one
