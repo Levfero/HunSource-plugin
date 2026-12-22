@@ -217,12 +217,11 @@ def filter_by_quota(
     """Leaves out sources that do not fit in the user's remaining storage quota, and explains why."""
     if user.max_storage_gb is None:
         return list(choices), None
+    quota = retention.quota(user.id, user.max_storage_gb)
     fitting = [
         choice
         for choice in choices
-        if retention.fits_quota(
-            user.id,
-            user.max_storage_gb,
+        if quota.fits(
             choice.source.info_hash,
             choice.source.tracker_id,
             choice.source.file.index,

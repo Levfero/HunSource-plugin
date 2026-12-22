@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 
@@ -67,7 +68,7 @@ class Metadata:
 
     async def identify(self, media_id: MediaId) -> Media:
         """What the identifier means. For IMDb identifiers this needs no request."""
-        return await self._media.get(media_id, lambda: self._identify(media_id))
+        return await self._media.get(media_id, lambda: self._identify(media_id), keep=self._if_all_answer())
 
     async def add_numbers(self, media: Media) -> Media:
         """Adds every other number of the episode, e.g. 892 for episode 1 of season 21."""
@@ -137,9 +138,19 @@ class Metadata:
         except NotFound:
             return None
 
+    def _if_all_answer(self) -> Callable[[object], bool]:
+        """What to store: nothing if a catalogue fails from now on, so that it does not last for a day.
+
+        If it fails for somebody else meanwhile, that only costs one more request later.
+        """
+        catalogs = (self._cinemeta, self._kitsu, self._tvmaze, self._wikidata, self._tmdb)
+        before = [catalog.failures for catalog in catalogs]
+        return lambda _: [catalog.failures for catalog in catalogs] == before
+
     async def _identify(self, media_id: MediaId) -> Media:
         series = media_id.episode is not None
-        episodes = (Episode(media_id.season or 1, media_id.episode),) if media_id.episode is not None else ()
+        season = 1 if media_id.season is None else media_id.season  # 0: the specials
+        episodes = (Episode(season, media_id.episode),) if media_id.episode is not None else ()
         match media_id.catalog:
             case "imdb":
                 return _media(media_id.id, (), episodes)
@@ -195,7 +206,9 @@ class Metadata:
 
     async def _numbers_of_anime(self, imdb_ids: tuple[str, ...], episode: Episode) -> list[Episode]:
         for imdb_id in imdb_ids:
-            numbers = await self._absolute.get(imdb_id, partial(self._kitsu.absolute_numbers, imdb_id))
+            numbers = await self._absolute.get(
+                imdb_id, partial(self._kitsu.absolute_numbers, imdb_id), keep=self._if_all_answer()
+            )
             if (number := numbers.get(episode)) and number != episode.number:
                 return [Episode(None, number)]
         return []

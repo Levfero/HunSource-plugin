@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 
+from hunsource.areas.accounts import Rights
 from hunsource.areas.engine import read_torrent
 from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at
 from hunsource.core.texts import Text
-from tests.swarm import PIECE, Swarm
+from tests.swarm import PIECE, Swarm, torrent_file
 
 MOVIE = "tt1234567"
 OTHER_MOVIE = "tt7654321"
@@ -15,6 +16,10 @@ NOW = datetime(2026, 1, 31)
 
 def later(days: float) -> datetime:
     return datetime.now(UTC).replace(tzinfo=None) + timedelta(days=days)
+
+
+def limit_storage(server, user, gigabytes: int) -> None:
+    server.call(server.services.accounts.change, user.id, user.name, Rights(max_storage_gb=gigabytes))
 
 
 def test_quota_limited_user_torrents_do_not_wait_for_keep_days():
@@ -76,7 +81,7 @@ def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, 
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
 
-            server.call(server.services.accounts.limit_storage, bela.id, 1)
+            limit_storage(server, bela, 1)
             assert retention.used_bytes(bela.id) == 0
 
             # Bela watches only 1 piece of movie1 (partial download): used_bytes reflects downloaded bytes.
@@ -190,7 +195,8 @@ def test_per_user_allowed_trackers_and_tracker_health_indicator(run_server, ncor
             bela_url = server.path(anna_stream).replace(server.api_key, bela.api_key)
 
             # Restrict bela to only bithumen (not ncore).
-            server.call(server.services.accounts.limit_trackers, bela.id, ["bithumen"])
+            only_bithumen = Rights(allowed_trackers=["bithumen"])
+            server.call(server.services.accounts.change, bela.id, bela.name, only_bithumen)
 
             # Stremio stream list refuses ncore results and shows no ncore tracker pill.
             bela_streams = server.client.get(f"/api/{bela.api_key}/stremio/stream/movie/{MOVIE}.json").json()[
@@ -229,3 +235,50 @@ def test_per_user_allowed_trackers_and_tracker_health_indicator(run_server, ncor
                 ]
                 == []
             )
+
+
+def test_torrent_started_by_its_subtitle_counts_too(run_server, ncore, tmp_path):
+    """Some players ask for the subtitle before the video."""
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", {"film.mkv": 8 * PIECE, "film.srt": 2000}) as movie:
+        ncore.add("1", movie.torrent, imdb_id=MOVIE, seeders=5)
+        with run_server() as server:
+            anna = server.call(server.services.accounts.by_api_key, server.api_key)
+            (stream,) = server.streams("movie", MOVIE)
+            assert server.client.get(server.local(stream["subtitles"][0]["url"])).status_code == 200
+            assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
+            assert server.services.retention.used_bytes(anna.id) >= len(movie.contents["film.mkv"])
+
+
+def test_quota_looks_at_the_disk_once_for_a_whole_list(run_server, ncore, monkeypatch):
+    """Listing hundreds of torrents takes milliseconds, and nothing else can run meanwhile."""
+    for number in range(8):
+        name = f"Film.2024.{number}.1080p"
+        ncore.add(str(number), torrent_file(name, [f"{name}.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        anna = server.call(server.services.accounts.by_api_key, server.api_key)
+        limit_storage(server, anna, 1)
+        engine, listings = server.services.engine, []
+        torrents = engine.torrents
+        monkeypatch.setattr(engine, "torrents", lambda: listings.append(1) or torrents())
+        assert len(server.streams("movie", MOVIE)) == 8
+        assert len(listings) <= 4
+
+
+def test_subtitle_does_not_start_a_whole_torrent_over_the_quota(run_server, ncore, tmp_path, monkeypatch):
+    """Once it is on the disk, the video could be played too."""
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", {"film.mkv": 8 * PIECE, "film.srt": 2000}) as movie:
+        ncore.add("1", movie.torrent, imdb_id=MOVIE, seeders=5)
+        with run_server() as server:
+            anna = server.call(server.services.accounts.by_api_key, server.api_key)
+            (stream,) = server.streams("movie", MOVIE)
+            subtitle, video = server.local(stream["subtitles"][0]["url"]), server.path(stream)
+            limit_storage(server, anna, 1)
+            monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
+            with monkeypatch.context() as whole:
+                whole.setattr(server.services.discovery, "needs_whole_torrent", lambda _: True)
+                assert server.client.get(subtitle).status_code == 403
+                assert server.client.get(video).status_code == 403
+                assert server.services.engine.torrents() == []
+            # Where only what is watched gets downloaded, a subtitle is nothing.
+            assert server.client.get(subtitle).status_code == 200
+            assert server.client.get(video).status_code == 403

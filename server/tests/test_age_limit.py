@@ -2,7 +2,7 @@
 
 import pytest
 
-from hunsource.areas.accounts import AgeLimit
+from hunsource.areas.accounts import AgeLimit, Rights
 from hunsource.areas.metadata._ages import age_of
 from tests.swarm import torrent_file
 from tests.test_web import PASSWORD, Browser
@@ -56,7 +56,7 @@ def server(run_server, library):
 
 def limit(server, max_age: AgeLimit | None) -> None:
     user = server.call(server.services.accounts.by_api_key, server.api_key)
-    server.call(server.services.accounts.limit_age, user.id, max_age)
+    server.call(server.services.accounts.change, user.id, user.name, Rights(max_age=max_age))
 
 
 def playable(server, media_type: str, media_id: str) -> bool:

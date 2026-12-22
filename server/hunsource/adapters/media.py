@@ -61,6 +61,7 @@ def media_router(
             range_header,
             viewer=user.id,
             may_borrow=(await preferences.of(user.id)).borrow_subtitles,
+            max_storage_gb=user.max_storage_gb,
             allowed_trackers=user.allowed_trackers,
         )
         if not isinstance(content, bytes):

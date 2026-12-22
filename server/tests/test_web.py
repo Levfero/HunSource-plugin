@@ -253,7 +253,9 @@ def test_managing_users(server, admin):
     assert not cili["can_log_in"]
     Browser(server).log_in("cili", "-", 401)
     admin("POST", "/users", 400, {"name": " cili "})
-    admin("PUT", f"/users/{cili['id']}", 400, {"name": "anna", "is_admin": False, "max_age": None})
+    change = {"name": "anna", "is_admin": True, "max_age": None, "max_streams": 3, "max_storage_gb": 5}
+    admin("PUT", f"/users/{cili['id']}", 400, change)
+    assert admin("GET", "/users")[1] == cili  # all or nothing
 
     # There is always somebody who can manage the server; an administrator without a password cannot.
     admin("PUT", f"/users/{cili['id']}", 200, {"name": "Cili", "is_admin": True, "max_age": None})

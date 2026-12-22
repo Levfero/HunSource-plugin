@@ -246,3 +246,72 @@ async def test_rounds_are_known_for_every_motorsport(metadata, catalogs):
     race = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3622158", 1, 2)))
     assert race.episodes[0] == Episode(2026, 7)
     assert (race.episode_title, race.round_number) == ("BRAZIL - Goiania - MotoGP Race", 2)
+
+
+async def test_specials_are_not_taken_for_the_first_season(metadata, catalogs):
+    catalogs.cinemeta("tt1", "Sorozat", seasons={1: 10, 2: 10})
+    media = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt1", 0, 5)))
+    assert media.episodes == (Episode(0, 5),)
+
+
+async def test_failure_of_the_anime_catalogue_does_not_last(metadata, catalogs):
+    catalogs.cinemeta("tt2", "One Piece", seasons={1: 25, 2: 12}, genres=["Animation"])
+    asked = MediaId("imdb", "tt2", 2, 1)
+    catalogs.answers["anime-kitsu.strem.fun"] = 503
+    media = await metadata.add_numbers(await metadata.identify(asked))
+    assert media.episodes == (Episode(2, 1), Episode(None, 26))  # only the sum, which may be off by one
+    videos = [{"season": 2, "episode": 1, "absoluteEpisode": 27}]
+    catalogs.answers["anime-kitsu.strem.fun"] = {"meta": {"videos": videos}}
+    media = await metadata.add_numbers(await metadata.identify(asked))
+    assert media.episodes == (Episode(2, 1), Episode(None, 27))
+
+
+async def test_anime_is_identified_again_after_a_failure(metadata, catalogs):
+    asked = MediaId("kitsu", "1", episode=2)
+    catalogs.answers["anime-kitsu.strem.fun"] = 503
+    catalogs.answers["kitsu.io/api/edge/anime/1?"] = {"data": {"attributes": {"canonicalTitle": "Anime"}}}
+    assert (await metadata.identify(asked)).imdb_ids == ()
+    video = {"id": "kitsu:1:2", "season": 1, "imdbSeason": 3, "imdbEpisode": 14}
+    catalogs.answers["anime-kitsu.strem.fun"] = {
+        "meta": {"name": "Anime", "imdb_id": "tt1", "videos": [video]}
+    }
+    media = await metadata.identify(asked)
+    assert (media.imdb_ids, media.episodes) == (("tt1",), (Episode(3, 14),))
+    count = len(catalogs.requests)
+    assert await metadata.identify(asked) == media
+    assert len(catalogs.requests) == count  # a complete answer is kept
+
+
+async def test_missing_anime_is_not_asked_for_again(metadata, catalogs):
+    """The catalogue of anime knows nothing about most animated series, and that is an answer too."""
+    catalogs.cinemeta("tt3", "Rajzfilm", seasons={1: 10, 2: 10}, genres=["Animation"])
+    catalogs.answers["kitsu:5.json"] = {"meta": {"name": "Ritka", "videos": []}}  # it is not on IMDb
+    for number in (1, 2, 3):
+        await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3", 2, number)))
+        await metadata.identify(MediaId("kitsu", "5", episode=1))
+    asked = [request for request in catalogs.requests if "anime-kitsu" in request]
+    assert len(asked) == len(set(asked)) == 2
+
+
+async def test_failure_of_any_catalogue_does_not_last(metadata, catalogs):
+    asked = MediaId("kitsu", "5", episode=1)
+    catalogs.answers["kitsu:5.json"] = {"meta": {"name": "Ritka", "videos": []}}
+    catalogs.answers["api.tvmaze.com/singlesearch"] = 429
+    assert (await metadata.identify(asked)).imdb_ids == ()
+    catalogs.answers["api.tvmaze.com/singlesearch"] = {"externals": {"imdb": "tt5"}}
+    assert (await metadata.identify(asked)).imdb_ids == ("tt5",)
+
+
+async def test_anime_that_is_a_special_on_imdb(metadata, catalogs):
+    """Kitsu lists it on its own, as season 1, but the season 1 of the series is something else."""
+    ova = {"id": "kitsu:9:2", "season": 1, "episode": 2, "imdbSeason": 0, "imdbEpisode": 17}
+    ordinary = {"season": 2, "episode": 1, "absoluteEpisode": 26}
+    first = {"season": 1, "episode": 17, "absoluteEpisode": 17}
+    catalogs.answers["kitsu:9.json"] = {"meta": {"name": "No Regrets", "imdb_id": "tt9", "videos": [ova]}}
+    catalogs.answers["series/tt9.json"] = {"meta": {"videos": [first, ordinary, ova | {"kitsuEpisode": 2}]}}
+    catalogs.cinemeta("tt9", "Attack on Titan", seasons={0: 20, 1: 25, 2: 12}, genres=["Animation"])
+    media = await metadata.add_numbers(await metadata.identify(MediaId("kitsu", "9", episode=2)))
+    assert media.episodes == (Episode(0, 17),)
+    assert media.entry == Entry(("No Regrets",), 2)
+    media = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt9", 1, 17)))
+    assert media.episodes == (Episode(1, 17),)

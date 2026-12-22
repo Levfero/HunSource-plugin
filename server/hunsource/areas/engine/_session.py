@@ -25,6 +25,8 @@ _GOODBYE_SECONDS = 3
 _ANSWER_SECONDS = 5
 _DELETE_SECONDS = 60  # deleting many large files on a slow disk
 
+_CHECKING = (lt.torrent_status.states.checking_files, lt.torrent_status.states.checking_resume_data)
+
 type _Question = tuple[str, str]  # what we are waiting for, and for which torrent
 
 
@@ -172,10 +174,20 @@ class TorrentSession:
                 self._answer("removed", info_hash)
             case lt.torrent_deleted_alert() | lt.torrent_delete_failed_alert():
                 self._answer("deleted", str(alert.info_hash))
+            case lt.alerts_dropped_alert():
+                logger.warning("Elveszett torrentesemények: a szerver nem győzte feldolgozni őket.")
+                self._look_for_checked()
             case lt.listen_failed_alert():
                 logger.warning("A torrentport nem nyitható meg, kevesebb peer ér el: %s", alert.message())
             case lt.torrent_alert():
                 self._handle_torrent(alert, str(alert.handle.info_hash()))
+
+    def _look_for_checked(self) -> None:
+        """For when the event may have been lost: whoever waits for it would wait forever."""
+        for handle in self._session.get_torrents():
+            checked = self._checked.get(str(handle.info_hash()))
+            if checked and not checked.is_set() and handle.status().state not in _CHECKING:
+                checked.set()
 
     def _note_error(self, info_hash: str, message: str) -> None:
         """Once is enough: the same error may come hundreds of times a second."""

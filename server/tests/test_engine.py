@@ -1,6 +1,7 @@
 """How the torrent engine behaves when the player pauses, seeks or disappears."""
 
 import asyncio
+import hashlib
 import shutil
 import time
 from collections.abc import AsyncIterator, Callable
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 import libtorrent as lt
 import pytest
 
-from hunsource.areas.engine import Engine, read_torrent
+from hunsource.areas.engine import Engine, _session, read_torrent
 from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
 from hunsource.core.errors import Unavailable
@@ -282,3 +283,30 @@ def test_free_space_is_that_of_the_disk_with_the_downloads(tmp_path, monkeypatch
     (tmp_path / "downloads").mkdir()
     engine.free_space()
     assert asked == [tmp_path, tmp_path / "downloads"]
+
+
+async def test_lost_events_do_not_stop_the_playback(tmp_path, monkeypatch):
+    """With hundreds of torrents, libtorrent has more to tell at the start than what fits in its queue."""
+    settings = _session.session_settings
+    monkeypatch.setattr(_session, "session_settings", lambda *args: settings(*args) | {"alert_queue_size": 1})
+    source = tmp_path / "source"
+    source.mkdir()
+    engine = Engine(tmp_path / "data", listen_address())
+    torrents = []
+    for number in range(60):
+        name, content = f"{number}.mkv", number.to_bytes() * 1000
+        (source / name).write_bytes(content)
+        info = {b"name": name.encode(), b"piece length": PIECE, b"length": len(content), b"private": 1}
+        info[b"pieces"] = hashlib.sha1(content).digest()
+        torrent = read_torrent(lt.bencode({b"info": info}))
+        torrents.append((torrent, content))
+        engine.adopt(torrent, None, source, whole=False)
+    await engine.start()
+    await asyncio.sleep(0.5)
+    engine._session._session.apply_settings({"alert_queue_size": 1000})
+    try:
+        async with asyncio.timeout(5):
+            for torrent, content in torrents:
+                assert b"".join([chunk async for chunk in engine.read(torrent, 0, 0, 999)]) == content
+    finally:
+        await engine.close()

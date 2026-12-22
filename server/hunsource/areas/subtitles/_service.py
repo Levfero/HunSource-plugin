@@ -38,10 +38,17 @@ class Subtitles:
         *,
         viewer: str,
         may_borrow: bool,
+        max_storage_gb: int | None = None,
         allowed_trackers: Collection[str] | None = None,
     ) -> bytes | Media:
         """The subtitle as UTF-8 text; a very large one as a file. The name asked for decides the format."""
-        media = await self._playback.open(token, range_header, allowed_trackers=allowed_trackers)
+        media = await self._playback.open(
+            token,
+            range_header,
+            started_by=viewer,
+            max_storage_gb=max_storage_gb,
+            allowed_trackers=allowed_trackers,
+        )
         name = media.name.lower()
         if not name.endswith(SUBTITLE_EXTENSIONS):
             raise InvalidRequest("Ez a fájl nem felirat.")
@@ -53,16 +60,17 @@ class Subtitles:
             raise InvalidRequest("A felirat túl nagy az átalakításhoz.")
         return await self._texts.get(
             (token, convert),
-            lambda: self._convert(token) if convert else self._read_text(token),
+            lambda: self._convert(token, viewer) if convert else self._read_text(token, viewer),
             keep=lambda text: len(text) <= _MAX_STORED_BYTES,
         )
 
-    async def _read_text(self, token: str) -> bytes:
-        media = await self._playback.open(token, None)
+    async def _read_text(self, token: str, viewer: str) -> bytes:
+        # The player may ask for it before the video, and then this is what starts the torrent.
+        media = await self._playback.open(token, None, started_by=viewer)
         return _decode(b"".join([chunk async for chunk in media.read()])).encode()
 
-    async def _convert(self, token: str) -> bytes:
-        media = await self._playback.open(token, None)
+    async def _convert(self, token: str, viewer: str) -> bytes:
+        media = await self._playback.open(token, None, started_by=viewer)
         try:
             text = await ass_to_vtt(media.read, _MAX_CONVERTED_CHARS)
         except TooLargeError:

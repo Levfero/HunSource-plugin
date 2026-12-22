@@ -11,7 +11,7 @@ When you open a movie, series or anime in your player:
 
 1. HunSource resolves the title (it understands **IMDb**, **TMDb**, **TVDB**, **Kitsu** and **MyAnimeList** identifiers, including absolute episode numbering for anime).
 2. It **searches all configured trackers at once** (limited to those allowed for the user). If one tracker is slow or down, you still get the results from the others.
-3. If the identifier returns nothing, it automatically falls back to **searching by title** (accepting only torrents whose name contains the title).
+3. If the identifier returns nothing, it automatically falls back to **searching by title** (accepting only torrents whose name contains the title; for a series the whole title, so asking for *Dexter* does not give you episodes of *Dexter: Original Sin*).
 4. Identical torrents found on multiple trackers are **merged into a single result** with combined seeder counts.
 5. On nCore, it reads the exact audio and subtitle languages from the torrent's **details page** and saves them permanently for future searches.
 

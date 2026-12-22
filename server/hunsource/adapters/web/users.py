@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import Access, UserView, start_session, view
-from hunsource.areas.accounts import Accounts, AgeLimit, User
+from hunsource.areas.accounts import Accounts, AgeLimit, Rights, User
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.preferences import Preferences, PreferenceStore
 from hunsource.areas.retention import Retention
@@ -64,13 +64,15 @@ def users_router(
         is_new_limit = change.max_age not in (None, (await accounts.get(user_id)).max_age)
         if is_new_limit and not await metadata.has_tmdb_key():
             raise InvalidRequest("A korhatárhoz TMDb-kulcs kell, a Szerver oldalon adhatod meg.")
-        await accounts.set_admin(user_id, change.is_admin)
-        await accounts.limit_age(user_id, change.max_age)
-        await accounts.limit_streams(user_id, change.max_streams)
-        await accounts.limit_storage(user_id, change.max_storage_gb)
-        await accounts.limit_trackers(user_id, change.allowed_trackers)
+        rights = Rights(
+            is_admin=change.is_admin,
+            max_streams=change.max_streams,
+            max_age=change.max_age,
+            max_storage_gb=change.max_storage_gb,
+            allowed_trackers=change.allowed_trackers,
+        )
         return view(
-            await accounts.rename(user_id, change.name),
+            await accounts.change(user_id, change.name, rights),
             addresses.of(request),
             used_storage_bytes=retention.used_bytes(user_id),
         )

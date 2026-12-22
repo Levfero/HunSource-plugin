@@ -35,8 +35,7 @@ class Kitsu(Catalog):
         meta = (await self._get(f"{_ADDON}/{imdb_id}.json")).get("meta") or {}
         numbers: dict[Episode, int] = {}
         for video in meta.get("videos") or []:
-            season = video.get("imdbSeason") or video.get("season")
-            number = video.get("imdbEpisode") or video.get("episode")
+            season, number = _number_on_imdb(video)
             if (season and number) and (
                 absolute := video.get("absoluteEpisode") or video.get("kitsuEpisode")
             ):
@@ -69,10 +68,17 @@ def _is_episode(video: dict[str, Any], episode: int) -> bool:
     return video.get("episode") == episode or str(video.get("id", "")).endswith(f":{episode}")
 
 
+def _number_on_imdb(video: dict[str, Any]) -> tuple[int | None, int | None]:
+    """The season is 0 for the specials, which are often a separate anime here."""
+    season = video.get("imdbSeason")
+    return video.get("season") if season is None else season, video.get("imdbEpisode") or video.get("episode")
+
+
 def _numbers(video: dict[str, Any], episode: int) -> tuple[Episode, ...]:
     """The number on IMDb, then the one counted from the beginning of the series."""
     season = video.get("season") or 1
-    numbers = [Episode(video.get("imdbSeason") or season, video.get("imdbEpisode") or episode)]
+    on_imdb, number = _number_on_imdb(video)
+    numbers = [Episode(season if on_imdb is None else on_imdb, number or episode)]
     if absolute := video.get("absoluteEpisode"):
         numbers.append(Episode(None, absolute))
     # Every Kitsu entry starts with season 1, so that one says nothing about the real season.

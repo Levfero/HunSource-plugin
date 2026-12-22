@@ -120,12 +120,17 @@ class Playback:
         range_header: str | None,
         *,
         viewer: str | None = None,
+        started_by: str | None = None,
         max_streams: int | None = None,
         max_storage_gb: int | None = None,
         allowed_trackers: Collection[str] | None = None,
         preload_next: bool = True,
     ) -> Media:
-        """The file behind the link. `viewer` is the user if this is the video they are watching."""
+        """The file behind the link. `viewer` is the user if this is the video they are watching.
+
+        For anything else, `started_by` tells whose torrent it is going to be if it is a new one. Its size
+        is only checked if the whole torrent has to be downloaded for it: a subtitle alone is tiny.
+        """
         target = self._links.read(token)
         if allowed_trackers is not None and target.tracker_id not in allowed_trackers:
             raise Forbidden("Ez a tracker nálad nem érhető el.")
@@ -139,22 +144,28 @@ class Playback:
         ):
             raise Unavailable(problem)  # the player would wait for minutes, and not know why
         viewing = Viewing(viewer, torrent.info_hash, file.index) if viewer else None
-        if viewing:
-            if max_streams is not None and self._history.others_open(viewing) >= max_streams:
-                raise TooMany("Egyszerre legfeljebb {count} lejátszás mehet.", count=max_streams)
+        if viewing and max_streams is not None and self._history.others_open(viewing) >= max_streams:
+            raise TooMany("Egyszerre legfeljebb {count} lejátszás mehet.", count=max_streams)
+        owner = viewer or started_by
+        if owner and max_storage_gb is not None:
             torrent_size = sum(item.size for item in torrent.files)
-            if not self._retention.fits_quota(
-                viewing.user_id,
-                max_storage_gb,
-                torrent.info_hash,
-                target.tracker_id,
-                file.index,
-                file.size,
-                torrent_size,
+            is_large = viewing or self._retention.needs_whole(torrent.info_hash, target.tracker_id)
+            if is_large and not self._retention.quota(owner, max_storage_gb).fits(
+                torrent.info_hash, target.tracker_id, file.index, file.size, torrent_size
             ):
                 raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=max_storage_gb)
+        if viewing:
             await self._history.started(viewing, torrent, file)
-        read = partial(self._read, target, torrent, file, requested, viewing, preload_next=preload_next)
+        read = partial(
+            self._read,
+            target,
+            torrent,
+            file,
+            requested,
+            viewing,
+            started_by=owner,
+            preload_next=preload_next,
+        )
         return Media(file.name, file.size, requested, read)
 
     async def _read(
@@ -165,13 +176,14 @@ class Playback:
         requested: ByteRange,
         viewing: Viewing | None,
         *,
-        preload_next: bool = True,
+        started_by: str | None,
+        preload_next: bool,
     ) -> AsyncGenerator[bytes]:
         await self._retention.watched(
             torrent.info_hash,
             target.tracker_id,
             target.torrent_id,
-            user_id=viewing.user_id if viewing else None,
+            user_id=started_by,
         )
         whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
         chunks = self._engine.read(torrent, file.index, requested.start, requested.end, whole=whole)

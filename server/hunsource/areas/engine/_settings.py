@@ -56,6 +56,9 @@ def session_settings(listen: str, network: Network, connection: Connection) -> "
         | lt.alert_category.status
         | lt.alert_category.tracker
         | lt.alert_category.piece_progress,
+        # What does not fit is lost. At the start every torrent has a few events to tell at the same time,
+        # and the default (2000) is too few for 500 torrents.
+        "alert_queue_size": 50_000,
         "connection_speed": 100,
         "min_reconnect_time": 5,
         # While playback is paused, and between two reads, there is no piece to download. libtorrent then

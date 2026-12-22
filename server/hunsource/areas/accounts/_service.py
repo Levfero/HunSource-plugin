@@ -39,6 +39,17 @@ class User:
         return self.allowed_trackers is None or tracker_id in self.allowed_trackers
 
 
+@dataclass(frozen=True, slots=True)
+class Rights:
+    """What an administrator decides about a user. `None` means no limit."""
+
+    is_admin: bool = False
+    max_streams: int | None = None
+    max_age: AgeLimit | None = None
+    max_storage_gb: int | None = None
+    allowed_trackers: Sequence[str] | None = None
+
+
 class Accounts:
     def __init__(self, db: Database) -> None:
         self._db = db
@@ -78,46 +89,19 @@ class Accounts:
 
         return await self._db.run(work)
 
-    async def rename(self, user_id: str, name: str) -> User:
+    async def change(self, user_id: str, name: str, rights: Rights) -> User:
+        """All or nothing: if the name is taken, the rights stay as they were too."""
+
         def change(session: Session, row: UserRow) -> None:
             if name.strip() != row.name:
                 row.name = _free_name(session, name)
-
-        return await self._change(user_id, change)
-
-    async def set_admin(self, user_id: str, is_admin: bool) -> User:
-        def change(session: Session, row: UserRow) -> None:
-            if row.is_admin and not is_admin:
+            if row.is_admin and not rights.is_admin:
                 _check_not_last_admin(session)
-            row.is_admin = is_admin
-
-        return await self._change(user_id, change)
-
-    async def limit_streams(self, user_id: str, max_streams: int | None) -> User:
-        def change(_: Session, row: UserRow) -> None:
-            row.max_streams = max_streams
-
-        return await self._change(user_id, change)
-
-    async def limit_age(self, user_id: str, max_age: AgeLimit | None) -> User:
-        def change(_: Session, row: UserRow) -> None:
-            row.max_age = max_age
-
-        return await self._change(user_id, change)
-
-    async def limit_storage(self, user_id: str, max_storage_gb: int | None) -> User:
-        def change(_: Session, row: UserRow) -> None:
-            row.max_storage_gb = max_storage_gb
-
-        return await self._change(user_id, change)
-
-    async def limit_trackers(self, user_id: str, allowed_trackers: Sequence[str] | None) -> User:
-        def change(_: Session, row: UserRow) -> None:
-            if allowed_trackers is None:
-                row.allowed_trackers = None
-            else:
-                unique = dict.fromkeys(tid.strip() for tid in allowed_trackers if tid.strip())
-                row.allowed_trackers = ",".join(unique)
+            row.is_admin = rights.is_admin
+            row.max_streams = rights.max_streams
+            row.max_age = rights.max_age
+            row.max_storage_gb = rights.max_storage_gb
+            row.allowed_trackers = _join_trackers(rights.allowed_trackers)
 
         return await self._change(user_id, change)
 
@@ -254,6 +238,12 @@ def _user(row: UserRow) -> User:
         max_storage_gb=row.max_storage_gb,
         allowed_trackers=_parse_trackers(row.allowed_trackers),
     )
+
+
+def _join_trackers(allowed: Sequence[str] | None) -> str | None:
+    if allowed is None:
+        return None
+    return ",".join(dict.fromkeys(tid.strip() for tid in allowed if tid.strip()))
 
 
 def _parse_trackers(stored: str | None) -> tuple[str, ...] | None:

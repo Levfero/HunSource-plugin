@@ -59,6 +59,8 @@ class Database:
 
 def _configure_connection(connection: Any, _record: object) -> None:
     cursor = connection.cursor()
-    for pragma in ("journal_mode=WAL", "foreign_keys=ON", "busy_timeout=5000"):
+    # By default every change waits for the disk, one after the other: a search with many results may
+    # take seconds on a memory card. This way a power cut may lose the last changes, but damages nothing.
+    for pragma in ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "busy_timeout=5000"):
         cursor.execute(f"PRAGMA {pragma}")
     cursor.close()

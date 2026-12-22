@@ -74,7 +74,9 @@ class History:
         now = time.monotonic()
         progress = self._viewings.pop(viewing, None)
         if progress is None or now - progress.asked_at > _PLAYING_SECONDS:
-            progress = _Progress(file, torrent.name, utc_now(), now)
+            # The player may have kept its connections while it was paused, and it will close them.
+            still_open = progress.connections if progress else 0
+            progress = _Progress(file, torrent.name, utc_now(), now, connections=still_open)
         progress.asked_at = now
         self._viewings[viewing] = progress
         while len(self._viewings) > _MAX_REMEMBERED:

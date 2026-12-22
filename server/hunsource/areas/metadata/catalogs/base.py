@@ -15,15 +15,20 @@ class Catalog:
 
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
+        self.failures = 0  # how many times there was no answer, which may change in a minute
 
     async def _get(self, url: str, **params: str) -> dict[str, Any]:
         """The JSON object at this address; empty if there is none or the catalogue is not available."""
         try:
             response = await self._http.get(url, params=params)
+            if response.status_code == httpx.codes.NOT_FOUND:
+                return {}
             if response.is_success and isinstance(data := response.json(), dict):
                 return data
+            logger.info("Nem válaszolt: %s %s", httpx.URL(url).host, response.status_code)
         except (httpx.HTTPError, ValueError) as error:
             logger.info("Nem válaszolt: %s %s", httpx.URL(url).host, describe(error))
+        self.failures += 1
         return {}
 
 
