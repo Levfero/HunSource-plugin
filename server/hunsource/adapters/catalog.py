@@ -1,6 +1,7 @@
 """Search from the player and browse downloaded torrents: even if no external catalogue knows them."""
 
 import re
+from functools import partial
 from typing import Any, Literal
 from urllib.parse import parse_qsl
 
@@ -11,6 +12,7 @@ from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
+from hunsource.core.cache import Cache
 from hunsource.core.errors import Forbidden, InvalidRequest, NotFound
 from hunsource.core.texts import Language, Text
 
@@ -28,6 +30,7 @@ _SOME_DAY = "2000-01-01T00:00:00.000Z"
 NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
 
 type Kind = Literal["movie", "series"]
+type _Listings = Cache[tuple[str, str], Listing]  # by tracker and torrent
 
 
 def catalogs_for(language: Language) -> list[dict[str, Any]]:
@@ -66,6 +69,9 @@ def catalog_router(
     addresses: Addresses,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/{api_key}/stremio", include_in_schema=False)
+    # Players ask for the list whenever they are opened, and reading hundreds of .torrent files takes long.
+    # What it shows of them never changes, except that the IMDb identifier may turn out later.
+    listings: _Listings = Cache(max_entries=5000, ttl_seconds=3600)
 
     @router.get("/catalog/{kind}/{catalog_id}.json")
     @router.get("/catalog/{kind}/{catalog_id}/{extra:path}.json")
@@ -79,7 +85,7 @@ def catalog_router(
                 return {"metas": []}
             return {
                 "metas": await _downloaded(
-                    kind, user, retention, discovery, addresses.of(request), wanted.text_language
+                    kind, user, retention, discovery, listings, addresses.of(request), wanted.text_language
                 )
             }
         # The raw address, because an encoded `&` may be part of what was typed.
@@ -106,7 +112,13 @@ def catalog_router(
 
 
 async def _downloaded(
-    kind: Kind, user: User, retention: Retention, discovery: Discovery, address: str, language: Language
+    kind: Kind,
+    user: User,
+    retention: Retention,
+    discovery: Discovery,
+    listings: _Listings,
+    address: str,
+    language: Language,
 ) -> list[dict[str, Any]]:
     metas: list[dict[str, Any]] = []
     seen_imdb: set[str] = set()
@@ -119,7 +131,8 @@ async def _downloaded(
         ):
             continue
         try:
-            listing = await discovery.listing(kept.tracker_id, kept.torrent_id)
+            key = (kept.tracker_id, kept.torrent_id)
+            listing = await listings.get(key, partial(discovery.listing, *key))
         except NotFound:
             continue
         if bool(listing.episodes) != (kind == "series"):
