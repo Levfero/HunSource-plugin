@@ -73,6 +73,37 @@ def test_results_return_as_soon_as_the_tracker_does(run_server, ncore):
         assert names(server.streams("movie", SHOW)) == ["film.mkv"]
 
 
+def test_log_tells_what_was_asked_and_found(run_server, ncore, catalogs, caplog):
+    caplog.set_level("INFO")
+    catalogs.cinemeta(SHOW, "Sorozat", seasons={1: 10, 2: 10})
+    ncore.add("1", torrent_file("Sorozat.S02", ["Sorozat.S02E03.mkv"]), imdb_id=SHOW)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:2:3")) == ["Sorozat.S02E03.mkv"]
+    lines = [line for line in caplog.messages if f"imdb {SHOW} 2x3" in line]
+    assert [line.split(":")[0] for line in lines] == ["Kérés", "Trackerek", "Értelmezés", "Találat"]
+    assert "nCore 1" in lines[1]
+    assert "cím: Sorozat; rész: 2x3, 13" in lines[2]
+    assert "1 lejátszható, az első: Sorozat.S02E03.mkv" in lines[3]
+
+
+def test_log_tells_which_titles_were_searched_and_which_tracker_failed(run_server, ncore, catalogs, caplog):
+    caplog.set_level("INFO")
+    catalogs.cinemeta(SHOW, "Film")
+    with run_server() as server:
+        assert names(server.streams("movie", SHOW)) == []
+        ncore.is_down = True
+        server.streams("movie", "tt7654321")
+    assert f"Trackerek: imdb {SHOW}, név szerint: film: nCore 0" in caplog.messages
+    assert "Trackerek: imdb tt7654321: nCore 0 (Az nCore váratlan választ adott.)" in caplog.messages
+
+
+def test_identifier_that_cannot_be_read_is_in_the_log(run_server, caplog):
+    with run_server() as server:
+        response = server.client.get(f"/api/{server.api_key}/stremio/stream/series/ismeretlen:12:1:1.json")
+        assert response.status_code == 400
+    assert "Nem értelmezhető azonosító a lejátszótól: 'ismeretlen:12:1:1'" in caplog.messages
+
+
 def test_unknown_identifier_is_explained_to_the_viewer(run_server):
     with run_server() as server:
         (notice,) = server.streams("movie", "tmdb:404")
@@ -180,3 +211,26 @@ def test_formula1_episodes_are_found_across_both_imdb_ids_and_naming_styles(run_
         assert vegas_quali == ["jvc-f1.2026.r01.ido.hdtv.1080i.mkv"]
         abu_dhabi_race = names(server.streams("series", "tt6758316:2026:4"))
         assert abu_dhabi_race == ["Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv"]
+
+
+def test_race_is_found_by_the_number_of_the_season_and_the_round(run_server, ncore, catalogs, caplog):
+    """The catalogue of the player may count the seasons from the first one, and only the races."""
+    caplog.set_level("INFO")
+    videos = [
+        {"season": 2025, "episode": 1, "name": "Austria (Race)", "released": "2025-06-29T13:00:00Z"},
+        {"season": 2026, "episode": 1, "name": "Austria (Qualifying)", "released": "2026-06-27T13:00:00Z"},
+        {"season": 2026, "episode": 2, "name": "Austria (Race)", "released": "2026-06-28T13:00:00Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
+        "meta": {"name": "Formula 1", "videos": videos}
+    }
+    uploads = [
+        "Formula1.2026.06.28.Osztrak.Nagydij.Futam.Hun-BLG",
+        "Formula1.2026.06.27.Osztrak.Nagydij.Idomero.Hun-BLG",
+        "Formula1.2025.R01.Osztrak.Nagydij.Verseny.Hun-JVC",
+    ]
+    for number, name in enumerate(uploads):
+        ncore.add(str(number), torrent_file(name, [f"{name}.mkv"]), imdb_id="tt6758316")
+    with run_server() as server:
+        assert names(server.streams("series", "tt6758316:2:1")) == [f"{uploads[0]}.mkv"]
+    assert "rész: 2026x2, 2x1; részcím: Austria (Race)" in caplog.text

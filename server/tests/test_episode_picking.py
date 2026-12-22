@@ -459,3 +459,11 @@ DAILY_SHOW = torrent(
 def test_dated_and_round_episodes(pack, wanted, expected):
     file = pick_file(pack, wanted)
     assert (expected in file.path) if file and expected else file is expected
+
+
+def test_number_of_a_file_is_stronger_than_its_date():
+    """Two episodes are often aired on the same day."""
+    show = torrent("Show.S01E05.2024.03.04", "Show.S01E05.2024.03.04.1080p.mkv")
+    fifth, sixth = (Media(("tt1",), (), (Episode(1, n),), aired=date(2024, 3, 4)) for n in (5, 6))
+    assert pick_file(show, fifth)
+    assert pick_file(show, sixth) is None

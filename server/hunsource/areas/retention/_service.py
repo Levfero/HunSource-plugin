@@ -26,6 +26,7 @@ from hunsource.core.db import Database
 from hunsource.core.errors import NeedsConfirmation, NotFound, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +153,10 @@ class Retention:
     def free_space(self) -> int:
         """Free bytes left on the volume where downloads are stored."""
         return self._engine.free_space()
+
+    async def storage_problem(self) -> Text | None:
+        """Why nothing new can be downloaded, if that is so."""
+        return await self._engine.storage_problem()
 
     def usage_by_user(self) -> dict[str, int]:
         """Counted bytes on the disk for every user who started at least one torrent."""

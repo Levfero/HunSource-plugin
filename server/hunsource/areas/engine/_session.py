@@ -35,6 +35,7 @@ class TorrentSession:
         self._listen = listen
         self._pieces = pieces
         self._answers: dict[_Question, asyncio.Future[bytes | None]] = {}
+        self._errors: dict[str, str] = {}  # the last one of each torrent
         self._checked: dict[str, asyncio.Event] = {}
         self._stopping = False
         self._running: set[str] = set()  # torrents that are not paused
@@ -126,6 +127,7 @@ class TorrentSession:
         options = lt.options_t.delete_files if delete_files else 0
         await self._ask(kind, handle, seconds, lambda: self._session.remove_torrent(handle, options))
         self._checked.pop(info_hash, None)
+        self._errors.pop(info_hash, None)
 
     async def _ask(
         self, kind: str, handle: "lt.torrent_handle", seconds: float, request: Callable[[], object]
@@ -175,9 +177,16 @@ class TorrentSession:
             case lt.torrent_alert():
                 self._handle_torrent(alert, str(alert.handle.info_hash()))
 
+    def _note_error(self, info_hash: str, message: str) -> None:
+        """Once is enough: the same error may come hundreds of times a second."""
+        if self._errors.get(info_hash) != message:
+            self._errors[info_hash] = message
+            logger.error("Torrenthiba: %s", message)
+
     def _handle_torrent(self, alert: "lt.torrent_alert", info_hash: str) -> None:
         match alert:
             case lt.piece_finished_alert():
+                self._errors.pop(info_hash, None)
                 self._pieces.on_downloaded(info_hash, alert.piece_index)
             case lt.read_piece_alert():
                 error = alert.error.value()
@@ -199,6 +208,6 @@ class TorrentSession:
             case lt.torrent_resumed_alert():
                 self._running.add(info_hash)
             case lt.torrent_error_alert() | lt.file_error_alert():
-                logger.error("Torrenthiba: %s", alert.error.message())
+                self._note_error(info_hash, alert.error.message())
             case lt.fastresume_rejected_alert():
                 logger.warning("A mentett állapot nem használható, a torrent fájljait újra ellenőrzöm.")

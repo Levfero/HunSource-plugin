@@ -2,6 +2,7 @@
 
 import asyncio
 import shutil
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
@@ -11,6 +12,7 @@ import libtorrent as lt
 import pytest
 
 from hunsource.areas.engine import Engine, read_torrent
+from hunsource.areas.engine._resume import ResumeFiles
 from hunsource.areas.engine._session import TorrentSession
 from hunsource.core.errors import Unavailable
 from tests.swarm import PIECE, Swarm, listen_address
@@ -160,6 +162,26 @@ async def test_rest_of_a_torrent_follows_if_it_is_wanted_later(tmp_path, swarm, 
         async for _ in engine.read(read_torrent(swarm.torrent), 0, 0, 10, whole=True):
             pass
         await until(lambda: engine.torrents()[0].size == SIZE)
+
+
+async def test_shutdown_waits_for_a_save_that_has_begun(tmp_path, swarm, monkeypatch):
+    """Two at the same time would write the same unfinished file."""
+    monkeypatch.setattr("hunsource.areas.engine._engine._MAINTENANCE_SECONDS", 0.05)
+    save, writing, most = ResumeFiles.save, 0, 0
+
+    def slow_save(files: ResumeFiles, info_hash: str, data: bytes) -> None:
+        nonlocal writing, most
+        writing += 1
+        most = max(most, writing)
+        time.sleep(0.3)
+        save(files, info_hash, data)
+        writing -= 1
+
+    async with running(tmp_path / "data") as engine:
+        await read(engine, swarm, 0, 10)
+        monkeypatch.setattr(ResumeFiles, "save", slow_save)
+        await until(lambda: writing == 1)  # the regular one, in the background
+    assert most == 1
 
 
 async def test_started_torrent_survives_a_crash(tmp_path, swarm):

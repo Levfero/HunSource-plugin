@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+FIRST_YEAR = 1900  # a season with a number like this is a year
+
 
 @dataclass(frozen=True, slots=True)
 class MediaId:
@@ -19,6 +21,11 @@ class Episode:
 
     season: int | None
     number: int
+
+    @property
+    def is_by_year(self) -> bool:
+        """Sports and daily shows: the season is a year, e.g. 2026."""
+        return self.season is not None and self.season >= FIRST_YEAR
 
 
 @dataclass(frozen=True, slots=True)

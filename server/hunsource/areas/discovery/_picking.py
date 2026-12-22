@@ -178,9 +178,9 @@ def _match_event(
     media: Media,
 ) -> int:
     """Matches dated broadcasts (YYYY.MM.DD), motorsport rounds (2026.R21 / 2026x21) and named events."""
-    # A regular season pack with a date in its torrent name must match each file by episode number, not date.
-    is_year_season = media.episodes[0].season is not None and media.episodes[0].season >= 1900
-    aired = own.aired or (None if episodes and not is_year_season else by_torrent.aired)
+    # A file with a number of its own is that episode, even if another one was aired on the same day.
+    has_number = bool(episodes) and not media.episodes[0].is_by_year
+    aired = None if has_number else own.aired or by_torrent.aired
     round_num = own.round_number or by_torrent.round_number
     wanted_session = parse_session(media.episode_title) if media.episode_title else None
     if wanted_session is not None and is_pre_or_post_session(file.name):

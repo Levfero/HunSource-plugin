@@ -42,6 +42,11 @@ class Cache[K: Hashable, V]:
             return entry[1]
         return await asyncio.shield(task)
 
+    def peek(self, key: K) -> V | None:
+        """What is stored, even if it is old. Loads nothing."""
+        entry = self._entries.get(key)
+        return entry[1] if entry else None
+
     def is_expired(self, key: K) -> bool:
         """Whether there is a value, but an old one."""
         entry = self._entries.get(key)

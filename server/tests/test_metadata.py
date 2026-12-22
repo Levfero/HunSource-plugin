@@ -194,3 +194,39 @@ async def test_cinemeta_late_night_utc_timestamps_use_broadcast_date(metadata, c
     assert finale.aired == date(2026, 5, 21)
     date_only = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3697842", 11, 119)))
     assert date_only.aired == date(2026, 5, 25)
+
+
+async def test_season_counted_from_the_first_year_is_the_year_itself(metadata, catalogs):
+    """Some catalogues call 2026 season 77 of Formula 1, with one episode for each race."""
+    videos = [
+        {"season": 2025, "episode": 1, "name": "Australia (Race)", "released": "2025-03-16T04:00:00Z"},
+        {"season": 2026, "episode": 1, "name": "Testing - Day 1", "released": "2026-02-11T07:00:00Z"},
+        {"season": 2026, "episode": 2, "name": "Australia (Race)", "released": "2026-03-08T13:00:00Z"},
+        {"season": 2026, "episode": 3, "name": "Austria (Qualifying)", "released": "2026-06-27T13:00:00Z"},
+        {"season": 2026, "episode": 4, "name": "Austria (Race)", "released": "2026-06-28T13:00:00Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
+        "meta": {"name": "Formula 1", "videos": videos}
+    }
+    race = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt6758316", 2, 2)))
+    assert race.episodes == (Episode(2026, 4), Episode(2, 2))
+    assert (race.aired, race.round_number) == (date(2026, 6, 28), 2)
+    assert race.episode_title == "Austria (Race)"
+    for season, episode in ((2, 3), (3, 1)):  # no such race, no such year
+        media = await metadata.add_numbers(
+            await metadata.identify(MediaId("imdb", "tt6758316", season, episode))
+        )
+        assert media.episodes[0] == Episode(season, episode)
+        assert media.aired is None
+
+
+async def test_year_seasons_without_races_keep_the_number_of_the_episode(metadata, catalogs):
+    videos = [
+        {"season": year, "episode": 1, "name": "Stars", "released": f"{year}-02-11"} for year in (1957, 1958)
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt0133300.json"] = {
+        "meta": {"name": "The Sky at Night", "videos": videos}
+    }
+    media = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt0133300", 2, 1)))
+    assert media.episodes == (Episode(1958, 1), Episode(2, 1))
+    assert media.aired == date(1958, 2, 11)

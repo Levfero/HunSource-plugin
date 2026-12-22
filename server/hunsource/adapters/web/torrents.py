@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from hunsource.adapters.language import ShownLanguage
 from hunsource.adapters.web.access import Access
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import available_trackers
@@ -46,6 +47,7 @@ class WholeTorrent(BaseModel):
 class StorageView(BaseModel):
     torrents: list[TorrentView]
     free_space: int
+    problem: str | None  # why nothing new can be downloaded
 
 
 class CleanupResult(BaseModel):
@@ -56,11 +58,13 @@ def torrents_router(retention: Retention, engine: Engine, accounts: Accounts, ac
     router = APIRouter(prefix="/torrents", dependencies=[Depends(access.admin)])
 
     @router.get("")
-    async def list_torrents() -> StorageView:
+    async def list_torrents(language: ShownLanguage) -> StorageView:
+        problem = await engine.storage_problem()
         names = {user.id: user.name for user in await accounts.all()}
         return StorageView(
             torrents=[_view(kept, names) for kept in await retention.torrents()],
             free_space=engine.free_space(),
+            problem=problem.to(language) if problem else None,
         )
 
     @router.post("/cleanup")

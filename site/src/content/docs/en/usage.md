@@ -54,6 +54,17 @@ docker compose up -d
 
 The **Log** page shows everything that the server has done. If you ask somebody for help, download it here. There are no passwords or keys in it, but there are titles of movies. The log is only in Hungarian.
 
+If nothing is found for a movie or an episode, these lines show where it got stuck:
+
+- **Kérés** (request): what the player asked for. For example, `imdb tt0988824 1x5` is episode 5 of season 1.
+- **Trackerek** (trackers): how many torrents each tracker gave, and which one did not answer.
+- **Értelmezés** (interpretation): the IMDb identifier and episode numbers that the server searched with. For series, the title is there too.
+- **Találat** (result): how many playable files came out of it, and how long it took.
+- **Nem értelmezhető azonosító** (unreadable identifier): the player sent an identifier that the server does not know.
+- **Lejátszás** (playback): which file was started, and how long the first data took.
+
+If you open the same thing again within a short time, only the **Kérés** line appears, because the server returns the finished list.
+
 ## Other programs
 
 - **[Kodi](../kodi/):** with the Kodi add-on of StremHU, on the **Pair a device** page.

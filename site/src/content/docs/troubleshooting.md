@@ -22,14 +22,35 @@ Ha a Docker azt írja, hogy `port is already allocated`, a `compose.yaml` fájlb
 
 A 6881-esnél mindkét oldalt át kell írni, és ugyanezt a számot meg kell adni a **Szerver → Torrentforgalom → Kapcsolódás a többi letöltőhöz** részben is.
 
-### „Permission denied” a naplóban
+### „A szerver nem írhat a letöltések mappájába”
 
-Saját mappát adtál meg, de a programnak nincs hozzá joga:
+Van találat, de a lejátszás nem indul, a naplóban pedig ez áll: `Permission denied`. Saját mappát adtál meg, és vagy nem jó az útvonala, vagy a programnak nincs hozzá joga.
 
-```sh
-sudo chown -R 1000:1000 /a/mappád
-docker compose restart
-```
+1. **Előbb nézd meg, jó lemezre mutat-e.** A kiírt méretnek a nagy lemezedével kell egyeznie:
+
+   ```sh
+   docker compose exec hunsource df -h /data/downloads
+   ```
+
+   Ha a rendszerlemezed méretét látod, elírás van a `compose.yaml` fájlban. Két helyen szokott lenni:
+
+   - **a kettőspont jobb oldalán:** itt pontosan `/data/downloads` legyen, nem `/downloads`
+   - **a bal oldalán:** ha a megadott mappa nem létezik, a Docker szó nélkül létrehoz egy üreset a rendszerlemezen
+
+   ```yaml
+       volumes:
+         - /home/hunsource:/data
+         - /srv/nagy-lemez/hunsource:/data/downloads
+   ```
+
+   Javítsd ki, majd `docker compose up -d`. OpenMediaVaulton a lemezek útvonala így kezdődik: `/srv/dev-disk-by-uuid-`.
+
+2. **Add oda a mappát a programnak**, amely az 1000-es felhasználóval fut:
+
+   ```sh
+   sudo chown -R 1000:1000 /a/mappád
+   docker compose restart
+   ```
 
 ## A lejátszó nem veszi fel a kiegészítőt
 

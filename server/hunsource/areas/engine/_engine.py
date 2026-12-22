@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import shutil
+import tempfile
 import time
 from collections.abc import AsyncGenerator, Coroutine, Mapping
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from hunsource.areas.engine._session import TorrentSession
 from hunsource.areas.engine._settings import Connection, Direct, Limits, Network
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +130,8 @@ class Engine:
                 continue
             self._loaded[info_hash] = loaded
         logger.info("Folytatott torrentek: %d", len(self._loaded))
+        if problem := await self.storage_problem():
+            logger.error("%s Mappa: %s", problem, self._downloads_dir)
         self._maintenance = asyncio.create_task(self._maintain(), name="torrent-maintenance")
 
     def _restore(self, info_hash: str, params: "lt.add_torrent_params") -> _Loaded:
@@ -270,6 +274,21 @@ class Engine:
         """For the downloads, which may be on a disk of their own."""
         has_downloads = self._downloads_dir.is_dir()
         return shutil.disk_usage(self._downloads_dir if has_downloads else self._data_dir).free
+
+    async def storage_problem(self) -> Text | None:
+        """Why nothing can be downloaded; libtorrent would only try again and again, without a word."""
+        try:
+            await asyncio.to_thread(self._try_writing)
+        except PermissionError:
+            return Text("A szerver nem írhat a letöltések mappájába, ezért semmi új nem indul el.")
+        except OSError:
+            return Text("A letöltések lemeze megtelt vagy nem érhető el, ezért semmi új nem indul el.")
+        return None
+
+    def _try_writing(self) -> None:
+        self._downloads_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=self._downloads_dir) as file:
+            file.write(b"x")
 
     async def remove(self, info_hash: str) -> bool:
         """Deletes the torrent together with its data. Never touches one that is being watched."""
@@ -461,7 +480,7 @@ class Engine:
             for info_hash in list(self._loaded):
                 try:
                     await self._uninterrupted(self._rest(info_hash))
-                    await self._save(info_hash, only_if_modified=True)
+                    await self._uninterrupted(self._save(info_hash, only_if_modified=True))
                 except Exception as error:
                     logger.error("Sikertelen karbantartás: %s %s", info_hash, describe(error))
 

@@ -17,6 +17,11 @@ class EpisodeInfo:
     title: str | None = None
     round_number: int | None = None
 
+    @property
+    def is_race(self) -> bool:
+        """Whether it is the race itself, and not another session of the same weekend."""
+        return self.round_number is not None and self.title is not None and _is_race(self.title)
+
 
 @dataclass(frozen=True, slots=True)
 class Description:
@@ -73,10 +78,14 @@ def _race_rounds(items: list[tuple[int, date | None, str | None]]) -> dict[str, 
     """Numbers the race weekends of a season in order (e.g. Australia -> 1, Abu Dhabi -> 23)."""
     rounds: dict[str, int] = {}
     for _, _, name in items:
-        if name and (found := _EVENT_TITLE.match(name)) and found[2].strip().lower() == "race":
-            event = found[1].strip().lower()
-            rounds.setdefault(event, len(rounds) + 1)
+        if name and _is_race(name):
+            rounds.setdefault(_event_name(name), len(rounds) + 1)
     return rounds
+
+
+def _is_race(title: str) -> bool:
+    found = _EVENT_TITLE.match(title)
+    return found is not None and found[2].strip().lower() == "race"
 
 
 def _event_name(title: str) -> str:

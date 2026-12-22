@@ -6,7 +6,7 @@ import httpx2 as httpx
 from pydantic import BaseModel, Field
 
 from hunsource.areas.metadata._aliases import with_alias
-from hunsource.areas.metadata._model import Entry, Episode, Media, MediaId
+from hunsource.areas.metadata._model import FIRST_YEAR, Entry, Episode, Media, MediaId
 from hunsource.areas.metadata.catalogs.cinemeta import Cinemeta, Description
 from hunsource.areas.metadata.catalogs.kitsu import Kitsu
 from hunsource.areas.metadata.catalogs.tmdb import Tmdb
@@ -39,7 +39,8 @@ class Metadata:
         self._wikidata = Wikidata(self._http)
         self._tmdb = Tmdb(self._http)
         self._media: Cache[MediaId, Media] = Cache(max_entries=5000, ttl_seconds=_DAY)
-        self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=2000, ttl_seconds=_DAY)
+        # One with thousands of episodes takes up to 1 MB.
+        self._descriptions: Cache[tuple[str, bool], Description] = Cache(max_entries=300, ttl_seconds=_DAY)
         self._ages: Cache[tuple[str, bool], int] = Cache(max_entries=5000, ttl_seconds=_DAY)
         self._absolute: Cache[str, dict[Episode, int]] = Cache(max_entries=500, ttl_seconds=_DAY)
 
@@ -72,11 +73,12 @@ class Metadata:
         """Adds every other number of the episode, e.g. 892 for episode 1 of season 21."""
         if not media.imdb_ids or not media.episodes:
             return media
-        usual = media.episodes[0]
         description = await self._describe(media)
+        if description and (by_year := _in_season_of_a_year(media.episodes[0], description)):
+            media = replace(media, episodes=(by_year, *media.episodes))
+        usual = media.episodes[0]
         others: list[Episode] = []
-        is_year_season = usual.season is not None and usual.season >= 1900
-        if all(episode.season is not None for episode in media.episodes) and not is_year_season:
+        if all(episode.season is not None for episode in media.episodes) and not usual.is_by_year:
             # Catalogues do not agree on the length of the seasons, so for anime the sum may be off by one.
             # A wrong number means a wrong episode: the catalogue of anime comes first.
             if len(media.imdb_ids) > 1 or (description is not None and description.animation):
@@ -103,6 +105,15 @@ class Metadata:
             return media
         titles = tuple(dict.fromkeys([*media.titles, description.title]))
         return replace(media, titles=titles, year=description.year)
+
+    def known_title(self, media: Media) -> str | None:
+        """The title, if it has already been looked up for something else."""
+        if media.titles:
+            return media.titles[0]
+        description = (
+            self._descriptions.peek((media.imdb_ids[0], media.is_series)) if media.imdb_ids else None
+        )
+        return description.title if description else None
 
     async def check_age(self, media_id: MediaId, max_age: int) -> None:
         """Raises `Forbidden` unless it is known to be meant for this age too."""
@@ -188,6 +199,27 @@ class Metadata:
             if (number := numbers.get(episode)) and number != episode.number:
                 return [Episode(None, number)]
         return []
+
+
+def _in_season_of_a_year(episode: Episode, description: Description) -> Episode | None:
+    """The same episode where the seasons are years: some catalogues count them from the first one.
+
+    Season 77 of Formula 1 is 2026. Such catalogues have one episode for each race weekend, the race.
+    """
+    first = min(description.seasons, default=0)
+    if first < FIRST_YEAR or not episode.season or episode.is_by_year:
+        return None
+    year = first + episode.season - 1
+    if year not in description.seasons:
+        return None
+    rounds = {
+        info.round_number: number
+        for (season, number), info in description.episodes.items()
+        if season == year and info.is_race
+    }
+    if not rounds:
+        return Episode(year, episode.number)
+    return Episode(year, rounds[episode.number]) if episode.number in rounds else None
 
 
 def _media(imdb_id: str | None, titles: tuple[str, ...], episodes: tuple[Episode, ...]) -> Media:

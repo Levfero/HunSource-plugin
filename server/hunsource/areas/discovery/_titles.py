@@ -24,7 +24,7 @@ def queries(media: Media) -> list[str]:
     for title in media.titles:
         short = _main_part(title)
         if media.episodes and (season := media.episodes[0].season):
-            if season >= 1900:
+            if media.episodes[0].is_by_year:
                 if media.aired:
                     found.append(f"{short} {media.aired:%Y %m %d}")
                 if media.round_number:

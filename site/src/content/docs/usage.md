@@ -54,6 +54,17 @@ docker compose up -d
 
 A **Napló** oldalon minden látszik, amit a szerver csinált. Ha segítséget kérsz valakitől, innen töltsd le. Jelszó és kulcs nincs benne, filmcímek viszont igen.
 
+Ha egy filmhez vagy részhez nincs találat, ezek a sorok mutatják meg, hol akadt el:
+
+- **Kérés:** mit kért a lejátszó. Például `imdb tt0988824 1x5` az 1. évad 5. része.
+- **Trackerek:** melyik tracker hány torrentet adott, és melyik nem válaszolt.
+- **Értelmezés:** milyen IMDb-azonosítóval és részszámmal keresett a szerver. Sorozatnál a cím is ott van.
+- **Találat:** hány lejátszható fájl lett belőle, és mennyi idő alatt.
+- **Nem értelmezhető azonosító:** a lejátszó olyan azonosítót küldött, amelyet a szerver nem ismer.
+- **Lejátszás:** melyik fájl indult el, és mennyi idő alatt jött az első adat.
+
+Ha ugyanazt rövid időn belül újra megnyitod, csak a **Kérés** sor jelenik meg, mert a szerver a kész listát adja vissza.
+
 ## Más programok
 
 - **[Kodi](../kodi/):** a StremHU Kodi-kiegészítőjével, az **Eszköz párosítása** oldalon.
