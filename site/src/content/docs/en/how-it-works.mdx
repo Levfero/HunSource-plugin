@@ -1,0 +1,179 @@
+---
+title: How does it work?
+description: What happens after a click, which catalogue HunSource asks for what, and how it finds the right file.
+---
+
+import Flow from "../../../components/Flow.astro";
+
+## Who does what?
+
+Browsing and playing come from two separate add-ons. The **catalogue** shows what you can watch, and **HunSource** finds where it can be played from.
+
+<Flow
+  steps={[
+    { title: "Catalogue", text: "AIOMetadata or Cinemeta: posters, descriptions, lists of episodes" },
+    { title: "Player", text: "Nuvio, Stremio or Kodi" },
+    { title: "HunSource", text: "finds it on your trackers, and downloads it from the peers", kind: "own" },
+  ]}
+  arrows={["what there is", "which one you want"]}
+  caption="The player only sends an identifier, for example tt0988824:1:5. No title, poster or description."
+/>
+
+HunSource does not ask AIOMetadata anything, and AIOMetadata does not know about HunSource. Only your player knows both.
+
+## The way of a click
+
+<Flow
+  steps={[
+    { title: "1. Request", text: "the player sends the identifier" },
+    { title: "2. Interpretation", text: "which movie or episode it is, and under what numbers it is known", kind: "own" },
+    { title: "3. Trackers", text: "all of them are searched at once", kind: "own" },
+  ]}
+/>
+
+<Flow
+  steps={[
+    { title: "4. Picking", text: "which file of the torrent was asked for", kind: "own" },
+    { title: "5. Order", text: "merging, filtering and sorting, by your own settings", kind: "own" },
+    { title: "6. Playback", text: "it is downloaded and sent at the same time", kind: "good" },
+  ]}
+/>
+
+You can see these steps on the [Log](../usage/#log) page too, for every search.
+
+## Which identifier is looked up where?
+
+Trackers know the identifier of **IMDb** (`tt…`). If your catalogue sends another one, HunSource first finds the IMDb identifier for it. It goes from left to right, and only asks the next one if the previous one did not know.
+
+**IMDb**, for example `tt0988824:1:5`
+
+<Flow
+  steps={[{ title: "IMDb identifier" }, { title: "The search can start", text: "nothing has to be asked", kind: "good" }]}
+  arrows={["at once"]}
+/>
+
+**Kitsu**, for example `kitsu:12:3` (anime)
+
+<Flow
+  steps={[
+    { title: "Kitsu", text: "IMDb identifier, titles (in Japanese too), episode numbers" },
+    { title: "TVmaze", text: "by the title" },
+  ]}
+  arrows={["if not found"]}
+/>
+
+**MyAnimeList**, for example `mal:21:5` (anime)
+
+<Flow
+  steps={[
+    { title: "Kitsu", text: "which entry of Kitsu it is, then the same way" },
+    { title: "Wikidata", text: "IMDb identifier and title" },
+  ]}
+  arrows={["if not found"]}
+/>
+
+**TVDB**, for example `tvdb:387219:2026:8`
+
+<Flow
+  steps={[
+    { title: "TVmaze", text: "only for series" },
+    { title: "Wikidata", text: "with the Hungarian title" },
+    { title: "TMDb", text: "if you have given a key" },
+  ]}
+  arrows={["if not found", "if not found"]}
+/>
+
+**TMDb**, for example `tmdb:603`
+
+<Flow
+  steps={[
+    { title: "TMDb", text: "if you have given a key; with the Hungarian title" },
+    { title: "Wikidata", text: "with the Hungarian title" },
+  ]}
+  arrows={["if not found"]}
+/>
+
+Two catalogues have other tasks as well:
+
+| Catalogue | What else is it for? |
+| :--- | :--- |
+| **Cinemeta** | The seasons and episodes of a series, with the dates and titles of the episodes. The title and the year for searching by name. |
+| **TMDb** | Checking the [age limit](../family/). |
+
+What it has learned is remembered for a while, so it does not ask again for the next episode. If a catalogue does not answer, the search goes on without it.
+
+## How are the trackers searched?
+
+<Flow
+  steps={[
+    { title: "By IMDb identifier", text: "on every tracker at once", kind: "own" },
+    { title: "By name", text: "for example “title s02”, then only the title", kind: "own" },
+    { title: "Check", text: "is the title really in the name of the torrent?", kind: "own" },
+  ]}
+  arrows={["if nothing can be played", "for every result"]}
+  caption="Searching by name is the fallback: many torrents have no identifier, or the wrong one."
+/>
+
+- **A slow tracker does not hold up the rest.** It gets eight seconds, then the search goes on with the results of the others.
+- **The same torrents are added up.** If one is on several trackers, it becomes a single result.
+- **On FileList and IPTorrents** it only searches by identifier.
+- **On nCore** it also looks at the details page of the most seeded results, which tells the languages of the audio tracks and the subtitles.
+
+## How is the right episode found?
+
+Everybody numbers the same episode differently. HunSource collects every known number of the episode, and accepts any of them in the name of a file.
+
+<Flow
+  steps={[
+    { title: "What the player asks for", text: "One Piece, season 2, episode 1" },
+    { title: "What HunSource knows about it", text: "S02E01, and episode 62 from the beginning", kind: "own" },
+    [
+      { title: "One.Piece.S02E01.mkv", kind: "good" },
+      { title: "One Piece - 062.mkv", kind: "good" },
+    ],
+  ]}
+/>
+
+<Flow
+  steps={[
+    { title: "What the player asks for", text: "Formula 1, season 77, episode 8" },
+    { title: "What HunSource knows about it", text: "2026, round 8, Austrian Grand Prix, 28 June", kind: "own" },
+    [
+      { title: "Formula1.2026.06.28.Race.mkv", kind: "good" },
+      { title: "Formula1.2026.R08.Race.mkv", kind: "good" },
+    ],
+  ]}
+/>
+
+| By what? | Example in the name of a file | Where is it common? |
+| :--- | :--- | :--- |
+| Season and episode | `S02E05`, `2x05` | series |
+| Number from the beginning of the series | `- 062` | anime |
+| Date | `2026.06.28` | daily shows, sports |
+| Round | `2026.R08` | motorsports |
+
+Samples and extras are left out. For a movie it takes the largest video of the torrent.
+
+## What leaves your server?
+
+During a search and playback, this much:
+
+- **To the catalogues:** only the identifier or the title of the movie. Not your name, your passwords or your trackers.
+- **To the trackers:** your login and the search, just as if you searched in a browser.
+- **To the other peers:** the torrent traffic, from the address of the VPN if you use [one](../https-vpn/).
+
+The program does not send statistics to anybody.
+
+## Why was nothing found?
+
+Open the movie in the player, then the **Log** page. Its lines are in Hungarian, and they show where the search got stuck:
+
+| What do you see in the log? | What does it mean? |
+| :--- | :--- |
+| There is no **Kérés** line | the player does not reach the server, or uses an old address |
+| **Nem értelmezhető azonosító** | your catalogue sends an unknown identifier, try another catalogue |
+| **Trackerek:** `0` everywhere | it is not on your trackers |
+| **Trackerek:** an error in brackets | there is a problem with that tracker, for example the login has expired |
+| **Trackerek:** there are numbers, **Találat:** `0 lejátszható` | there are torrents, but the episode is in none of them, or it was not recognised |
+
+In the last case send the log on [GitHub](https://github.com/Levfero/HunSource-plugin/issues), so that it can be fixed. There are no passwords or keys in it, but there are titles of movies.

@@ -15,6 +15,8 @@ Amikor megnyitsz egy filmet, sorozatot vagy animét a lejátszódban:
 4. Az azonos torrenteket több trackerről **egyetlen találatba vonja össze**, összeadott seederszámmal.
 5. Az nCore-nál a torrent **adatlapjáról** kiolvassa a pontos hangsáv- és feliratnyelveket, és elmenti őket (legközelebb már azonnal tudja).
 
+Ábrákkal, katalógusonként: [Hogyan működik?](../how-it-works/)
+
 ## Sorrend és szűrők
 
 A lista tetején mindig a már letöltött (`⚡`), utána a legutóbb nézett (`🕒`) és megkezdett (`⬇️`) találatok állnak. A többit a **Streamlista → Sorrend** lista rendezi fentről lefelé — az elemeket egérrel is húzhatod, vagy a nyilakkal mozgathatod.

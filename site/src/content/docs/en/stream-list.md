@@ -15,6 +15,8 @@ When you open a movie, series or anime in your player:
 4. Identical torrents found on multiple trackers are **merged into a single result** with combined seeder counts.
 5. On nCore, it reads the exact audio and subtitle languages from the torrent's **details page** and saves them permanently for future searches.
 
+With diagrams, catalogue by catalogue: [How does it work?](../how-it-works/)
+
 ## Order and filters
 
 What is already downloaded (`⚡`) always appears first, followed by what you watched last (`🕒`) and partially downloaded files (`⬇️`). The rest is ordered from top to bottom by **Stream list → Order** — drag items or use the arrows to rearrange them.
