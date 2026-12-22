@@ -17,9 +17,10 @@ from hunsource.areas.discovery._numbering import (
 )
 from hunsource.areas.discovery._titles import plain
 from hunsource.areas.engine import Torrent, TorrentFile
-from hunsource.areas.metadata import Episode, Media
+from hunsource.areas.metadata import Entry, Episode, Media
 
 _NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
+_OVA = re.compile(r"\b(?:ova|oad|oav)s?(?![a-z])")
 _EVENT_PREFIX = re.compile(r"^(.+?)\s*\([^)]+\)\s*$")
 # Hungarian stems for English Grand Prix country names when neither date nor round number is given.
 _EVENT_ALIASES = {
@@ -149,6 +150,10 @@ def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool
     if folder_season is None:
         folder_season = _season(by_torrent, media)
     season = own_season if own_season is not None else folder_season
+    is_counted = own.counts_specials or (own_season is None and is_extra(_folders(file), ""))
+    if is_counted and media.episodes[0].season == 0:
+        wanted = _special_numbers(f"{torrent.name} {file.path}", media)
+        return _BY_SEASON if wanted & set(episodes) else _NO_MATCH
     # Numbering without a season (e.g. a single-season anime) can only mean season 1.
     assumed = 1 if season is None else season
     wanted = {episode.number for episode in media.episodes if episode.season == assumed}
@@ -246,8 +251,11 @@ def _sessions_match(wanted: str | None, found: str | None) -> bool:
 def _matches_torrent(torrent: Torrent, media: Media) -> bool:
     """For a torrent with a single video whose file name says nothing."""
     numbering = parse_numbering(torrent.name)
+    if numbering.counts_specials:
+        return bool(_special_numbers(torrent.name, media) & set(numbering.episodes))
     season = _season(numbering, media)
-    numbers = {episode.number for episode in media.episodes if episode.season == (season or 1)}
+    assumed = 1 if season is None else season
+    numbers = {episode.number for episode in media.episodes if episode.season == assumed}
     if season is None:
         numbers |= _absolute_numbers(torrent, media)
     return bool(numbers & set(numbering.episodes))
@@ -256,10 +264,32 @@ def _matches_torrent(torrent: Torrent, media: Media) -> bool:
 def _absolute_numbers(torrent: Torrent, media: Media) -> set[int]:
     numbers = {episode.number for episode in media.episodes if episode.season is None}
     # Numbers within an anime entry start again in each, so the torrent has to name that entry.
-    name = f" {plain(torrent.name)} "
-    if media.entry and any(f" {plain(title)} " in name for title in media.entry.titles):
+    if media.entry and _names_entry(torrent.name, media.entry):
         numbers.add(media.entry.number)
     return numbers
+
+
+def _special_numbers(name: str, media: Media) -> set[int]:
+    """Which one it may be of the specials that are counted on their own, e.g. "OVA 2".
+
+    IMDb counts every special of a series together, so the first OVA may be S00E07 there.
+    """
+    on_imdb = {episode.number for episode in media.episodes if episode.season == 0}
+    if not on_imdb or media.entry is None:
+        return on_imdb
+    if _names_entry(name, media.entry):
+        return {media.entry.number}
+    return on_imdb & {media.entry.number}  # it may be of another entry, unless both numbers agree
+
+
+def _names_entry(name: str, entry: Entry) -> bool:
+    name = _with_one_word_for_ova(name)
+    return any(_with_one_word_for_ova(title) in name for title in entry.titles)
+
+
+def _with_one_word_for_ova(name: str) -> str:
+    """The words of the name between spaces; "OAD01" is the same as "OVA 01"."""
+    return f" {' '.join(_OVA.sub(' ova ', plain(name)).split())} "
 
 
 def _season(numbering: Numbering, media: Media) -> int | None:
