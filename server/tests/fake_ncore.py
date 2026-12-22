@@ -33,6 +33,7 @@ class FakeNcore:
             "imdb_id": imdb_id,
             "seeders": str(seeders),
             "category": category,
+            "release_name": _name(data),
         }
 
     def expire_session(self) -> None:
@@ -92,5 +93,12 @@ class FakeNcore:
     def _fits(self, item: dict[str, object], kind: str, text: str) -> bool:
         if kind == "imdb":
             return item["imdb_id"] == text
-        name = plain(read_torrent(self.files[str(item["torrent_id"])]).name)
+        name = plain(str(item["release_name"]))
         return all(word in name for word in text.split())
+
+
+def _name(data: bytes) -> str:
+    try:
+        return read_torrent(data).name
+    except Exception:  # some tests are about files that are not torrents
+        return ""

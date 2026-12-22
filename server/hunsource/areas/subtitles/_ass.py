@@ -26,7 +26,18 @@ async def ass_to_vtt(open_chunks: Callable[[], AsyncGenerator[bytes]], max_chars
     try:
         return await _convert(open_chunks, max_chars, "utf-8-sig", "strict")
     except UnicodeDecodeError:
-        return await _convert(open_chunks, max_chars, "cp1250", "replace")
+        encoding = "utf-16" if await _is_utf16(open_chunks) else "cp1250"
+        return await _convert(open_chunks, max_chars, encoding, "replace")
+
+
+async def _is_utf16(open_chunks: Callable[[], AsyncGenerator[bytes]]) -> bool:
+    beginning = b""
+    async with aclosing(open_chunks()) as chunks:
+        async for chunk in chunks:
+            beginning += chunk
+            if len(beginning) >= len(codecs.BOM_UTF16):
+                break
+    return beginning.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
 
 
 async def _convert(

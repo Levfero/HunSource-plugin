@@ -103,6 +103,26 @@ def pick_file(torrent: Torrent, media: Media) -> TorrentFile | None:
     return max((file for file in videos if matches[file] == best), key=lambda file: file.size)
 
 
+def may_contain(name: str, media: Media, *, whole_season: bool = False) -> bool:
+    """Whether the name of a torrent leaves open that the episode is in it. Only a guess, before opening it.
+
+    With `whole_season` any episode of the same season will do.
+    """
+    numbering = parse_numbering(name)
+    if not media.episodes or numbering.aired is not None or numbering.round_number is not None:
+        return True
+    if not numbering.seasons and not numbering.episodes:
+        return True
+    if numbering.counts_specials:
+        return media.episodes[0].season == 0
+    seasons = {_season(numbering, media)} if numbering.season is not None else set(numbering.seasons)
+    return any(
+        (not seasons or episode.season is None or episode.season in seasons)
+        and (whole_season or not numbering.episodes or episode.number in numbering.episodes)
+        for episode in media.episodes
+    )
+
+
 def files_of_episode(torrent: Torrent, files: Iterable[TorrentFile], media: Media) -> list[TorrentFile]:
     """Those that are about the same episode, for files that are not videos, e.g. subtitles.
 

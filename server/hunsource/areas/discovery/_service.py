@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from collections import Counter
 from collections.abc import Callable, Collection
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -20,7 +21,7 @@ from hunsource.areas.discovery._model import (
     TrackerState,
 )
 from hunsource.areas.discovery._names import parse_quality
-from hunsource.areas.discovery._picking import largest_video, list_episodes, pick_file
+from hunsource.areas.discovery._picking import largest_video, list_episodes, may_contain, pick_file
 from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
 from hunsource.areas.discovery._titles import is_about, plain, queries
@@ -253,7 +254,8 @@ class Discovery:
         hits, _ = await self._search(searches, about, fresh=True)
         if not hits:
             hits = await self._hits_by_name(media, trackers, about)
-        found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in hits))
+        likely = _likely(hits, media, whole_season=episode is None)
+        found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in likely))
         return [listing for listing in found if listing]
 
     async def _hits_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[TrackerHit]:
@@ -495,12 +497,12 @@ class Discovery:
         except Exception as error:
             logger.warning("A keresés sikertelen: %s %s", tracker.id, describe(error))
             return [], Text("A(z) {tracker} most nem érhető el.", tracker=tracker.name)
-        return hits[:_MAX_HITS_PER_TRACKER], None
+        return hits, None
 
     async def _sources(
         self, hits: list[TrackerHit], media: Media, *, check_title: bool = False
     ) -> list[Source]:
-        found = await asyncio.gather(*(self._source(hit, media, check_title) for hit in hits))
+        found = await asyncio.gather(*(self._source(hit, media, check_title) for hit in _likely(hits, media)))
         return [source for source in found if source]
 
     async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
@@ -666,6 +668,21 @@ class Discovery:
         if data is None:
             raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")
         return data
+
+
+def _likely(hits: list[TrackerHit], media: Media, *, whole_season: bool = False) -> list[TrackerHit]:
+    """The ones worth opening: a long series may have hundreds of torrents, one for each episode.
+
+    What seems to be about another episode comes last, and only the first few of each tracker are kept.
+    """
+    ranked = sorted(hits, key=lambda hit: not may_contain(hit.name, media, whole_season=whole_season))
+    seen: Counter[str] = Counter()
+    likely: list[TrackerHit] = []
+    for hit in ranked:
+        seen[hit.tracker_id] += 1
+        if seen[hit.tracker_id] <= _MAX_HITS_PER_TRACKER:
+            likely.append(hit)
+    return likely
 
 
 def _key(source: Source) -> tuple[str, str]:

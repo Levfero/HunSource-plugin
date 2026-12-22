@@ -66,6 +66,7 @@ class Ncore(Tracker):
             seeders=int(item.get("seeders") or 0),
             hungarian="hun" in category,
             resolution=720 if "hd" in category else 480,
+            name=str(item.get("release_name") or ""),
         )
 
     def _no_results(self, page: str) -> list[TrackerHit]:

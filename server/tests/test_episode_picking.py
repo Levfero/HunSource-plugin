@@ -11,7 +11,7 @@ from hunsource.areas.discovery._numbering import (
     parse_numbering,
     parse_session,
 )
-from hunsource.areas.discovery._picking import pick_file
+from hunsource.areas.discovery._picking import may_contain, pick_file
 from hunsource.areas.discovery._subtitles import following_episode
 from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Entry, Episode, Media
@@ -480,3 +480,29 @@ def test_number_of_a_file_is_stronger_than_its_date():
     fifth, sixth = (Media(("tt1",), (), (Episode(1, n),), aired=date(2024, 3, 4)) for n in (5, 6))
     assert pick_file(show, fifth)
     assert pick_file(show, sixth) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Sorozat.S03E02.1080p", True),
+        ("Sorozat.S03E01-E04", True),
+        ("Sorozat.S03.1080p", True),
+        ("Sorozat.S01-S05", True),
+        ("Sorozat.Complete", True),
+        ("[Csoport] Sorozat - 39", True),  # counted from the beginning of the series
+        ("", True),
+        ("Sorozat.S03E03.1080p", False),
+        ("Sorozat.S02E02.1080p", False),
+        ("Sorozat.S02.1080p", True),  # its files may be counted from the beginning too
+        ("Sorozat OVA - 02", False),
+    ],
+)
+def test_guess_from_the_name_of_the_torrent(name, expected):
+    assert may_contain(name, episode(3, 2, absolute=39)) is expected
+
+
+def test_guess_for_a_whole_season():
+    assert may_contain("Sorozat.S03E07", episode(3, 1), whole_season=True)
+    assert not may_contain("Sorozat.S02E01", episode(3, 1), whole_season=True)
+    assert not may_contain("Sorozat.S02.1080p", episode(3, 1))

@@ -50,6 +50,13 @@ def path_part(url: str, before: str) -> str:
     raise UnreadableError(before)
 
 
+def link_text(page: Page, selector: str) -> str:
+    """The longest text of the matching links, because a picture may lead to the same place; may be empty."""
+    links = page.css(selector)
+    texts = (text for link in links for text in (link.attributes.get("title"), link.text(strip=True)) if text)
+    return max(texts, key=len, default="")
+
+
 def find_imdb_id(page: Page) -> str | None:
     found = _IMDB_ID.search(find_attribute(page, 'a[href*="imdb.com/title/"]') or "")
     return found[1] if found else None

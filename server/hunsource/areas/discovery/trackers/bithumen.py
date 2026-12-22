@@ -7,6 +7,7 @@ from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
+    link_text,
     number,
     url_parameter,
     url_parameters,
@@ -54,6 +55,7 @@ class Bithumen(Tracker):
             seeders=number(cells[7]),
             hungarian=category in _HUNGARIAN,
             resolution=720 if category in _HD else 480,
+            name=link_text(cells[1], 'a[href*="details.php?id="]'),
         )
 
     async def owed_seeds(self) -> dict[str, str | None]:

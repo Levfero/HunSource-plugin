@@ -247,6 +247,17 @@ def test_everybody_manages_their_own_account(server, bela):
     elsewhere.log_in("bela", "másik jelszó")
 
 
+def test_administrator_without_a_password_can_be_removed(server, admin):
+    """Such a user cannot log in, so the server still has somebody to manage it."""
+    for name, method in (("bela", "PUT"), ("cili", "DELETE")):
+        user = admin("POST", "/users", 201, {"name": name, "is_admin": True})
+        change = {"name": name, "is_admin": False, "max_age": None} if method == "PUT" else None
+        admin(method, f"/users/{user['id']}", 200 if change else 204, change)
+    me = admin("GET", "/session")["user"]
+    change = {"name": me["name"], "is_admin": False, "max_age": None}
+    assert "Legalább egy" in admin("PUT", f"/users/{me['id']}", 400, change)["detail"]
+
+
 def test_managing_users(server, admin):
     anna = admin.user["id"]
     cili = admin("POST", "/users", 201, {"name": "cili"})

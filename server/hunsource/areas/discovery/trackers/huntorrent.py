@@ -9,6 +9,7 @@ from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_attribute,
     find_imdb_id,
+    link_text,
     number,
     path_part,
 )
@@ -20,7 +21,7 @@ _LIST = "/browse/"
 _ACTIVITY = "/activity"
 _MAX_ACTIVITY_PAGES = 20
 _SIGN_OF_LOGIN = 'a[href$="/logout.php"]'  # only there for those who are logged in
-_ACTIVITY_LINKS = 'a[href*="/details/"], a[href*="/torrent/"], a[href*="/details.php?id="]'
+_LINKS = 'a[href*="/details/"], a[href*="/torrent/"], a[href*="/details.php?id="]'
 _REMAINING_PREFIX = "Hátralévő:"
 
 
@@ -116,6 +117,7 @@ class HunTorrent(Tracker):
             seeders=seeders,
             hungarian="magyar" in parts,
             resolution=720 if "hd" in parts else None if "cam" in parts else 480,
+            name=link_text(node, _LINKS),
         )
 
     async def owed_seeds(self) -> dict[str, str | None]:
@@ -157,7 +159,7 @@ def _activity_rows(page: LexborHTMLParser) -> dict[str, str | None]:
 
 
 def _activity_id(row: LexborNode) -> str:
-    link = row.css_first(_ACTIVITY_LINKS)
+    link = row.css_first(_LINKS)
     if link is None:
         raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
     address = httpx.URL(link.attributes.get("href") or "")

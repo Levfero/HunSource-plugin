@@ -302,6 +302,9 @@ EXPECTED = {
 }
 
 
+NAMES = {"filelist": "F", "iptorrents": "", "huntorrent": ""}  # on the pages above; it is not needed
+
+
 def test_every_tracker_is_covered():
     assert set(SITES) | {"ncore"} == set(available_trackers())
 
@@ -323,6 +326,7 @@ async def test_search_reads_every_page_and_only_the_right_title(tracker_and_site
     hits = await tracker.search(Query(IMDB))
     assert [summary(hit) for hit in hits] == [("1", 1234), ("3", 0)]
     assert tuple((hit.hungarian, hit.resolution) for hit in hits) == EXPECTED[tracker.id]
+    assert hits[0].name == NAMES.get(tracker.id, "Film")
     assert all(hit.download_url.startswith(tracker.base_url) and "1" in hit.download_url for hit in hits[:1])
 
 
