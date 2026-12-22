@@ -44,7 +44,7 @@ _SEASONS = re.compile(
     r"\b(?:seasons? ?|s)(\d{1,2}(?: ?(?:-|to|,|&|\+|and| ) ?(?:seasons? ?|s)\d{1,2}|-\d{1,2})*)\b"
     r"|\b(\d{1,2}(?: ?- ?\d{1,2})?) *[ée]vad"
     r"|\b(\d{1,2})(?:st|nd|rd|th) season\b"
-    r"|\br([2-9])\b"
+    r"|(?<!\d{4} )\br([2-9])\b(?! (?:dvd|line|xvid|cam|ts)\b)"
 )
 # "01. Title", "02 - Title": the numbered folders of a collection.
 _NUMBERED_FOLDER = re.compile(r"^(?:0([1-9])|([1-9]\d?)(?=\.))[ ._-]+\D")
@@ -67,13 +67,28 @@ _PRE_POST_SESSION = re.compile(
     r"\b(?:pre|post)\s*(?:race|qualifying|quali|sprint|session|show)\b|\b(?:buildup|analysis|podium|highlights?)\b"
 )
 _SESSIONS = (
-    ("sprint_qualifying", re.compile(r"\bsprint\b.*?\b(?:qualifying|quali|shootout|idomero|ido)\b")),
-    ("sprint", re.compile(r"\bsprint\b")),
+    ("sprint_qualifying", re.compile(r"\bsprint\s*(?:qualifying|quali|shootout|idomero|ido)\b")),
+    ("sprint", re.compile(r"\bsprint(?:futam|verseny)?\b")),
     ("qualifying", re.compile(r"\b(?:qualifying|quali|idomero|ido)\b")),
-    ("practice_1", re.compile(r"\b(?:practice\s*1|fp\s*1|1\s*(?:szabad)?edzes|(?:szabad)?edzes\s*1)\b")),
-    ("practice_2", re.compile(r"\b(?:practice\s*2|fp\s*2|2\s*(?:szabad)?edzes|(?:szabad)?edzes\s*2)\b")),
-    ("practice_3", re.compile(r"\b(?:practice\s*3|fp\s*3|3\s*(?:szabad)?edzes|(?:szabad)?edzes\s*3)\b")),
-    ("practice", re.compile(r"\b(?:practice|szabadedzes|edzes)\b")),
+    (
+        "practice_1",
+        re.compile(
+            r"\b(?:practice\s*1|fp\s*1|1\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*1)\b"
+        ),
+    ),
+    (
+        "practice_2",
+        re.compile(
+            r"\b(?:practice\s*2|fp\s*2|2\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*2)\b"
+        ),
+    ),
+    (
+        "practice_3",
+        re.compile(
+            r"\b(?:practice\s*3|fp\s*3|3\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*3)\b"
+        ),
+    ),
+    ("practice", re.compile(r"\b(?:practice|szabadedzes|edzes|szab)\b")),
     ("race", re.compile(r"\b(?:race|futam|verseny|ver|grand\s+prix)\b")),
 )
 
@@ -139,17 +154,22 @@ def _ascii_words(text: str) -> str:
 
 
 def _parse(text: str) -> Numbering:
-    aired = _air_date(text)
+    aired = _air_date(_BRACKETS.sub(" ", text))
     for pattern in _EXACT:
         if found := pattern.search(text):
             return Numbering((int(found[1]),), _range(found[2], found[3]), aired=aired)
     if found := _SPECIAL.search(text):
         return Numbering((0,), (int(found[1]),), aired=aired)
-    if found := _YEAR_ROUND.search(text):
+    without_date = _AIR_DATE.sub(" ", text) if aired is not None else text
+    if (found := _YEAR_ROUND.search(without_date)) and parse_session(text) is not None:
         return Numbering((int(found[1]),), aired=aired, round_number=int(found[2]))
+    seasons = _seasons(without_date)
+    episodes = _episodes(_without_seasons(without_date))
+    if seasons or episodes:
+        return Numbering(seasons, episodes, aired=aired)
     if aired is not None:
-        return Numbering((aired.year,), aired=aired)
-    return Numbering(_seasons(text), _episodes(_without_seasons(text)))
+        return Numbering(aired=aired)
+    return Numbering()
 
 
 def _air_date(text: str) -> date | None:

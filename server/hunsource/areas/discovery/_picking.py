@@ -1,5 +1,6 @@
 """Picks the video of a movie or an episode from the files of a torrent."""
 
+import re
 from collections.abc import Iterable
 
 from hunsource.areas.discovery._model import ListedEpisode
@@ -19,6 +20,29 @@ from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Episode, Media
 
 _NO_MATCH, _BY_ABSOLUTE_NUMBER, _BY_SEASON = 0, 1, 2
+_EVENT_PREFIX = re.compile(r"^(.+?)\s*\([^)]+\)\s*$")
+# Hungarian stems for English Grand Prix country names when neither date nor round number is given.
+_EVENT_ALIASES = {
+    "australia": ("ausztral",),
+    "austria": ("osztrak",),
+    "azerbaijan": ("azeri", "azerbajdzsan"),
+    "belgium": ("belga",),
+    "canada": ("kanada",),
+    "catalunya": ("katalon",),
+    "china": ("kinai",),
+    "great": ("brit", "angol", "nagy"),
+    "britain": ("brit", "angol", "britannia"),
+    "hungary": ("magyar",),
+    "italy": ("olasz",),
+    "mexico": ("mexiko",),
+    "netherlands": ("holland",),
+    "qatar": ("katar",),
+    "saudi": ("szaud",),
+    "singapore": ("szingapur",),
+    "spain": ("spanyol",),
+    "united": ("usa", "amerikai"),
+    "states": ("usa", "amerikai"),
+}
 
 
 def list_episodes(torrent: Torrent) -> tuple[ListedEpisode, ...]:
@@ -30,23 +54,21 @@ def list_episodes(torrent: Torrent) -> tuple[ListedEpisode, ...]:
         if is_extra(_folders(file), file.name):
             continue
         own = parse_file_numbering(file.name)
-        aired = own.aired or by_name.aired
-        round_num = own.round_number or by_name.round_number
-        if aired is not None:
-            key = (aired.year, aired.month * 100 + aired.day)
-            listed = ListedEpisode(*key, file, aired=aired)
-        elif round_num is not None:
-            season = own.season or by_name.season or 1
-            key = (max(season, 1), round_num)
-            listed = ListedEpisode(*key, file)
-        else:
-            numbers = own.episodes or _folder_episodes(file)
-            if not numbers:
-                continue
+        numbers = own.episodes or _folder_episodes(file)
+        if numbers and by_name.round_number is None:
             seasons = (own.season, _folder_season(file, nothing_known), by_name.season, 1)
             season = next(season for season in seasons if season is not None)
             key = (max(season, 1), numbers[0])
+            listed = ListedEpisode(*key, file, aired=own.aired)
+        elif (round_num := own.round_number or by_name.round_number) is not None:
+            season = own.season or by_name.season or 1
+            key = (max(season, 1), round_num)
             listed = ListedEpisode(*key, file)
+        elif (aired := own.aired or by_name.aired) is not None:
+            key = (aired.year, aired.month * 100 + aired.day)
+            listed = ListedEpisode(*key, file, aired=aired)
+        else:
+            continue
         if key not in found or file.size > found[key].file.size:
             found[key] = listed
     # A number in the name of a single video may be part of the title, e.g. "Ocean's 8".
@@ -121,8 +143,6 @@ def _has_many_seasons(files: Iterable[TorrentFile], media: Media) -> bool:
 def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool) -> int:
     own = parse_file_numbering(file.name)
     by_torrent = parse_numbering(torrent.name)
-    if (dated := _match_event(torrent, file, own, by_torrent, media)) != _NO_MATCH:
-        return dated
     episodes = own.episodes or _folder_episodes(file)
     own_season = _season(own, media)
     folder_season = _folder_season(file, media)
@@ -146,17 +166,22 @@ def _match(torrent: Torrent, file: TorrentFile, media: Media, many_seasons: bool
     )
     if not starts_again and _absolute_numbers(torrent, media) & set(episodes):
         return _BY_ABSOLUTE_NUMBER
-    return _NO_MATCH
+    return _match_event(torrent, file, own, by_torrent, episodes, media)
 
 
 def _match_event(
-    torrent: Torrent, file: TorrentFile, own: Numbering, by_torrent: Numbering, media: Media
+    torrent: Torrent,
+    file: TorrentFile,
+    own: Numbering,
+    by_torrent: Numbering,
+    episodes: tuple[int, ...],
+    media: Media,
 ) -> int:
-    """Matches dated broadcasts (YYYY.MM.DD) and motorsport rounds (2026.R21 / 2026x21)."""
-    aired = own.aired or by_torrent.aired
+    """Matches dated broadcasts (YYYY.MM.DD), motorsport rounds (2026.R21 / 2026x21) and named events."""
+    # A regular season pack with a date in its torrent name must match each file by episode number, not date.
+    is_year_season = media.episodes[0].season is not None and media.episodes[0].season >= 1900
+    aired = own.aired or (None if episodes and not is_year_season else by_torrent.aired)
     round_num = own.round_number or by_torrent.round_number
-    if aired is None and round_num is None:
-        return _NO_MATCH
     wanted_session = parse_session(media.episode_title) if media.episode_title else None
     if wanted_session is not None and is_pre_or_post_session(file.name):
         return _NO_MATCH
@@ -172,7 +197,39 @@ def _match_event(
         wanted_seasons = {episode.season for episode in media.episodes if episode.season is not None}
         if year in wanted_seasons and _sessions_match(wanted_session, found_session):
             return _BY_SEASON
+    if (
+        media.round_number is not None
+        and aired is None
+        and round_num is None
+        and _matches_event_name(torrent.name, file.name, media, wanted_session, found_session)
+    ):
+        return _BY_ABSOLUTE_NUMBER
     return _NO_MATCH
+
+
+def _matches_event_name(
+    torrent_name: str,
+    file_name: str,
+    media: Media,
+    wanted_session: str | None,
+    found_session: str | None,
+) -> bool:
+    """For racing uploads without a date or round number, e.g. 'Forma.1.2026.Las.Vegasi.Nagydij.Verseny'."""
+    if not media.episode_title or not _sessions_match(wanted_session, found_session):
+        return False
+    if not (found := _EVENT_PREFIX.match(media.episode_title)):
+        return False
+    event_words = plain(found[1]).split()
+    if not event_words:
+        return False
+    words = plain(f"{torrent_name} {file_name}").split()
+    wanted_years = {str(episode.season) for episode in media.episodes if episode.season is not None}
+    if not (wanted_years & set(words)):
+        return False
+    return all(
+        any(word.startswith(stem) for stem in (token, *_EVENT_ALIASES.get(token, ())) for word in words)
+        for token in event_words
+    )
 
 
 def _sessions_match(wanted: str | None, found: str | None) -> bool:

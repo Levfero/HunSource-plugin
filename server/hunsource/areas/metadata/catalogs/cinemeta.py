@@ -3,7 +3,7 @@
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from hunsource.areas.metadata.catalogs.base import Catalog
@@ -88,6 +88,12 @@ def _parse_date(raw: object) -> date | None:
     if not isinstance(raw, str) or len(raw) < 10:
         return None
     try:
-        return date.fromisoformat(raw[:10])
+        if len(raw) > 10:
+            moment = datetime.fromisoformat(raw)
+            # US evening/late-night shows are stored in UTC as early next morning (e.g. 07:00Z / 07:30Z).
+            if moment.hour or moment.minute:
+                return (moment - timedelta(hours=9)).date()
+            return moment.date()
+        return date.fromisoformat(raw)
     except ValueError:
         return None

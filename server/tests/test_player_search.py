@@ -166,6 +166,20 @@ def test_settings_button_of_the_player_opens_the_web_page(run_server):
         (torrent("Anime", "Anime - 01.mkv", "Anime - 02.mkv", "NCOP 03.mkv"), [(1, 1), (1, 2)]),
         (torrent("Sorozat", "2. évad/01.avi", "1. évad/01.avi", "1. évad/02.avi"), [(1, 1), (1, 2), (2, 1)]),
         (torrent("Film", "Film.mkv", "Sample/sample.mkv"), []),
+        (torrent("Avatar.2009.R5.DVDRip.XviD", "Avatar.2009.R5.DVDRip.XviD.avi"), []),
+        (torrent("Death.Race.2008.1080p.BluRay", "Death.Race.2008.1080p.BluRay.mkv"), []),
+        (torrent("Anime", "[2019.07.10] Anime - 01.mkv", "[2019.07.10] Anime - 02.mkv"), [(1, 1), (1, 2)]),
+        (
+            torrent(
+                "Sorozat.2024.03.04.1080p",
+                "Sorozat - 01.mkv",
+                "Sorozat - 02.mkv",
+                "Sorozat - 03.mkv",
+                "Sorozat - 04.mkv",
+            ),
+            [(1, 1), (1, 2), (1, 3), (1, 4)],
+        ),
+        (torrent("Sorozat.S01E05.2024.03.04.1080p", "Sorozat.S01E05.2024.03.04.1080p.mkv"), [(1, 5)]),
         (
             torrent(
                 "Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG",

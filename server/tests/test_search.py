@@ -130,9 +130,9 @@ def test_torrent_has_to_be_about_the_title(name, media, expected):
 
 def test_formula1_episodes_are_found_across_both_imdb_ids_and_naming_styles(run_server, ncore, catalogs):
     videos = [
-        {"season": 2026, "episode": 1, "name": "Las Vegas (Qualifying)", "released": "2026-11-20T04:00:00Z"},
-        {"season": 2026, "episode": 2, "name": "Las Vegas (Race)", "released": "2026-11-21T04:00:00Z"},
-        {"season": 2026, "episode": 3, "name": "Abu Dhabi (Qualifying)", "released": "2026-12-05T14:00:00Z"},
+        {"season": 2026, "episode": 1, "name": "Las Vegas (Qualifying)", "released": "2026-11-20T13:00:00Z"},
+        {"season": 2026, "episode": 2, "name": "Las Vegas (Race)", "released": "2026-11-21T13:00:00Z"},
+        {"season": 2026, "episode": 3, "name": "Abu Dhabi (Qualifying)", "released": "2026-12-05T13:00:00Z"},
         {"season": 2026, "episode": 4, "name": "Abu Dhabi (Race)", "released": "2026-12-06T13:00:00Z"},
     ]
     catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {

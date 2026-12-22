@@ -262,13 +262,16 @@ def test_next_episode_in_the_same_torrent(pack, video, following):
 @pytest.mark.parametrize(
     ("name", "aired", "round_number", "seasons"),
     [
-        ("Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv", date(2026, 12, 6), None, [2026]),
+        ("Formula1.2026.12.06.Abu.Dhabi.Futam.HDTV.720p.x264.Hun-BLG.mkv", date(2026, 12, 6), None, []),
         ("Formula.1.2026.R21.2160p.Las.Vegas.Race.F1TV.UHD.mkv", None, 21, [2026]),
         ("jvc-f1.2026.r21.ver.hdtv.1080i.mkv", None, 21, [2026]),
+        ("jvc-f1.2026.r03.2.szab.hdtv.1080i.mkv", None, 3, [2026]),
         ("Formula1.2026.R03.Japan.2.Szabadedzes.HDTV.HUN.1080i.H.264-JVC", None, 3, [2026]),
         ("Formula.1.2026x21.Las.Vegas.Race.SkyF1HD.1080p", None, 21, [2026]),
-        ("The.Daily.Show.2026.05.12.1080p.WEB.h264.mkv", date(2026, 5, 12), None, [2026]),
+        ("The.Daily.Show.2026.05.12.1080p.WEB.h264.mkv", date(2026, 5, 12), None, []),
         ("Film.2024.1080p.BluRay.x264.mkv", None, None, []),
+        ("Avatar.2009.R5.DVDRip.XviD", None, None, []),
+        ("Avatar.2009.R5.DVDRip.XviD.mkv", None, None, []),
         ("Code Geass Hangyaku no Lelouch R2 - 02.mkv", None, None, [2]),
     ],
 )
@@ -279,6 +282,56 @@ def test_dated_and_round_names(name, aired, round_number, seasons):
         round_number,
         seasons,
     )
+
+
+def test_anime_with_date_in_name_keeps_its_episode_number():
+    for file_name in (
+        "[2019.07.10] Anime - 02.mkv",
+        "[2019.07.10] Anime 02.mkv",
+        "2019.07.10 Anime - 02.mkv",
+    ):
+        numbering = parse_file_numbering(file_name)
+        assert (list(numbering.seasons), list(numbering.episodes)) == ([], [2])
+        pack = torrent("Anime", file_name)
+        assert pick_file(pack, episode(1, 2)) is not None
+
+
+def test_season_pack_with_date_in_torrent_name_picks_exact_episode():
+    pack = torrent(
+        "Sorozat.2024.03.04.1080p",
+        "Sorozat - 01.mkv",
+        "Sorozat - 02.mkv",
+        "Sorozat - 03.mkv",
+        "Sorozat - 04.mkv",
+    )
+    picked = pick_file(pack, episode(1, 2, aired=date(2024, 3, 4)))
+    assert picked is not None
+    assert picked.name == "Sorozat - 02.mkv"
+
+
+def test_formula1_without_date_or_round_matches_by_year_event_and_session():
+    vegas_hu = torrent(
+        "Forma.1.2026.Las.Vegasi.Nagydij.Verseny.HDTV.1080p",
+        "Forma.1.2026.Las.Vegasi.Nagydij.Verseny.HDTV.1080p.mkv",
+    )
+    vegas_quali = torrent(
+        "Forma.1.2026.Las.Vegasi.Nagydij.Idomero.HDTV.1080p",
+        "Forma.1.2026.Las.Vegasi.Nagydij.Idomero.HDTV.1080p.mkv",
+    )
+    hungary_hu = torrent(
+        "Forma.1.2026.Magyar.Nagydij.Futam.HDTV.720p",
+        "Forma.1.2026.Magyar.Nagydij.Futam.HDTV.720p.mkv",
+    )
+    wanted_vegas = episode(
+        2026, 114, aired=date(2026, 11, 21), episode_title="Las Vegas (Race)", round_number=21
+    )
+    wanted_hungary = episode(
+        2026, 64, aired=date(2026, 7, 26), episode_title="Hungary (Race)", round_number=11
+    )
+    assert pick_file(vegas_hu, wanted_vegas) is not None
+    assert pick_file(vegas_quali, wanted_vegas) is None
+    assert pick_file(hungary_hu, wanted_hungary) is not None
+    assert pick_file(hungary_hu, wanted_vegas) is None
 
 
 @pytest.mark.parametrize(
@@ -298,6 +351,8 @@ def test_dated_and_round_names(name, aired, round_number, seasons):
         ("Formula1.2026.R03.Japan.2.Szabadedzes.HDTV.HUN.1080i.H.264-JVC", "practice_2"),
         ("Formula.1.2026.R02.China.Sprint.Idomero.HDTV.720p.x264.Hun-BLG", "sprint_qualifying"),
         ("Formula.1.2026.R02.China.Sprint.Futam.HDTV.720p.x264.Hun-BLG", "sprint"),
+        ("Formula1.2026.R17.Szingapur.Sprintidomero.HDTV.HUN.1080i.H.264-JVC", "sprint_qualifying"),
+        ("Formula1.2026.R04.Miami.Sprintfutam.HDTV.HUN.1080i.H.264-JVC", "sprint"),
         ("01.Pre-Race.Buildup.mp4", None),
         ("02.Race.Session.mp4", "race"),
         ("03.Post-Race.Analysis.mp4", None),

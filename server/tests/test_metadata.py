@@ -149,18 +149,18 @@ async def test_year_seasons_extract_air_date_title_and_round_without_bogus_absol
     metadata, catalogs
 ):
     videos = [
-        {"season": 2025, "episode": 1, "name": "Australia (Race)", "released": "2025-03-16T04:00:00.000Z"},
+        {"season": 2025, "episode": 1, "name": "Australia (Race)", "released": "2025-03-16T13:00:00.000Z"},
         {
             "season": 2026,
             "episode": 1,
             "name": "Bahrain Pre-Season Testing 1 - Day 1",
             "released": "2026-02-11T13:00:00.000Z",
         },
-        {"season": 2026, "episode": 14, "name": "Australia (Race)", "released": "2026-03-08T04:00:00.000Z"},
-        {"season": 2026, "episode": 18, "name": "China (Qualifying)", "released": "2026-03-14T07:00:00.000Z"},
-        {"season": 2026, "episode": 19, "name": "China (Race)", "released": "2026-03-15T07:00:00.000Z"},
-        {"season": 2026, "episode": 21, "name": "Japan (Practice 2)", "released": "2026-03-27T06:00:00.000Z"},
-        {"season": 2026, "episode": 24, "name": "Japan (Race)", "released": "2026-03-29T05:00:00.000Z"},
+        {"season": 2026, "episode": 14, "name": "Australia (Race)", "released": "2026-03-08T13:00:00.000Z"},
+        {"season": 2026, "episode": 18, "name": "China (Qualifying)", "released": "2026-03-14T13:00:00.000Z"},
+        {"season": 2026, "episode": 19, "name": "China (Race)", "released": "2026-03-15T13:00:00.000Z"},
+        {"season": 2026, "episode": 21, "name": "Japan (Practice 2)", "released": "2026-03-27T13:00:00.000Z"},
+        {"season": 2026, "episode": 24, "name": "Japan (Race)", "released": "2026-03-29T13:00:00.000Z"},
     ]
     catalogs.answers["v3-cinemeta.strem.io/meta/series/tt6758316.json"] = {
         "meta": {"name": "Formula 1", "releaseInfo": "1950-", "videos": videos}
@@ -174,3 +174,23 @@ async def test_year_seasons_extract_air_date_title_and_round_without_bogus_absol
     testing = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt6758316", 2026, 1)))
     assert testing.aired == date(2026, 2, 11)
     assert testing.round_number is None
+
+
+async def test_cinemeta_late_night_utc_timestamps_use_broadcast_date(metadata, catalogs):
+    videos = [
+        {"season": 11, "episode": 117, "name": "Bruce Springsteen", "released": "2026-05-21T07:30:00.000Z"},
+        {
+            "season": 11,
+            "episode": 118,
+            "name": "A Goodbye Celebration",
+            "released": "2026-05-22T07:30:00.000Z",
+        },
+        {"season": 11, "episode": 119, "name": "Date Only", "released": "2026-05-25T00:00:00.000Z"},
+    ]
+    catalogs.answers["v3-cinemeta.strem.io/meta/series/tt3697842.json"] = {
+        "meta": {"name": "The Late Show with Stephen Colbert", "videos": videos}
+    }
+    finale = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3697842", 11, 118)))
+    assert finale.aired == date(2026, 5, 21)
+    date_only = await metadata.add_numbers(await metadata.identify(MediaId("imdb", "tt3697842", 11, 119)))
+    assert date_only.aired == date(2026, 5, 25)
