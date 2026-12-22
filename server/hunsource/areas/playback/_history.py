@@ -106,6 +106,17 @@ class History:
             for other, progress in self._viewings.items()
         )
 
+    def plays_another(self, user_id: str, info_hash: str) -> bool:
+        """Whether a player of this user is reading something right now, but nothing from this torrent.
+
+        What was stopped does not count: an external player may get the next subtitle before the video.
+        """
+        oldest = time.monotonic() - _JUST_STARTED_SECONDS
+        return self._latest(user_id, {info_hash}, _PLAYING_SECONDS) is None and any(
+            viewing.user_id == user_id and (progress.connections > 0 or progress.asked_at >= oldest)
+            for viewing, progress in self._viewings.items()
+        )
+
     def active(self) -> list[Playing]:
         """What is being watched now."""
         oldest = time.monotonic() - _ACTIVE_SECONDS

@@ -18,6 +18,7 @@ from hunsource.core.errors import Forbidden, NotFound, TooMany, Unavailable
 logger = logging.getLogger(__name__)
 
 _WAIT_FOR_START_SECONDS = 0.4
+_WAIT_FOR_SWITCH_SECONDS = 5  # some players ask for the subtitle before the video
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
 
 
@@ -96,6 +97,22 @@ class Playback:
 
     async def watched(self, limit: int = 100) -> list[Watched]:
         return await self._history.recent(limit)
+
+    async def check_subtitle(self, token: str, viewer: str, *, may_borrow: bool) -> None:
+        """Refuses a subtitle that would start a torrent which is not the one being watched.
+
+        If the played video has no subtitles, Nuvio on TVs takes those of every other source in the
+        list, and downloads them one after the other to compare them.
+        """
+        target = self._links.read(token)
+        if may_borrow and not self._discovery.needs_whole_torrent(target.tracker_id):
+            return
+        torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
+        info_hash = torrent.info_hash
+        if self._engine.has_torrent(info_hash) or not self._history.plays_another(viewer, info_hash):
+            return
+        if await self._history.now_playing(viewer, {info_hash}, _WAIT_FOR_SWITCH_SECONDS) is None:
+            raise Forbidden("Ez a felirat egy másik torrentben van, nem abban, amit nézel.")
 
     async def open(
         self,

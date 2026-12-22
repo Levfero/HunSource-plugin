@@ -33,6 +33,7 @@ If a release has no separate Hungarian subtitle file of its own, HunSource can o
 
 - **Where to set it:** **Stream list → Subtitles → Hungarian subtitles from another torrent if the watched one has none**. Off by default.
 - **Things to keep in mind:**
-  - The other torrent's subtitle file is only downloaded if you actually pick it in your player.
+  - The other torrent's subtitle file is only downloaded when the player asks for it: when you pick it, or when the player picks a subtitle by itself.
+  - Nuvio on TVs (webOS, Tizen) collects the subtitles of **every** source in the list if the watched one has none. With borrowing turned off, HunSource refuses these, so other torrents never start by themselves.
   - Because it was made for a different release, it may be **out of sync** (adjustable with your player's subtitle delay).
   - That other torrent also has to be seeded afterwards — which is why HunSource never borrows from trackers that require downloading the entire torrent (so a 100 KB subtitle never triggers a 20 GB download).

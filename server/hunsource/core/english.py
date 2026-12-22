@@ -171,6 +171,9 @@ ENGLISH: dict[str, str] = {
     "Másik forrásból - {tracker}": "From another source - {tracker}",
     "{origin}{number} (konvertált){forced}": "{origin}{number} (converted){forced}",
     "Ez a fájl nem felirat.": "This file is not a subtitle.",
+    "Ez a felirat egy másik torrentben van, nem abban, amit nézel.": (
+        "This subtitle is in another torrent, not in the one you are watching."
+    ),
     "A felirat túl nagy az átalakításhoz.": "The subtitle is too large to be converted.",
     "A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.": (
         "The VPN is not connected: only what has already been downloaded can be played."
