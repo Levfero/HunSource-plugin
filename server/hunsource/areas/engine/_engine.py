@@ -49,6 +49,7 @@ class StoredTorrent:
     full_size: int
     is_whole: bool  # everything is downloaded, not only what is watched
     in_use: bool
+    idle_seconds: float  # since it was last read; 0 while somebody is reading it
     peers: int
     uploaded: int  # since it was added
     download_rate: int  # bytes per second
@@ -102,7 +103,11 @@ class _Loaded:
 
     @property
     def in_use(self) -> bool:
-        return bool(self.windows) or time.monotonic() - self.last_read < _KEEP_PEERS_SECONDS
+        return bool(self.windows) or self.idle_seconds < _KEEP_PEERS_SECONDS
+
+    @property
+    def idle_seconds(self) -> float:
+        return 0 if self.windows else time.monotonic() - self.last_read
 
 
 class Engine:
@@ -207,6 +212,7 @@ class Engine:
                         full_size=status.total,
                         is_whole=loaded.whole,
                         in_use=loaded.in_use,
+                        idle_seconds=loaded.idle_seconds,
                         peers=status.num_peers,
                         uploaded=status.all_time_upload,
                         download_rate=status.download_payload_rate,

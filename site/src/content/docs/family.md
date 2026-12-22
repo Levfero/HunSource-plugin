@@ -45,7 +45,7 @@ A **Felhasználók** és a **Lejátszó** oldalon mindig látszik, mennyi tárhe
 - **Teljes letöltésű trackernél** (vagy teljes letöltésre állított torrentnél) a teljes torrentméret számít bele, egyébként a ténylegesen letöltött rész.
 - **Ami már le van töltve** (akár más felhasználó töltötte le), az **0 GiB**-ot foglal a keretből, és betelt kerettel is bármikor lejátszható.
 - A keretbe nem férő találatokat a lejátszó elrejti, és egy `⚠️` sorban kiírja a maradék keretet (egyébként pedig a lista alján lévő **💾 HunSource** kártyán mindig látszik a fennmaradó keret).
-- Ha egy korlátos felhasználó torrentjét a tracker szerint már nem kell seedelni, a napi (vagy kézi) takarítás a megszokott megőrzési idő kivárása nélkül törli, hogy hamar felszabaduljon a kerete.
+- Ha egy korlátos felhasználó torrentjét a tracker szerint már nem kell seedelni, a napi (vagy kézi) takarítás a megszokott megőrzési idő kivárása nélkül törli, hogy hamar felszabaduljon a kerete. Ha közben valaki más épp nézi, a szerver megvárja, amíg befejezi, és utána törli.
 
 **Példa:** Béla kerete `50` GiB. Ha egy részleges letöltésű trackeren elindít egy 4 GB-os sorozatrészt egy 80 GB-os csomagból, csak 4 GB számít bele. Ha viszont egy teljes letöltést kérő trackeren elindít egy 40 GB-os csomagot, rögtön 40 GB foglalódik a keretéből — így 10 GB marad neki, és a 10 GB-nál nagyobb új filmek rejtve lesznek, amíg egy régi le nem törlődik.
 

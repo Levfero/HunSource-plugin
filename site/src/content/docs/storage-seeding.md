@@ -30,6 +30,7 @@ A **Szerver → Tárhely** kártyán állíthatod be, meddig maradjanak a lemeze
 
 További két beállítás ugyanitt:
 - **Legfeljebb ennyi helyet foglaljon (GiB):** ha az összes letöltött torrent túllépi ezt a méretet, a takarítás a legrégebben nézett, már nem seed-köteles torrenteket a megőrzési idő előtt is törli, amíg a korlát alá nem csökken.
+- **Amit épp néz valaki, az nem törlődik.** Ha a takarításkor lenne esedékes, a szerver megvárja a lejátszás végét, és utána törli. Szünet közben sem tűnik el: a lejátszást akkor tekinti befejezettnek, ha fél órája senki nem olvasta a torrentet.
 - **A napi törlés ideje:** alapból hajnali `04:00`. Ha a szerver akkor nem futott, a következő indulás után 10 perccel pótolja.
 
 **Példa:** `14` napos megőrzés és `200` GiB globális korlát mellett a filmek két hétig megmaradnak, de ha egy mozis hétvége után 240 GiB gyűlik össze, a hajnali takarítás törli a legrégebbi, már letelt seedelésű filmeket, amíg 200 GiB alá nem megy.

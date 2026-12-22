@@ -4,7 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 from hunsource.areas.accounts import Rights
 from hunsource.areas.engine import read_torrent
-from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at
+from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at, next_cleanup
+from hunsource.core.clock import to_local, to_utc
 from hunsource.core.texts import Text
 from tests.swarm import PIECE, Swarm, torrent_file
 
@@ -70,6 +71,7 @@ def test_partial_progress_and_shared_downloaded_marker(run_server, ncore, tmp_pa
 
 def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, tmp_path, monkeypatch):
     monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.retention._service._PAUSE_SECONDS", 0)
     with (
         Swarm(tmp_path / "seed1", "Film.Egy.2024.1080p", {"film.mkv": 20 * PIECE}) as movie1,
         Swarm(tmp_path / "seed2", "Film.Ketto.2024.1080p", {"film.mkv": 8 * PIECE}) as movie2,
@@ -159,6 +161,7 @@ def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, 
 
 def test_manual_cleanup_endpoint_runs_on_demand(run_server, ncore, tmp_path, monkeypatch):
     monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.retention._service._PAUSE_SECONDS", 0)
     with Swarm(tmp_path / "seed", "Regi.Film.2024.1080p", {"film.mkv": 4 * PIECE}) as movie:
         ncore.add("10", movie.torrent, imdb_id=MOVIE, seeders=5)
         with run_server() as server:
@@ -282,3 +285,43 @@ def test_subtitle_does_not_start_a_whole_torrent_over_the_quota(run_server, ncor
             # Where only what is watched gets downloaded, a subtitle is nothing.
             assert server.client.get(subtitle).status_code == 200
             assert server.client.get(video).status_code == 403
+
+
+def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, tmp_path, monkeypatch):
+    """It was started by a user with a quota, so it goes as soon as possible, but not from under others."""
+    monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    tomorrow = next_cleanup(to_local(later(0)), Policy())
+    at = lambda minutes: to_utc(tomorrow + timedelta(minutes=minutes))  # noqa: E731
+    with (
+        Swarm(tmp_path / "seed1", "Film.Egy.2024.1080p", {"film.mkv": 4 * PIECE}) as movie,
+        Swarm(tmp_path / "seed2", "Film.Ketto.2024.1080p", {"film.mkv": 4 * PIECE}) as other,
+    ):
+        ncore.add("10", movie.torrent, imdb_id=MOVIE, seeders=5)
+        ncore.add("20", other.torrent, imdb_id=OTHER_MOVIE, seeders=5)
+        with run_server() as server:
+            anna = server.call(server.services.accounts.by_api_key, server.api_key)
+            bela = server.call(server.services.accounts.create, "bela")
+            limit_storage(server, anna, 1)
+            retention, engine = server.services.retention, server.services.engine
+            path = server.path(server.streams("movie", MOVIE)[0])
+            server.client.get(path)
+            ncore.settled = ["10", "20"]
+
+            server.client.get(path.replace(server.api_key, bela.api_key))
+            # Bela has paused it, and the player has closed the connection.
+            (loaded,) = engine._loaded.values()
+            loaded.last_read -= 20 * 60
+            assert server.call(retention.clean_up_if_time, at(1)) == []
+            assert server.call(retention.clean_up_if_time, at(6)) == []
+
+            # Whatever becomes due meanwhile waits for the next day.
+            server.client.get(server.path(server.streams("movie", OTHER_MOVIE)[0]))
+            for torrent in engine._loaded.values():
+                torrent.last_read -= 20 * 60
+            asked = ncore.owed_requests
+            assert server.call(retention.clean_up_if_time, at(40)) == ["Film.Egy.2024.1080p"]
+            assert ncore.owed_requests == asked + 1  # the tracker was not asked while he was watching
+            for torrent in engine._loaded.values():
+                torrent.last_read -= 20 * 60
+            assert server.call(retention.clean_up_if_time, at(60)) == []
+            assert server.call(retention.clean_up_if_time, at(24 * 60 + 1)) == ["Film.Ketto.2024.1080p"]
