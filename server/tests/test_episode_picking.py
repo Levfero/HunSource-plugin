@@ -126,6 +126,7 @@ ARAGOTO = torrent(
 )
 ONE_PIECE = torrent("One Piece Batch", "One Piece - 891.mkv", "One Piece - 892.mkv", "One Piece - 893.mkv")
 ONE_PIECE_21 = torrent("One Piece Season 21", "One.Piece.S21E01.1080p.mkv", "One.Piece.S21E02.1080p.mkv")
+ONE_PIECE_18 = torrent("One Piece S18 720p", *(f"x/One Piece - {n} [720p].mkv" for n in (747, 752, 781)))
 AOT_OVA = torrent("Shingeki no Kyojin OVA", *(f"Shingeki no Kyojin OVA - {n:02}.mkv" for n in range(1, 9)))
 AOT_FINAL = torrent(
     "[Erai-raws] Shingeki no Kyojin The Final Season",
@@ -168,6 +169,14 @@ CODE_GEASS = torrent(
         (torrent("One Piece S02 720p", "x/One Piece - 62.mkv", "x/One Piece - 63.mkv"), episode(5, 1, absolute=62), "62"),
         (torrent("Naruto Shippuden", "Naruto Shippuden - 500.mkv"), episode(22, 42, absolute=500), "500"),
         (torrent("Dragon.Ball.Z.S01-S09", "Dragon.Ball.Z.E141.BDrip.mkv"), episode(5, 2, absolute=141), "E141"),
+        # The season is given, but the files are still counted from the beginning.
+        (ONE_PIECE_18, episode(18, 6, absolute=752), "752"),
+        (ONE_PIECE_18, episode(19, 2, absolute=781), "781"),
+        (ONE_PIECE_18, episode(18, 7, absolute=753), None),
+        (torrent("One Piece", "Season 17/One Piece - 746.mkv", "Season 18/One Piece - 752.mkv"), episode(18, 6, absolute=752), "752"),
+        (torrent("x", "One.Piece.S24E1174.1080p.WEB.H264-SENPAI.mkv"), episode(23, 19, absolute=1174), "E1174"),
+        (torrent("Anime S02", "Anime - 13.mkv", "Anime - 14.mkv"), episode(2, 2, absolute=14), None),
+        (torrent("Anime", "Season 1/105.mkv", "Season 2/201.mkv"), episode(5, 1, absolute=105), None),
         # Numbers start again in each season folder, so 08 is not the eighth episode of the series.
         (FAMILY_GUY, episode(2, 1, absolute=8), None),
         (FAMILY_GUY, episode(3, 1, absolute=29), "Season 3"),

@@ -40,6 +40,8 @@ def queries(media: Media) -> list[str]:
                     found.append(f"{short} {season} r{media.round_number:02}")
                 found.append(f"{short} {season}")
             else:
+                # A long series may have more torrents than what a search returns, one for each episode.
+                found += [f"{short} {e.number:02}" for e in media.episodes if e.season is None]
                 found.append(f"{short} s{season:02}")
         found += [plain(title), short]
     return [query for query in dict.fromkeys(found) if len(query) > 1]

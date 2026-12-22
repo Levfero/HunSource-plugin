@@ -109,6 +109,9 @@ for the trackers. So a search opens at most 40 from each. A long series may have
 the names in the list of the tracker decide which come first. The name is only a guess: it puts a torrent behind the others,
 but does not leave it out if there is room.
 
+The list of a tracker is not complete either: about a hundred results are asked for, those with the most seeders. If the
+episode is not among them, the next search is by its name and its number from the beginning of the series ("One Piece 880").
+
 ## Catalogues may be silent
 
 Identifiers are looked up in Cinemeta, Kitsu, TVmaze, Wikidata and, with a key, TMDb. They complement each other, so if one

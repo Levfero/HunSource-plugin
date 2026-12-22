@@ -127,6 +127,10 @@ def test_unknown_identifier_is_explained_to_the_viewer(run_server):
             ),
             ["formula 1 2026 12 06", "formula 1 2026 r23", "formula 1 2026", "formula 1"],
         ),
+        (
+            Media((), ("One Piece",), (Episode(20, 3), Episode(None, 880))),
+            ["one piece 880", "one piece s20", "one piece"],
+        ),
         (Media((), ("Rurouni Kenshin",)), ["rurouni kenshin"]),
         (Media((), ("Ocean's Eleven",)), ["oceans eleven"]),
     ],
