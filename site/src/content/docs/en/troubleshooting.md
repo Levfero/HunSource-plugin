@@ -22,14 +22,24 @@ If Docker says `port is already allocated`, change the number on the **left side
 
 For 6881 both sides have to be changed, and the same number has to be set under **Server → Torrent traffic → Connecting to the other downloaders**.
 
-### “Permission denied” in the log
+### “The server may not write into the folder of the downloads”
 
-You have set a folder of your own, but the program has no right to it:
+There are results, but nothing starts to play, and the log says `Permission denied`. You have set a folder of your own, and either its path is wrong, or the program has no right to it.
 
-```sh
-sudo chown -R 1000:1000 /your/folder
-docker compose restart
-```
+1. **First see if it is on the right disk.** The size has to be that of your large disk:
+
+   ```sh
+   docker compose exec hunsource df -h /data/downloads
+   ```
+
+   If you see the size of the system disk, the path in `compose.yaml` is wrong: Docker then makes an empty folder on the system disk without a word. Correct it, then run `docker compose up -d`. On OpenMediaVault the paths of the disks start with `/srv/dev-disk-by-uuid-`.
+
+2. **Give the folder to the program**, which runs as user 1000:
+
+   ```sh
+   sudo chown -R 1000:1000 /your/folder
+   docker compose restart
+   ```
 
 ## The player does not accept the add-on
 

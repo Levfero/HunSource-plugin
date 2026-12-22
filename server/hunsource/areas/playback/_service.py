@@ -11,7 +11,7 @@ from hunsource.areas.playback._preload import Preloader
 from hunsource.areas.playback._ranges import ByteRange, parse_range
 from hunsource.areas.retention import Retention
 from hunsource.core.db import Database
-from hunsource.core.errors import Forbidden, NotFound, TooMany
+from hunsource.core.errors import Forbidden, NotFound, TooMany, Unavailable
 
 _WAIT_FOR_START_SECONDS = 0.4
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
@@ -113,6 +113,10 @@ class Playback:
             raise NotFound("A torrentben nincs ilyen fájl.")
         file = torrent.files[target.file_index]
         requested = parse_range(range_header, file.size)
+        if not self._engine.has_file(torrent.info_hash, file.index, file.size) and (
+            problem := await self._engine.storage_problem()
+        ):
+            raise Unavailable(problem)  # the player would wait for minutes, and not know why
         viewing = Viewing(viewer, torrent.info_hash, file.index) if viewer else None
         if viewing:
             if max_streams is not None and self._history.others_open(viewing) >= max_streams:

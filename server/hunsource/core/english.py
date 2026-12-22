@@ -268,6 +268,13 @@ ENGLISH: dict[str, str] = {
     "A tanúsítvány kiállítója visszautasította a kérést ({status}).": (
         "The certificate authority refused the request ({status})."
     ),
+    # Downloads
+    "A szerver nem írhat a letöltések mappájába, ezért semmi új nem indul el.": (
+        "The server may not write into the folder of the downloads, so nothing new will start."
+    ),
+    "A letöltések lemeze megtelt vagy nem érhető el, ezért semmi új nem indul el.": (
+        "The disk of the downloads is full or cannot be reached, so nothing new will start."
+    ),
     # Moving in from StremHU Source
     "Itt nincs StremHU Source adatbázis: {file}": "There is no StremHU Source database here: {file}",
     "A régi adatmappa nem írható. Dockerben a --user root kapcsolóval futtasd ezt a parancsot.": (

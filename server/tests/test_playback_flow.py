@@ -1,9 +1,11 @@
 """The whole path: tracker search, playback link, then reading the video from a real torrent."""
 
+import sys
 import time
 
 import pytest
 
+from hunsource.areas.engine import Engine
 from tests.swarm import PIECE, Swarm
 
 MOVIE = "tt1234567"
@@ -107,3 +109,47 @@ def test_tracker_problem_is_shown_to_the_viewer(run_server, ncore):
         (notice,) = server.streams("movie", MOVIE)
         assert "nCore" in notice["description"]
         assert "url" not in notice
+
+
+def test_player_learns_at_once_that_nothing_can_be_downloaded(run_server, movie, monkeypatch, tmp_path):
+    with run_server() as server:
+        (stream,) = [stream for stream in server.streams("movie", MOVIE) if "url" in stream]
+
+        def refuse(_: Engine) -> None:
+            raise PermissionError
+
+        with monkeypatch.context() as broken:
+            broken.setattr(Engine, "_try_writing", refuse)
+            answer = server.client.get(server.path(stream))
+            assert (answer.status_code, "nem írhat" in answer.json()["detail"]) == (503, True)
+            assert any("nem írhat" in item["description"] for item in server.streams("movie", MOVIE))
+        assert server.client.get(server.path(stream), headers={"Range": "bytes=0-99"}).status_code == 206
+
+        # What is already here can still be watched.
+        assert server.client.get(server.path(stream)).status_code == 200
+        monkeypatch.setattr(Engine, "_try_writing", refuse)
+        assert (
+            server.client.get(server.path(stream)).content == movie.contents["Film.2024.1080p.BluRay.HUN.mkv"]
+        )
+
+
+def test_disk_that_cannot_be_used_is_told_in_the_log_too(run_server, tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/downloads").write_text("not a folder")
+    with run_server() as server:
+        problems = server.services.log.lines(50, only_problems=True)
+        assert any("nem érhető el" in line.text for line in problems)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such permissions")
+def test_folder_of_somebody_else_is_told_in_the_log(run_server, tmp_path):
+    """The way Docker makes a missing folder: it belongs to root, and we may only look into it."""
+    folder = tmp_path / "data/downloads"
+    folder.mkdir(parents=True)
+    folder.chmod(0o500)
+    try:
+        with run_server() as server:
+            problems = server.services.log.lines(50, only_problems=True)
+            assert any("nem írhat" in line.text and str(folder) in line.text for line in problems)
+    finally:
+        folder.chmod(0o700)
