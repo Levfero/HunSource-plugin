@@ -19,7 +19,12 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "HunSource",
-      logo: { src: "../web/public/logo.svg", alt: "HunSource", replacesTitle: true },
+      logo: {
+        light: "./src/images/logo-light.svg",
+        dark: "../web/public/logo.svg",
+        alt: "HunSource",
+        replacesTitle: true,
+      },
       favicon: "/icon.svg",
       components: { SocialIcons: "./src/components/GitHub.astro" },
       customCss: ["./src/styles/theme.css"],

@@ -17,13 +17,6 @@
   --sl-color-bg-sidebar: #f4f4f5;
 }
 
-/* The logo has white letters. */
-:root[data-theme="light"] .site-title img {
-  padding: 0.35rem 0.6rem;
-  border-radius: 8px;
-  background: #0d0d11;
-}
-
 /* The fur of the puli is dark, so there is always some light behind it. */
 .hero img {
   background: radial-gradient(closest-side, rgb(37 99 235 / 45%), transparent);
