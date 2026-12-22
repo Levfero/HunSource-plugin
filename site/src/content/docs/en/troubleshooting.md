@@ -76,6 +76,8 @@ If there is a reason, a line marked with ⚠️ tells it in place of the list. T
 
 If it says nothing, your trackers do not have it. Try typing the title into the search of the player: it searches the trackers by name too.
 
+If you are sure that they have it, the **Log** shows where the search got stuck: [Why was nothing found?](../how-it-works/#why-was-nothing-found)
+
 ## The tracker refuses the login
 
 - Try the same name and password on the site of the tracker.

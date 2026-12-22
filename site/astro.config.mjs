@@ -3,7 +3,7 @@ import { defineConfig } from "astro/config";
 
 // The order of the pages. Every page exists in both languages, under the same file name.
 const PAGES = {
-  "Bemutatás|Overview": ["features"],
+  "Bemutatás|Overview": ["features", "how-it-works"],
   "Telepítés|Installation": ["install", "raspberry-nas", "windows", "switching"],
   "Beállítás|Setting up": ["setup", "catalogue", "https-vpn", "remote"],
   "Integrációk|Integrations": ["nuvio", "stremio", "kodi", "torznab"],
@@ -19,7 +19,12 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "HunSource",
-      logo: { src: "../web/public/logo.svg", alt: "HunSource", replacesTitle: true },
+      logo: {
+        light: "./src/images/logo-light.svg",
+        dark: "../web/public/logo.svg",
+        alt: "HunSource",
+        replacesTitle: true,
+      },
       favicon: "/icon.svg",
       components: { SocialIcons: "./src/components/GitHub.astro" },
       customCss: ["./src/styles/theme.css"],

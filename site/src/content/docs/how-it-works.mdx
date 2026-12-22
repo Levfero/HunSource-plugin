@@ -1,0 +1,179 @@
+---
+title: Hogyan működik?
+description: Mi történik egy kattintás után, melyik katalógusban mit néz meg a HunSource, és hogyan találja meg a jó fájlt.
+---
+
+import Flow from "../../components/Flow.astro";
+
+## Ki mit csinál?
+
+A böngészés és a lejátszás két külön kiegészítőtől jön. A **katalógus** mutatja meg, miket nézhetsz, a **HunSource** pedig megkeresi, honnan játszható le.
+
+<Flow
+  steps={[
+    { title: "Katalógus", text: "AIOMetadata vagy Cinemeta: borítók, leírások, részek listája" },
+    { title: "Lejátszó", text: "Nuvio, Stremio vagy Kodi" },
+    { title: "HunSource", text: "megkeresi a trackereiden, és letölti a többi letöltőtől", kind: "own" },
+  ]}
+  arrows={["mit nézhetsz", "melyiket kéred"]}
+  caption="A lejátszó csak egy azonosítót küld, például tt0988824:1:5. Címet, borítót és leírást nem."
+/>
+
+A HunSource nem kérdezi meg az AIOMetadatát, és az AIOMetadata sem tud a HunSource-ról. Csak a lejátszód ismeri mindkettőt.
+
+## Egy kattintás útja
+
+<Flow
+  steps={[
+    { title: "1. Kérés", text: "a lejátszó elküldi az azonosítót" },
+    { title: "2. Értelmezés", text: "melyik film vagy rész ez, milyen számokon ismert", kind: "own" },
+    { title: "3. Trackerek", text: "egyszerre keres mindegyiken", kind: "own" },
+  ]}
+/>
+
+<Flow
+  steps={[
+    { title: "4. Kiválasztás", text: "a torrentben melyik a kért fájl", kind: "own" },
+    { title: "5. Sorrend", text: "összevonás, szűrés, rendezés a te beállításaid szerint", kind: "own" },
+    { title: "6. Lejátszás", text: "letölti, és közben már küldi is", kind: "good" },
+  ]}
+/>
+
+Ezeket a lépéseket a [Napló](../usage/#napló) oldalon is látod, minden keresésnél.
+
+## Melyik azonosítót hol nézi meg?
+
+A trackerek az **IMDb** azonosítóját ismerik (`tt…`). Ha a katalógusod mást küld, a HunSource előbb megkeresi hozzá az IMDb-azonosítót. Balról jobbra halad, és csak akkor kérdezi a következőt, ha az előző nem tudta.
+
+**IMDb**, például `tt0988824:1:5`
+
+<Flow
+  steps={[{ title: "IMDb-azonosító" }, { title: "Mehet a keresés", text: "semmit nem kell megkérdezni", kind: "good" }]}
+  arrows={["azonnal"]}
+/>
+
+**Kitsu**, például `kitsu:12:3` (anime)
+
+<Flow
+  steps={[
+    { title: "Kitsu", text: "IMDb-azonosító, címek (japánul is), részszámok" },
+    { title: "TVmaze", text: "a cím alapján" },
+  ]}
+  arrows={["ha nincs"]}
+/>
+
+**MyAnimeList**, például `mal:21:5` (anime)
+
+<Flow
+  steps={[
+    { title: "Kitsu", text: "melyik Kitsu-bejegyzés ez, onnan ugyanúgy" },
+    { title: "Wikidata", text: "IMDb-azonosító és cím" },
+  ]}
+  arrows={["ha nincs"]}
+/>
+
+**TVDB**, például `tvdb:387219:2026:8`
+
+<Flow
+  steps={[
+    { title: "TVmaze", text: "csak sorozatnál" },
+    { title: "Wikidata", text: "magyar címmel" },
+    { title: "TMDb", text: "ha megadtál kulcsot" },
+  ]}
+  arrows={["ha nincs", "ha nincs"]}
+/>
+
+**TMDb**, például `tmdb:603`
+
+<Flow
+  steps={[
+    { title: "TMDb", text: "ha megadtál kulcsot; magyar címmel" },
+    { title: "Wikidata", text: "magyar címmel" },
+  ]}
+  arrows={["ha nincs"]}
+/>
+
+Két katalógusnak ezen kívül is van dolga:
+
+| Katalógus | Mire kell még? |
+| :--- | :--- |
+| **Cinemeta** | A sorozat évadai és részei, a részek dátuma és címe. A cím és az év a név szerinti kereséshez. |
+| **TMDb** | A [korhatár](../family/) ellenőrzése. |
+
+Amit egyszer megtudott, azt egy ideig megjegyzi, így a következő résznél nem kérdezi meg újra. Ha egy katalógus nem válaszol, a keresés nélküle megy tovább.
+
+## Hogyan keres a trackereken?
+
+<Flow
+  steps={[
+    { title: "IMDb-azonosítóval", text: "minden trackeren egyszerre", kind: "own" },
+    { title: "Név szerint", text: "például „cím s02”, aztán csak a cím", kind: "own" },
+    { title: "Ellenőrzés", text: "tényleg szerepel a cím a torrent nevében?", kind: "own" },
+  ]}
+  arrows={["ha nincs lejátszható", "minden találatnál"]}
+  caption="A név szerinti keresés tartalék: sok torrenthez nincs azonosító megadva, vagy rossz van."
+/>
+
+- **Egy lassú tracker nem tart fel.** Nyolc másodpercet kap, utána a többi találatával megy tovább.
+- **Az azonos torrentek összeadódnak.** Ha ugyanaz több trackeren is fent van, egy találat lesz belőle.
+- **A FileListen és az IPTorrentsen** csak azonosítóval keres.
+- **Az nCore-on** a legseedeltebb találatok adatlapját is megnézi, onnan tudja a hangsávok és a feliratok nyelvét.
+
+## Hogyan találja meg a jó részt?
+
+Ugyanazt a részt mindenki másképp számozza. A HunSource összegyűjti a rész összes ismert számát, és bármelyiket elfogadja a fájl nevében.
+
+<Flow
+  steps={[
+    { title: "Amit a lejátszó kér", text: "One Piece, 2. évad 1. rész" },
+    { title: "Amit a HunSource tud róla", text: "S02E01, és az elejétől számolva a 62. rész", kind: "own" },
+    [
+      { title: "One.Piece.S02E01.mkv", kind: "good" },
+      { title: "One Piece - 062.mkv", kind: "good" },
+    ],
+  ]}
+/>
+
+<Flow
+  steps={[
+    { title: "Amit a lejátszó kér", text: "Forma-1, 77. évad 8. rész" },
+    { title: "Amit a HunSource tud róla", text: "2026, 8. futam, Osztrák Nagydíj, június 28.", kind: "own" },
+    [
+      { title: "Formula1.2026.06.28.Futam.mkv", kind: "good" },
+      { title: "Formula1.2026.R08.Verseny.mkv", kind: "good" },
+    ],
+  ]}
+/>
+
+| Mi alapján? | Példa a fájl nevében | Hol gyakori? |
+| :--- | :--- | :--- |
+| Évad és rész | `S02E05`, `2x05` | sorozatok |
+| Szám a sorozat elejétől | `- 062` | animék |
+| Dátum | `2026.06.28` | napi műsorok, sport |
+| Forduló | `2026.R08` | autó- és motorsport |
+
+A mintavideókat és az extrákat kihagyja. Filmnél a torrent legnagyobb videóját választja.
+
+## Mi megy ki a szerveredről?
+
+Keresés és lejátszás közben ennyi:
+
+- **A katalógusokhoz** csak a film azonosítója vagy címe. A neved, a jelszavaid és a trackereid nem.
+- **A trackerekhez** a belépésed és a keresés, ugyanúgy, mintha a böngészőben keresnél.
+- **A többi letöltőhöz** a torrentforgalom, [VPN-nel](../https-vpn/) a VPN címéről.
+
+Statisztikát a program senkinek nem küld.
+
+## Miért nem talált semmit?
+
+Nyisd meg a filmet a lejátszóban, aztán a **Napló** oldalt. A sorokból látszik, hol akadt el:
+
+| Mit látsz a naplóban? | Mit jelent? |
+| :--- | :--- |
+| Nincs **Kérés** sor | a lejátszó nem éri el a szervert, vagy régi címet használ |
+| **Nem értelmezhető azonosító** | a katalógusod ismeretlen azonosítót küld, próbálj másik katalógust |
+| **Trackerek:** mindenhol `0` | a trackereiden nincs fent |
+| **Trackerek:** zárójelben hibaüzenet | azzal a trackerrel van gond, például lejárt a belépés |
+| **Trackerek:** van szám, **Találat:** `0 lejátszható` | van torrent, de a kért rész egyikben sincs, vagy nem ismerte fel |
+
+Az utolsó esetben küldd el a naplót a [GitHubon](https://github.com/Levfero/HunSource-plugin/issues), abból kijavítható. Jelszó és kulcs nincs benne, filmcímek viszont igen.

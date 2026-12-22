@@ -76,6 +76,8 @@ Ha van oka, a lista helyén egy ⚠️ jelű sor mondja el. A gyakoribbak:
 
 Ha semmit nem ír, akkor a trackereiden nincs fent. Próbáld meg a lejátszó keresőjében a címét beírni: az a trackereken is keres, név szerint.
 
+Ha biztosan fent van, mégsem jön elő, a **Napló** megmutatja, hol akadt el: [Miért nem talált semmit?](../how-it-works/#miért-nem-talált-semmit)
+
 ## A tracker nem fogad el
 
 - Próbáld ki ugyanazt a nevet és jelszót a tracker saját oldalán.
