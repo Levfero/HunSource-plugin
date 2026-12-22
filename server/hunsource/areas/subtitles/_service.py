@@ -36,6 +36,8 @@ class Subtitles:
         file_name: str,
         range_header: str | None,
         *,
+        viewer: str,
+        may_borrow: bool,
         allowed_trackers: Collection[str] | None = None,
     ) -> bytes | Media:
         """The subtitle as UTF-8 text; a very large one as a file. The name asked for decides the format."""
@@ -43,6 +45,7 @@ class Subtitles:
         name = media.name.lower()
         if not name.endswith(SUBTITLE_EXTENSIONS):
             raise InvalidRequest("Ez a fájl nem felirat.")
+        await self._playback.check_subtitle(token, viewer, may_borrow=may_borrow)
         convert = file_name.lower().endswith(".vtt") and not name.endswith((".vtt", ".srt"))
         if not convert and media.size > _MAX_TEXT_BYTES:
             return media

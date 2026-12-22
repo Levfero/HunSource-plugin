@@ -55,7 +55,14 @@ def media_router(
         if request.method == "HEAD":  # must not start a download
             await playback.open(token, None, allowed_trackers=user.allowed_trackers)
             return Response(media_type=_content_type(file_name))
-        content = await subtitles.open(token, file_name, range_header, allowed_trackers=user.allowed_trackers)
+        content = await subtitles.open(
+            token,
+            file_name,
+            range_header,
+            viewer=user.id,
+            may_borrow=(await preferences.of(user.id)).borrow_subtitles,
+            allowed_trackers=user.allowed_trackers,
+        )
         if not isinstance(content, bytes):
             return _serve(request, content, has_range=range_header is not None)
         return Response(content, headers={"Cache-Control": "no-store"}, media_type=_content_type(file_name))

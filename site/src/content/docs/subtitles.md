@@ -33,6 +33,7 @@ Ha egy külföldi (pl. csak angol hangos) kiadásban nincs külön magyar felira
 
 - **Hol állítható?** **Streamlista → Feliratok → Magyar felirat másik torrentből, ha a nézettben nincs**. Alapból ki van kapcsolva.
 - **Mire figyelj?**
-  - Csak akkor tölti le a másik torrent feliratfájlját, amikor ténylegesen kiválasztod a lejátszóban.
+  - Csak akkor tölti le a másik torrent feliratfájlját, amikor a lejátszó kéri: ha kiválasztod, vagy ha a lejátszó magától választ feliratot.
+  - A tévés (webOS, Tizen) Nuvio a lista **összes** forrásának feliratát összeszedi, ha a nézettben nincs. Kikapcsolt kölcsönzésnél a HunSource ezeket nem adja ki, így nem indulnak el maguktól más torrentek.
   - Mivel másik kiadáshoz készült, **elcsúszhat** a képhez képest (a lejátszó felirat-eltolás funkciójával korrigálható).
   - Azt a másik torrentet is seedelni kell utána, ezért olyan trackerekről, ahol a teljes torrentet kötelező letölteni, a HunSource sosem kölcsönöz feliratot (nehogy egy 100 KB-os felirat miatt 20 GB-ot kelljen letölteni).

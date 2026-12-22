@@ -303,6 +303,31 @@ def test_subtitles_always_belong_to_the_played_torrent(run_server, two_releases)
             assert asked(server) == expected
 
 
+def test_player_cannot_start_other_torrents_for_their_subtitles(run_server, two_releases, monkeypatch):
+    """Nuvio on TVs asks for the subtitles of every source if the played one has none."""
+    monkeypatch.setattr("hunsource.areas.playback._service._WAIT_FOR_SWITCH_SECONDS", 0.1)
+
+    def torrents(server) -> int:
+        return len(server.services.engine.torrents())
+
+    with run_server() as server:
+        streams = {stream["behaviorHints"]["filename"]: stream for stream in server.streams("movie", MOVIE)}
+        urls = [
+            server.local(streams[name]["subtitles"][0]["url"]) for name in ("a.1080p.mkv", "b & c.720p.mkv")
+        ]
+        assert server.client.get(server.path(streams["c.480p.mkv"])).status_code == 200
+        assert [server.client.get(url).status_code for url in urls] == [403, 403]
+        assert torrents(server) == 1
+        # The player may stay silent for long while its buffer is full.
+        monkeypatch.setattr("hunsource.areas.playback._history._ACTIVE_SECONDS", 0)
+        assert server.client.get(urls[0]).status_code == 403
+        # Switching to another source is not a mistake.
+        server.client.head(server.path(streams["a.1080p.mkv"]))
+        assert [server.client.get(url).status_code for url in urls] == [200, 403]
+        server.prefer(borrow_subtitles=True)
+        assert server.client.get(urls[1]).status_code == 200
+
+
 def test_borrowing_has_to_be_turned_on(run_server, two_releases, monkeypatch):
     def offered(server) -> list[str]:
         bare = next(s for s in server.streams("movie", MOVIE) if "c.480p" in s["behaviorHints"]["filename"])

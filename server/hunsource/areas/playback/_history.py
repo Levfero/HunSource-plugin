@@ -106,6 +106,14 @@ class History:
             for other, progress in self._viewings.items()
         )
 
+    def plays_another(self, user_id: str, info_hash: str) -> bool:
+        """Whether this user has been watching something lately, but nothing from this torrent."""
+        others = {viewing.info_hash for viewing in self._viewings} - {info_hash}
+        return (
+            self._latest(user_id, {info_hash}, _PLAYING_SECONDS) is None
+            and self._latest(user_id, others, _PLAYING_SECONDS) is not None
+        )
+
     def active(self) -> list[Playing]:
         """What is being watched now."""
         oldest = time.monotonic() - _ACTIVE_SECONDS
