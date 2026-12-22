@@ -1,3 +1,5 @@
+import logging
+import time
 from collections.abc import AsyncGenerator, Callable, Collection
 from contextlib import aclosing
 from dataclasses import dataclass
@@ -12,6 +14,8 @@ from hunsource.areas.playback._ranges import ByteRange, parse_range
 from hunsource.areas.retention import Retention
 from hunsource.core.db import Database
 from hunsource.core.errors import Forbidden, NotFound, TooMany, Unavailable
+
+logger = logging.getLogger(__name__)
 
 _WAIT_FOR_START_SECONDS = 0.4
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
@@ -155,12 +159,14 @@ class Playback:
         whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
         chunks = self._engine.read(torrent, file.index, requested.start, requested.end, whole=whole)
         position, total = requested.start, 0
+        started = time.monotonic()
         if viewing:
             self._history.connected(viewing, 1)
         try:
             async with aclosing(chunks):
                 async for chunk in chunks:
                     if viewing and position == 0:
+                        logger.info("Lejátszás: %s, első adat %.1f s", file.name, time.monotonic() - started)
                         self._preloader.load_end(torrent, file)
                     position += len(chunk)
                     if viewing:
