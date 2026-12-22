@@ -95,6 +95,10 @@ where the whole torrent has to be downloaded.
 Animated signs can make an ASS file tens of megabytes long. Only the resulting WebVTT is kept in memory, and the event loop
 gets regular turns, so a conversion does not interrupt other viewers.
 
+Songs in these files are generated: every word, syllable or letter is an event with its own place, often one for each frame.
+Without the styling they would cover the screen, 332 at once in one real file. `_pieces.py` puts the lines together by the
+places, and leaves out what only repeats a part of a line.
+
 ## The languages of a torrent are only asked for once
 
 The technical details of a torrent do not change, so they are stored in the database for good. A search asks for the ten best

@@ -23,6 +23,7 @@ Az animéknél gyakori `.ass` és `.ssa` feliratok színeket, betűtípusokat é
 
 - A HunSource **két változatban** kínálja fel őket: eredeti formázott `.ass`-ként és menet közben **WebVTT-re konvertálva** *(konvertált)*.
 - **Nuvióban** a formázott változat kerül előre, kivéve ha a fájl 16 MB-nál nagyobb (a sok animált táblát tartalmazó, több tíz megabájtos fájlok megakaszthatják a telefonokat és tévéket — ilyenkor automatikusan a könnyű WebVTT lesz az első).
+- Az átalakított változatban **a dalok szövege is rendes sorokban jelenik meg**, akkor is, ha az eredetiben szótagonként animált.
 - Az átalakítás közben nem foglalja le a szervert: más nézők lejátszását nem akasztja meg.
 
 ## Felirat kölcsönzése másik torrentből

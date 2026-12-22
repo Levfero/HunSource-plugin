@@ -23,6 +23,7 @@ Common in anime, `.ass` and `.ssa` subtitles include colours, fonts and position
 
 - HunSource offers them in **two forms**: the original styled `.ass`, and a version converted on the fly to **WebVTT** *(converted)*.
 - **In Nuvio**, the styled version comes first unless the file is larger than 16 MB (huge files with animated signs can slow down phones and TVs — for those, the lightweight WebVTT comes first automatically).
+- In the converted version **the lyrics of songs are ordinary lines too**, even if the original animates them syllable by syllable.
 - Conversion yields regularly so it never interrupts other viewers on the server.
 
 ## Borrowing subtitles from another torrent

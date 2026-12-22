@@ -9,6 +9,8 @@ import re
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 
+from hunsource.areas.subtitles._pieces import Pieces, find_piece
+
 _TAGS = re.compile(r"\{.*?\}")
 # \p1 and above turns drawing on, \p0 turns it off; \pos and \pbo are something else.
 _DRAWING = re.compile(r"\\p(\d+)")
@@ -56,15 +58,20 @@ async def _convert(
                     raise TooLargeError
                 await asyncio.sleep(0)
     cues.read(unfinished_line + decoder.decode(b"", final=True))
-    return cues.as_vtt()
+    return await asyncio.to_thread(cues.as_vtt)
 
 
 class _Cues:
     def __init__(self) -> None:
         self._cues: list[tuple[str, str, str]] = []  # start, end, text
         self._last_by_text: dict[str, int] = {}
+        self._pieces = Pieces()
         self._in_events = False
-        self.size = 0
+        self._size = 0
+
+    @property
+    def size(self) -> int:
+        return self._size + self._pieces.size
 
     def read(self, lines: str) -> None:
         for line in map(str.strip, lines.splitlines()):
@@ -73,7 +80,14 @@ class _Cues:
             elif self._in_events and line.lower().startswith("dialogue:"):
                 fields = line.split(",", 9)
                 if len(fields) == 10 and (text := _plain_text(fields[9])):
-                    self._add(_time(fields[1]), _time(fields[2]), text)
+                    start, end = _time(fields[1]), _time(fields[2])
+                    if piece := find_piece(
+                        fields[3], text, fields[9], is_effect=fields[8].strip().lower() == "fx"
+                    ):
+                        self._pieces.add(piece, start, end)
+                    else:
+                        self._add(start, end, text)
+                        self._pieces.add_whole(fields[3], text, start, end)
 
     def _add(self, start: str, end: str, text: str) -> None:
         """Extends the previous cue with the same text if they touch.
@@ -89,9 +103,11 @@ class _Cues:
                 return
         self._last_by_text[text] = len(self._cues)
         self._cues.append((start, end, text))
-        self.size += len(text)
+        self._size += len(text)
 
     def as_vtt(self) -> str:
+        for cue in self._pieces.lines():
+            self._add(*cue)
         cues = sorted(self._cues, key=lambda cue: cue[:2])
         return "WEBVTT\n" + "".join(f"\n{start} --> {end}\n{text}\n" for start, end, text in cues)
 
