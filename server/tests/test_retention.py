@@ -58,6 +58,7 @@ def test_cleanup_is_once_a_day_at_the_chosen_hour(after, expected):
 @pytest.fixture
 def movie(tmp_path, ncore, monkeypatch):
     monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    monkeypatch.setattr("hunsource.areas.retention._service._PAUSE_SECONDS", 0)
     with Swarm(tmp_path / "seed", "Film.2024.1080p", {"film.mkv": 5 * PIECE}) as swarm:
         ncore.add("100", swarm.torrent, imdb_id=MOVIE)
         yield swarm

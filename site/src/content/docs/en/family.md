@@ -45,7 +45,7 @@ The **Users** and **Player** pages always show how much space each user's torren
 - **On whole-download trackers** (or torrents set to download everything) the entire torrent counts; otherwise what has been downloaded counts.
 - **What is already downloaded** (even if another user downloaded it) counts as **0 GiB** and can always be played, even when the quota is full.
 - Results that do not fit in the remaining quota are hidden in the player, with a `⚠️` line showing how much space is left (otherwise the **💾 HunSource** card at the bottom of the results always shows their remaining quota).
-- Once the tracker no longer requires seeding a limited user's torrent, the daily (or manual) cleanup removes it without waiting for the usual keeping period so their space frees up quickly.
+- Once the tracker no longer requires seeding a limited user's torrent, the daily (or manual) cleanup removes it without waiting for the usual keeping period so their space frees up quickly. If somebody else is watching it at that moment, the server waits until they finish, and deletes it after that.
 
 **Example:** Bela has a `50` GiB limit. Starting a 4 GB episode from an 80 GB pack on a partial-download tracker only counts 4 GB. Starting a 40 GB pack on a whole-download tracker immediately reserves 40 GB — leaving 10 GB, so new movies larger than 10 GB stay hidden until an older download is cleaned up.
 

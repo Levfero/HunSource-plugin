@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
@@ -36,6 +36,8 @@ _LOOK_SECONDS = 5 * 60  # how often to see if it is time; the computer may have 
 _ASK_AGAIN_SECONDS = 30 * 60  # how old an answer of a tracker may be on the page of the torrents
 _UNUSED = timedelta(days=90)  # how long a .torrent file stays after it was last found or played
 _NEVER = datetime.min  # noqa: DTZ901 - without a time zone, like the times from the database
+# Many players close the connection when they are paused, so that looks like the end of the movie.
+_PAUSE_SECONDS = 30 * 60
 _NOTE_SECONDS = 10 * 60  # players send several requests a minute; noting it this often is enough
 
 
@@ -108,6 +110,7 @@ class Retention:
         self._whole: dict[str, bool] = {}  # where it was chosen for the torrent itself
         self._owners: dict[str, str | None] = {}  # by info_hash: user who started it
         self._answers: dict[str, tuple[float, _Owed]] = {}  # by tracker: when it was asked, and what it said
+        self._awaited: set[str] = set()  # would have been deleted, but somebody was watching them
         self._asking: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
@@ -321,21 +324,31 @@ class Retention:
         await self._forget(info_hash)
         logger.info("Kézzel törölt torrent: %s", info_hash)
 
-    async def clean_up(self, now: datetime | None = None) -> list[str]:
-        """Deletes the torrents that are no longer needed, and returns their names."""
+    async def clean_up(
+        self, now: datetime | None = None, *, among: Collection[str] | None = None
+    ) -> list[str]:
+        """Deletes the torrents that are no longer needed, and returns their names.
+
+        One that is being watched is deleted soon after that. `among` leaves all others alone.
+        """
         now = now or utc_now()
         policy = await self.policy()
         torrents = self._engine.torrents()
         stored = sum(torrent.size for torrent in torrents)
-        candidates = await self._candidates(torrents)
+        wanted = [torrent for torrent in torrents if among is None or torrent.info_hash in among]
         # Asking a tracker is also how we learn that something is on its list.
-        if not choose([replace(c, was_listed=True) for c in candidates], stored, now, policy):
+        possible = [replace(c, was_listed=True) for c in await self._candidates(wanted)]
+        watched = {torrent.info_hash for torrent in wanted if _is_watched(torrent)}
+        self._awaited |= watched & {c.info_hash for c in choose(possible, stored, now, policy)}
+        candidates = [c for c in possible if c.info_hash not in watched]
+        if not choose(candidates, stored, now, policy):
             return []  # only ask the trackers if there is a reason to
         owed = {tracker_id: await self._owed(tracker_id) for tracker_id in {c.tracker_id for c in candidates}}
         free = [
             candidate
-            for candidate in await self._candidates(torrents)
-            if (still_owed := owed.get(candidate.tracker_id)) is not None
+            for candidate in await self._candidates(wanted)
+            if candidate.info_hash not in watched
+            and (still_owed := owed.get(candidate.tracker_id)) is not None
             and candidate.torrent_id not in still_owed
         ]
         removed: list[str] = []
@@ -344,13 +357,22 @@ class Retention:
                 await self._forget(candidate.info_hash)
                 removed.append(candidate.name)
                 logger.info("Törölt torrent: %s", candidate.name)
+            else:  # somebody has just started to watch it
+                self._awaited.add(candidate.info_hash)
         return removed
 
     async def clean_up_if_time(self, now: datetime | None = None) -> list[str]:
-        """The daily cleanup. If the server was not running at that hour, it is made up for later."""
+        """The daily cleanup. If the server was not running at that hour, it is made up for later.
+
+        In between, what somebody was watching at that time is deleted when they have finished.
+        """
         now = now or utc_now()
         if to_local(now) < next_cleanup(await self._last_cleanup(), await self.policy()):
-            return []
+            if not self._awaited:
+                return []
+            finished = self._awaited - {t.info_hash for t in self._engine.torrents() if _is_watched(t)}
+            self._awaited -= finished
+            return await self.clean_up(now, among=finished) if finished else []
         removed = await self.clean_up(now)
         keep = {(row.tracker_id, row.torrent_id) for row in (await self._sources()).values()}
         if count := await self._discovery.forget_unused(now - _UNUSED, keep=keep):
@@ -391,7 +413,7 @@ class Retention:
                 has_user_quota=row.started_by in limited,
             )
             for torrent in torrents
-            if not torrent.in_use and (row := sources.get(torrent.info_hash)) and not row.is_kept
+            if (row := sources.get(torrent.info_hash)) and not row.is_kept
         ]
 
     async def _limited_users(self) -> set[str]:
@@ -444,6 +466,10 @@ class Retention:
         self._noted.pop(info_hash, None)
         self._whole.pop(info_hash, None)
         self._owners.pop(info_hash, None)
+
+
+def _is_watched(torrent: StoredTorrent) -> bool:
+    return torrent.in_use or torrent.idle_seconds < _PAUSE_SECONDS
 
 
 def _counted_bytes(torrent: StoredTorrent) -> int:

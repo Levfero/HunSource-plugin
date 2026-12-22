@@ -30,6 +30,7 @@ Under **Server → Storage**, you decide how long torrents stay after seeding is
 
 Two more settings live here:
 - **Most space it may use (GiB):** if all torrents together exceed this limit, cleanup deletes the least recently watched, settled torrents even before the keeping period ends until usage drops below the limit.
+- **What somebody is watching is not deleted.** If its time comes during the cleanup, the server waits for the end of the playback, and deletes it after that. It does not disappear during a pause either: playback counts as finished when nobody has read the torrent for half an hour.
 - **Time of the daily cleanup:** `04:00` by default. If the server was off at that hour, it makes up for it 10 minutes after the next start.
 
 **Example:** with `14` days and a `200` GiB global limit, movies normally stay for two weeks, but if a busy weekend brings disk usage to 240 GiB, the 04:00 cleanup removes the oldest settled movies until usage is back under 200 GiB.

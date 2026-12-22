@@ -61,6 +61,10 @@ only ever confirms that something is settled.
 Deleting happens once a day, at a set hour, and the trackers are asked again right before it. Changing the settings never
 deletes anything on the spot, so there is time to change them back or to keep a torrent.
 
+A torrent belongs to whoever started it. If that user has a storage limit, it goes as soon as it is settled, even if others
+have watched it since. Only a playback that is still going on holds it up, and it is deleted right after that, not a day
+later. A paused player often closes its connection, so half an hour without reading counts as the end.
+
 ## A wrong episode is worse than a missing one
 
 Anime episodes are numbered by season or from the beginning of the series, and catalogues do not always agree. A number is
