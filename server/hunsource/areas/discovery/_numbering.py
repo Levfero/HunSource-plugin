@@ -99,6 +99,7 @@ class Numbering:
     episodes: tuple[int, ...] = ()
     aired: date | None = None  # YYYY.MM.DD in dated shows and sport broadcasts
     round_number: int | None = None  # e.g. 2026.R21 or 2026x21
+    counts_specials: bool = False  # "OVA 2": the second one, which S00E02 may not be
 
     @property
     def season(self) -> int | None:
@@ -160,7 +161,7 @@ def _parse(text: str) -> Numbering:
         if found := pattern.search(text):
             return Numbering((int(found[1]),), _range(found[2], found[3]), aired=aired)
     if found := _SPECIAL.search(text):
-        return Numbering((0,), (int(found[1]),), aired=aired)
+        return Numbering((0,), (int(found[1]),), aired=aired, counts_specials=True)
     without_date = _AIR_DATE.sub(" ", text) if aired is not None else text
     if (found := _YEAR_ROUND.search(without_date)) and parse_session(text) is not None:
         return Numbering((int(found[1]),), aired=aired, round_number=int(found[2]))

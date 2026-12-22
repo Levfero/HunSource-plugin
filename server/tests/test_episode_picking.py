@@ -126,6 +126,7 @@ ARAGOTO = torrent(
 )
 ONE_PIECE = torrent("One Piece Batch", "One Piece - 891.mkv", "One Piece - 892.mkv", "One Piece - 893.mkv")
 ONE_PIECE_21 = torrent("One Piece Season 21", "One.Piece.S21E01.1080p.mkv", "One.Piece.S21E02.1080p.mkv")
+AOT_OVA = torrent("Shingeki no Kyojin OVA", *(f"Shingeki no Kyojin OVA - {n:02}.mkv" for n in range(1, 9)))
 AOT_FINAL = torrent(
     "[Erai-raws] Shingeki no Kyojin The Final Season",
     "[Erai-raws] Shingeki no Kyojin The Final Season - 01 [1080p].mkv",
@@ -186,6 +187,18 @@ CODE_GEASS = torrent(
         # Numbers within a Kitsu entry only count if the torrent is about that entry.
         (YUUKAKU, episode(2, 8, entry=Entry(("Demon Slayer", "Kimetsu no Yaiba: Yuukaku-hen"), 1)), "hen - 01"),
         (torrent("Kimetsu no Yaiba", "Kimetsu no Yaiba - 01.mkv"), episode(2, 8, entry=Entry(("Entertainment District", "Kimetsu no Yaiba: Yuukaku-hen"), 1)), None),
+        # OVAs are counted on their own, but on IMDb together with every other special.
+        (AOT_OVA, episode(0, 7, entry=Entry(("Shingeki no Kyojin OVA",), 1)), "OVA - 01"),
+        (AOT_OVA, episode(0, 12, entry=Entry(("Shingeki no Kyojin OVA",), 2)), "OVA - 02"),
+        (AOT_OVA, episode(0, 7, entry=Entry(("Attack on Titan: No Regrets",), 1)), None),
+        (AOT_OVA, episode(0, 1, entry=Entry(("Attack on Titan: No Regrets",), 1)), "OVA - 01"),
+        (AOT_OVA, episode(1, 7, entry=Entry(("Shingeki no Kyojin",), 7)), None),
+        (torrent("AoT", "OVA/07.mkv", "OVA/08.mkv"), episode(0, 7, entry=Entry(("AoT OVA",), 1)), None),
+        (torrent("Anime S01-S02", "OVAs/Anime OAD01.mkv", "OVAs/Anime OAD07.mkv"), episode(0, 7, entry=Entry(("Anime OVA",), 1)), "OAD01"),
+        (torrent("Anime OVA - 01", "abc.mkv"), episode(0, 7, entry=Entry(("Anime OVA",), 1)), "abc"),
+        (torrent("AoT", "AoT.S00E01.mkv", "AoT.S00E07.mkv"), episode(0, 7, entry=Entry(("AoT",), 1)), "S00E07"),
+        (torrent("Sorozat.S00E05", "abc.mkv"), episode(1, 5), None),
+        (torrent("Sorozat.S00E05", "abc.mkv"), episode(0, 5), "abc"),
         # The name of the folder or the torrent helps when the file's name says nothing.
         (torrent("Sorozat.S01E04.1080p", "abc.mkv"), episode(1, 4), "abc"),
         (torrent("Sorozat.S01E04.1080p", "abc.mkv"), episode(1, 5), None),

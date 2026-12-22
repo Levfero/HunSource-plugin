@@ -290,6 +290,8 @@ def test_subtitle_does_not_start_a_whole_torrent_over_the_quota(run_server, ncor
 def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, tmp_path, monkeypatch):
     """It was started by a user with a quota, so it goes as soon as possible, but not from under others."""
     monkeypatch.setattr("hunsource.areas.engine._engine._KEEP_PEERS_SECONDS", 0)
+    # It reads in the background, so it could come after the clock of the torrent has been put back.
+    monkeypatch.setattr("hunsource.areas.playback._preload.Preloader.load_end", lambda *_: None)
     tomorrow = next_cleanup(to_local(later(0)), Policy())
     at = lambda minutes: to_utc(tomorrow + timedelta(minutes=minutes))  # noqa: E731
     with (
