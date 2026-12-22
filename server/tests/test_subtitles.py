@@ -201,6 +201,76 @@ async def test_layers_and_frames_of_a_sign_become_one_cue_in_order():
     ]
 
 
+def karaoke(*pieces: tuple[str, str, str, str], style: str = "Dal") -> list[str]:
+    """(start, end, tags, text) for each word, syllable or letter."""
+    return [f"0,0:00:{a},0:00:{b},{style},,0,0,0,fx,{{{tags}}}{text}" for a, b, tags, text in pieces]
+
+
+async def song(*dialogues: str) -> list[str]:
+    cues = (await convert(ass(*dialogues).encode())).split("\n\n")[1:]
+    return [cue.strip().replace("\n", " ").replace("00:00:", "") for cue in cues]
+
+
+@pytest.mark.anyio
+async def test_words_of_a_song_become_lines():
+    words = (("Mintha", 1459), ("a", 1554), ("hangunk", 1666))
+    lines = karaoke(
+        *[("01.00", "01.40", rf"\pos({x},1033)\clip(1,2,3,4)", word) for word, x in words],
+        *[("01.40", "05.00", rf"\pos({x},1033)", word) for word, x in words],
+        # It comes in while the previous line is going out, and starts at the same place.
+        ("04.80", "09.00", r"\pos(1459,1033)", "Egészen"),
+        ("04.80", "09.00", r"\pos(1571,1033)", "a"),
+        ("01.00", "05.00", r"\pos(1459,47)", "aa"),
+    )
+    assert await song(*lines, "0,0:00:01.50,0:00:03.00,D,,0,0,0,,Beszéd") == [
+        "01.000 --> 05.000 Mintha a hangunk",
+        "01.000 --> 05.000 aa",
+        "01.500 --> 03.000 Beszéd",
+        "04.800 --> 09.000 Egészen a",
+    ]
+
+
+@pytest.mark.anyio
+async def test_letters_of_a_song_become_words():
+    """Their real places, from the subtitles of a movie. They fly in from anywhere."""
+    text = "Aszélbúslakodón"
+    places = (370, 400, 417, 435, 451, 477, 497, 516, 530, 545, 564, 584, 605, 625, 646)
+    letters = [
+        (f"01.{10 + n}", "06.00", rf"\move({n * 37 % 500},{n},{x},1040,0,500.5)", letter)
+        for n, (letter, x) in enumerate(zip(text, places, strict=True))
+    ]
+    assert await song(*karaoke(*letters)) == ["01.100 --> 06.000 A szél búslakodón"]
+
+
+@pytest.mark.anyio
+async def test_shaking_pieces_and_their_trail_do_not_cover_the_screen():
+    """Without a mark in the effect field, and with an event for every frame."""
+    frames = [
+        f"0,0:00:01.{n * 4:02},0:00:01.{n * 4 + 4:02},Dal,,0,0,0,,{{\\pos({x + n % 3},{47 - n % 2})}}{word}"
+        for n in range(20)
+        for word, x in (("Go", 700), ("on", 760))
+    ]
+    trail = [
+        f"0,0:00:01.{n * 4:02},0:00:01.{n * 4 + 4:02},Dal,,0,0,0,,{{\\pos({700 + n * 20},{90 + n * 20})}}Go"
+        for n in range(20)
+    ]
+    assert await song(*frames, *trail) == ["01.000 --> 01.800 Go on"]
+
+
+@pytest.mark.anyio
+async def test_signs_at_different_heights_stay_apart():
+    signs = [
+        f"0,0:00:01.00,0:00:02.00,S,,0,0,0,,{{\\pos(100,{y})}}{word}"
+        for word, y in (("Klub", 50), ("Zárva", 90))
+    ]
+    assert await song(*signs) == ["01.000 --> 02.000 Klub", "01.000 --> 02.000 Zárva"]
+
+
+@pytest.mark.anyio
+async def test_effect_without_a_place_is_an_ordinary_line():
+    assert await song(*karaoke(("01.00", "02.00", r"\k20", "Egész sor"))) == ["01.000 --> 02.000 Egész sor"]
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1250"])
 @pytest.mark.parametrize("chunk", [1, 100_000])
