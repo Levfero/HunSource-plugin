@@ -480,7 +480,7 @@ class Engine:
             for info_hash in list(self._loaded):
                 try:
                     await self._uninterrupted(self._rest(info_hash))
-                    await self._save(info_hash, only_if_modified=True)
+                    await self._uninterrupted(self._save(info_hash, only_if_modified=True))
                 except Exception as error:
                     logger.error("Sikertelen karbantartás: %s %s", info_hash, describe(error))
 
