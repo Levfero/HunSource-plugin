@@ -151,6 +151,27 @@ def test_downloaded_catalog_lists_started_and_completed_torrents(run_server, nco
             assert downloaded(server, "series") == []
 
 
+def test_downloaded_catalog_reads_every_torrent_only_once(run_server, ncore, tmp_path, monkeypatch):
+    with (
+        Swarm(tmp_path / "seed1", "Elso.Film.2024", {"film.mkv": PIECE}) as first,
+        Swarm(tmp_path / "seed2", "Masodik.Film.2024", {"film.mkv": PIECE}) as second,
+    ):
+        ncore.add("1", first.torrent, imdb_id="tt1234567", seeders=3)
+        ncore.add("2", second.torrent, imdb_id="tt7654321", seeders=3)
+        with run_server() as server:
+            server.prefer(downloaded_catalog=True)
+            discovery, read = server.services.discovery, []
+            listing = discovery.listing
+            monkeypatch.setattr(discovery, "listing", lambda *key: read.append(key) or listing(*key))
+            server.client.get(server.path(server.streams("movie", "tt1234567")[0]))
+            for kind in ("movie", "series", "movie"):
+                downloaded(server, kind)
+            assert read == [("ncore", "1")]
+            server.client.get(server.path(server.streams("movie", "tt7654321")[0]))
+            assert {card["id"] for card in downloaded(server, "movie")} == {"tt1234567", "tt7654321"}
+            assert read == [("ncore", "1"), ("ncore", "2")]
+
+
 def test_settings_button_of_the_player_opens_the_web_page(run_server):
     with run_server() as server:
         addon = f"/api/{server.api_key}/stremio"
