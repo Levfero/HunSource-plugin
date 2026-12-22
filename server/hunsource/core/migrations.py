@@ -52,4 +52,12 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE torrent_files ADD COLUMN imdb_id VARCHAR",
     ],
     ["ALTER TABLE users ADD COLUMN allowed_trackers VARCHAR"],
+    [
+        # Torrents used to stay for 14 days by default. An update must not delete them earlier than expected.
+        "CREATE TABLE IF NOT EXISTS settings "
+        "(name VARCHAR NOT NULL, value VARCHAR NOT NULL, PRIMARY KEY (name))",
+        """INSERT OR IGNORE INTO settings (name, value)
+        SELECT 'Policy', '{"keep_days":14,"max_storage_gb":null,"cleanup_hour":4}'
+        WHERE EXISTS (SELECT 1 FROM users)""",
+    ],
 ]

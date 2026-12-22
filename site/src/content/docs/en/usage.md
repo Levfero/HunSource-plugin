@@ -24,8 +24,8 @@ What you have watched stays on the server and keeps seeding. Once a day the serv
 
 | Setting | When it is good |
 | :--- | :--- |
-| Only as long as it has to be seeded | there is little space |
-| For this many days after it was last watched | the default; you can watch it again in the meantime |
+| Only as long as it has to be seeded | the default; there is little space |
+| For this many days after it was last watched | you can watch it again in the meantime |
 | Until I delete it myself | there is space, and you want to collect |
 
 ## Torrents

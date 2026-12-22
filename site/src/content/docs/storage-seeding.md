@@ -24,9 +24,11 @@ A **Szerver → Tárhely** kártyán állíthatod be, meddig maradjanak a lemeze
 
 | Beállítás | Hogyan működik? | Mikor jó? |
 | :--- | :--- | :--- |
-| **Csak amíg seedelni kell** | Amint a tracker elengedi (és épp senki nem nézi), a következő napi vagy kézi takarítás törli. | Kis tárhelyű gépen (pl. 128–256 GB SSD). |
-| **Az utolsó nézés után még ennyi napig** | Alapértelmezett (`14` nap). Addig megmarad, így újra megnézhető vagy folytatható. | Általános otthoni használatra. |
+| **Csak amíg seedelni kell** | Alapértelmezett. Amint a tracker elengedi (és épp senki nem nézi), a következő napi vagy kézi takarítás törli. | Kis tárhelyű gépen (pl. 128–256 GB SSD). |
+| **Az utolsó nézés után még ennyi napig** | A megadott ideig (például `14` nap) megmarad, így újra megnézhető vagy folytatható. | Általános otthoni használatra. |
 | **Amíg kézzel nem törlöm** | Magától csak akkor töröl, ha a globális tárhelykorlát is be van kapcsolva. | Nagy NAS-on, ha gyűjteni szeretnél. |
+
+Amelyik szervert a mostani alapbeállítás előtt telepítették, ott frissítés után is a `14` nap marad, amíg át nem állítod.
 
 További két beállítás ugyanitt:
 - **Legfeljebb ennyi helyet foglaljon (GiB):** ha az összes letöltött torrent túllépi ezt a méretet, a takarítás a legrégebben nézett, már nem seed-köteles torrenteket a megőrzési idő előtt is törli, amíg a korlát alá nem csökken.

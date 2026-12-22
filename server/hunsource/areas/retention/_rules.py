@@ -16,7 +16,7 @@ class Policy(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     # After it was last watched. 0: only as long as it has to be seeded; `None`: until it is deleted by hand.
-    keep_days: int | None = Field(default=14, ge=0, le=3650)
+    keep_days: int | None = Field(default=0, ge=0, le=3650)
     # Above this, torrents not watched for longer may go earlier.
     max_storage_gb: int | None = Field(default=None, ge=1, le=1_000_000)
     # Deleting happens once a day, at this hour by the local clock.

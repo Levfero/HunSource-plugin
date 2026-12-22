@@ -24,9 +24,11 @@ Under **Server → Storage**, you decide how long torrents stay after seeding is
 
 | Setting | How it works | Good when |
 | :--- | :--- | :--- |
-| **Only as long as it has to be seeded** | Deleted on the next daily or manual cleanup once the tracker releases it (and nobody is watching it). | You have limited disk space (e.g. a 128–256 GB SSD). |
-| **For this many days after it was last watched** | The default (`14` days). Keeps titles around for rewatching or finishing later. | Everyday home use. |
+| **Only as long as it has to be seeded** | The default. Deleted on the next daily or manual cleanup once the tracker releases it (and nobody is watching it). | You have limited disk space (e.g. a 128–256 GB SSD). |
+| **For this many days after it was last watched** | Keeps titles around for the given time (e.g. `14` days) for rewatching or finishing later. | Everyday home use. |
 | **Until I delete it myself** | Only deleted automatically if a global storage limit is also set. | You have a large NAS and want to keep a library. |
+
+A server installed before this became the default keeps its `14` days after an update, until you change it.
 
 Two more settings live here:
 - **Most space it may use (GiB):** if all torrents together exceed this limit, cleanup deletes the least recently watched, settled torrents even before the keeping period ends until usage drops below the limit.

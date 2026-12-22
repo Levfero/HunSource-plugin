@@ -80,6 +80,7 @@ def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, 
         ncore.add("20", movie2.torrent, imdb_id=OTHER_MOVIE, seeders=10)
         with run_server() as server:
             retention = server.services.retention
+            server.call(retention.set_policy, Policy(keep_days=14))
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
 

@@ -69,10 +69,10 @@ Everything else is set in the browser. These are only needed before the start:
 | `TZ` | that of the computer (`Europe/Budapest` in Docker) | the clock of the daily cleanup |
 
 Whatever you have watched keeps seeding after a restart. How long it stays is set under *Szerver*: only as long as the
-tracker requires, for some days after it was last watched, or until you delete it. What still has to be seeded according
-to the tracker is never deleted on its own, and if a tracker does not tell, nothing from that tracker is. Deleting happens
-once a day, at 4 in the morning unless you choose another hour. Single torrents can be kept under *Torrentek*, where you also
-see what is left of each.
+tracker requires (the default), for some days after it was last watched, or until you delete it. What still has to be
+seeded according to the tracker is never deleted on its own, and if a tracker does not tell, nothing from that tracker
+is. Deleting happens once a day, at 4 in the morning unless you choose another hour. Single torrents can be kept under
+*Torrentek*, where you also see what is left of each.
 
 The data folder also contains your tracker passwords and VPN keys: do not share it, and protect its backups as well.
 

@@ -61,6 +61,9 @@ only ever confirms that something is settled.
 Deleting happens once a day, at a set hour, and the trackers are asked again right before it. Changing the settings never
 deletes anything on the spot, so there is time to change them back or to keep a torrent.
 
+By default a torrent only stays as long as it has to be seeded, because most disks are small. It used to be 14 days after it
+was last watched; servers from before the change keep that until somebody chooses something else.
+
 A torrent belongs to whoever started it. If that user has a storage limit, it goes as soon as it is settled, even if others
 have watched it since. Only a playback that is still going on holds it up, and it is deleted right after that, not a day
 later. A paused player often closes its connection, so half an hour without reading counts as the end.
