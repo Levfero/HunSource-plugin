@@ -71,6 +71,37 @@ def test_results_return_as_soon_as_the_tracker_does(run_server, ncore):
         assert names(server.streams("movie", SHOW)) == ["film.mkv"]
 
 
+def test_log_tells_what_was_asked_and_found(run_server, ncore, catalogs, caplog):
+    caplog.set_level("INFO")
+    catalogs.cinemeta(SHOW, "Sorozat", seasons={1: 10, 2: 10})
+    ncore.add("1", torrent_file("Sorozat.S02", ["Sorozat.S02E03.mkv"]), imdb_id=SHOW)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:2:3")) == ["Sorozat.S02E03.mkv"]
+    lines = [line for line in caplog.messages if f"imdb {SHOW} 2x3" in line]
+    assert [line.split(":")[0] for line in lines] == ["Kérés", "Trackerek", "Értelmezés", "Találat"]
+    assert "nCore 1" in lines[1]
+    assert "cím: Sorozat; rész: 2x3, 13" in lines[2]
+    assert "1 lejátszható, az első: Sorozat.S02E03.mkv" in lines[3]
+
+
+def test_log_tells_which_titles_were_searched_and_which_tracker_failed(run_server, ncore, catalogs, caplog):
+    caplog.set_level("INFO")
+    catalogs.cinemeta(SHOW, "Film")
+    with run_server() as server:
+        assert names(server.streams("movie", SHOW)) == []
+        ncore.is_down = True
+        server.streams("movie", "tt7654321")
+    assert f"Trackerek: imdb {SHOW}, név szerint: film: nCore 0" in caplog.messages
+    assert "Trackerek: imdb tt7654321: nCore 0 (Az nCore váratlan választ adott.)" in caplog.messages
+
+
+def test_identifier_that_cannot_be_read_is_in_the_log(run_server, caplog):
+    with run_server() as server:
+        response = server.client.get(f"/api/{server.api_key}/stremio/stream/series/ismeretlen:12:1:1.json")
+        assert response.status_code == 400
+    assert "Nem értelmezhető azonosító a lejátszótól: 'ismeretlen:12:1:1'" in caplog.messages
+
+
 def test_unknown_identifier_is_explained_to_the_viewer(run_server):
     with run_server() as server:
         (notice,) = server.streams("movie", "tmdb:404")

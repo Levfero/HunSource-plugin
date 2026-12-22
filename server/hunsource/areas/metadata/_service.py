@@ -95,6 +95,15 @@ class Metadata:
         titles = tuple(dict.fromkeys([*media.titles, description.title]))
         return replace(media, titles=titles, year=description.year)
 
+    def known_title(self, media: Media) -> str | None:
+        """The title, if it has already been looked up for something else."""
+        if media.titles:
+            return media.titles[0]
+        description = (
+            self._descriptions.peek((media.imdb_ids[0], media.is_series)) if media.imdb_ids else None
+        )
+        return description.title if description else None
+
     async def check_age(self, media_id: MediaId, max_age: int) -> None:
         """Raises `Forbidden` unless it is known to be meant for this age too."""
         media = await self.identify(media_id)

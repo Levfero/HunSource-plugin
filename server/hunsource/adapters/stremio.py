@@ -1,5 +1,6 @@
 """The Stremio add-on, used by both Stremio and Nuvio."""
 
+import logging
 import re
 import sys
 from collections.abc import Sequence
@@ -22,6 +23,8 @@ from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
 from hunsource.core.texts import Language, Text
+
+logger = logging.getLogger(__name__)
 
 _WITH_SEASON = re.compile(r"(tt|tmdb:|tvdb:)(\d{1,10})(?::(\d{1,3}):(\d{1,4}))?", re.ASCII)
 _ANIME = re.compile(r"(kitsu|mal):(\d{1,10})(?::(\d{1,4}))?", re.ASCII)
@@ -204,6 +207,7 @@ def _parse_media_id(text: str) -> MediaId:
         catalog, number, episode = found.groups()
         number_in_entry = int(episode) if episode else None
         return MediaId("kitsu" if catalog == "kitsu" else "mal", number, episode=number_in_entry)
+    logger.warning("Nem értelmezhető azonosító a lejátszótól: %r", text[:80])
     raise InvalidRequest("Ismeretlen médiaazonosító.")
 
 

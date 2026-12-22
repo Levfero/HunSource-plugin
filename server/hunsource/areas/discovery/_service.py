@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from collections.abc import Callable, Collection
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -8,7 +9,7 @@ import httpx2 as httpx
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from hunsource.areas.discovery import _steps
+from hunsource.areas.discovery import _journal, _steps
 from hunsource.areas.discovery._model import (
     Credentials,
     Findings,
@@ -198,7 +199,7 @@ class Discovery:
         trackers = self._allowed_trackers(allowed)
         if not trackers:
             return []
-        hits, _ = await self._search([(tracker, query) for tracker in trackers])
+        hits, _ = await self._search([(tracker, query) for tracker in trackers], f"név szerint: {query.text}")
         hits.sort(key=lambda hit: hit.seeders, reverse=True)
         found = await asyncio.gather(*(self._listing(hit) for hit in hits[:_MAX_LISTED]))
         return [listing for listing in found if listing]
@@ -248,17 +249,19 @@ class Discovery:
             media_id = replace(media_id, season=season, episode=episode or 1)
         media = await self._with_numbers(await self._metadata.identify(media_id))
         searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
-        hits, _ = await self._search(searches, fresh=True)
+        about = _journal.asked(media_id)
+        hits, _ = await self._search(searches, about, fresh=True)
         if not hits:
-            hits = await self._hits_by_name(media, trackers)
+            hits = await self._hits_by_name(media, trackers, about)
         found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in hits))
         return [listing for listing in found if listing]
 
-    async def _hits_by_name(self, media: Media, trackers: list[Tracker]) -> list[TrackerHit]:
+    async def _hits_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[TrackerHit]:
         media = await self._metadata.add_title(media)
         for text in queries(media):
             query = Query(text, by_name=True)
-            hits, _ = await self._search([(tracker, query) for tracker in trackers])
+            searches = [(tracker, query) for tracker in trackers]
+            hits, _ = await self._search(searches, f"{about}, név szerint: {text}")
             if hits:
                 return hits
         return []
@@ -313,11 +316,13 @@ class Discovery:
         allowed_trackers: Collection[str] | None = None,
     ) -> Findings:
         """Every playable source; for a user with an age limit, only if it is meant for that age."""
+        logger.info("Kérés: %s", _journal.asked(media_id))
         if max_age is not None:
             try:
                 async with asyncio.timeout(_IDENTIFY_TIMEOUT_SECONDS):
                     await self._metadata.check_age(media_id, max_age)
             except AppError as error:
+                logger.info("Találat: %s: %s", _journal.asked(media_id), error.text)
                 return Findings((), (error.text,))
             except TimeoutError:
                 return Findings((), (_NO_ANSWER,))
@@ -325,9 +330,16 @@ class Discovery:
         # Players ask for the streams and the subtitles separately, at about the same time.
         return await self._findings.get(
             (media_id, allowed),
-            lambda: self._find(media_id, allowed),
+            lambda: self._find_and_tell(media_id, allowed),
             keep=lambda findings: not findings.problems,
         )
+
+    async def _find_and_tell(self, media_id: MediaId, allowed: frozenset[str] | None) -> Findings:
+        started = time.monotonic()
+        findings = await self._find(media_id, allowed)
+        seconds = time.monotonic() - started
+        logger.info("Találat: %s: %s (%.1f s)", _journal.asked(media_id), _journal.result(findings), seconds)
+        return findings
 
     async def _find(self, media_id: MediaId, allowed: frozenset[str] | None) -> Findings:
         if not self._trackers:
@@ -344,13 +356,19 @@ class Discovery:
             return Findings((), (_NO_ANSWER,))
         searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
         expired = [(t, query) for t, query in searches if self._hits.is_expired((t.id, query))]
-        (hits, problems), media = await asyncio.gather(self._search(searches), self._with_numbers(media))
+        about = _journal.asked(media_id)
+        (hits, problems), media = await asyncio.gather(
+            self._search(searches, about), self._with_numbers(media)
+        )
+        logger.info(
+            "Értelmezés: %s → %s", about, _journal.understood(media, self._metadata.known_title(media))
+        )
         sources = await self._sources(hits, media)
         if not sources and expired:  # the stored results may be older than the episode
-            hits, _ = await self._search(expired, fresh=True)
+            hits, _ = await self._search(expired, about, fresh=True)
             sources = await self._sources(hits, media)
         if not sources:
-            sources = await self._find_by_name(media, trackers)
+            sources = await self._find_by_name(media, trackers, about)
         return Findings(tuple(await self._with_tracks(_steps.merge_duplicates(sources))), problems)
 
     def _allowed_trackers(self, allowed: frozenset[str] | None) -> list[Tracker]:
@@ -418,14 +436,15 @@ class Discovery:
         except TimeoutError:
             return media
 
-    async def _find_by_name(self, media: Media, trackers: list[Tracker]) -> list[Source]:
+    async def _find_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[Source]:
         """Many torrents have no IMDb identifier, or the wrong one."""
         try:
             async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
                 media = await self._metadata.add_title(media)
                 for text in queries(media):
                     query = Query(text, by_name=True)
-                    hits, _ = await self._search([(tracker, query) for tracker in trackers])
+                    searches = [(tracker, query) for tracker in trackers]
+                    hits, _ = await self._search(searches, f"{about}, név szerint: {text}")
                     hits = [hit for hit in hits if hit.imdb_id is None or hit.imdb_id in media.imdb_ids]
                     if sources := await self._sources(hits, media, check_title=True):
                         return sources
@@ -434,14 +453,18 @@ class Discovery:
         return []
 
     async def _search(
-        self, searches: list[tuple[Tracker, Query]], *, fresh: bool = False
+        self, searches: list[tuple[Tracker, Query]], about: str, *, fresh: bool = False
     ) -> tuple[list[TrackerHit], tuple[Text, ...]]:
         """Asks every tracker at once; a failing tracker only loses its own results."""
         results = await asyncio.gather(
             *(self._search_on(tracker, query, fresh) for tracker, query in searches)
         )
         hits = {(hit.tracker_id, hit.torrent_id): hit for found, _ in results for hit in found}
-        return list(hits.values()), tuple(dict.fromkeys(problem for _, problem in results if problem))
+        problems = tuple(dict.fromkeys(problem for _, problem in results if problem))
+        if searches:
+            names = ((tracker.id, tracker.name) for tracker, _ in searches)
+            logger.info("Trackerek: %s: %s", about, _journal.answers(names, list(hits.values()), problems))
+        return list(hits.values()), problems
 
     async def _search_on(
         self, tracker: Tracker, query: Query, fresh: bool

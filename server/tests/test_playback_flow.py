@@ -39,6 +39,15 @@ def test_movie_plays_while_it_downloads(run_server, movie):
         assert whole.content == content
 
 
+def test_log_tells_which_file_was_started(run_server, movie, caplog):
+    caplog.set_level("INFO")
+    with run_server() as server:
+        (stream,) = server.streams("movie", MOVIE)
+        assert server.client.get(server.path(stream)).status_code == 200
+    (line,) = [line for line in caplog.messages if line.startswith("Lejátszás: ")]
+    assert line.startswith("Lejátszás: Film.2024.1080p.BluRay.HUN.mkv, első adat ")
+
+
 def test_only_the_requested_part_is_downloaded(run_server, movie):
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
