@@ -74,6 +74,7 @@ def test_watched_movie_is_deleted_only_when_nothing_holds_it(run_server, ncore, 
         path = server.path(server.streams("movie", MOVIE)[0])
         assert server.client.get(path).content == movie.contents["film.mkv"]
         clean_up = server.services.retention.clean_up
+        server.call(server.services.retention.set_policy, Policy(keep_days=14))
 
         assert server.call(clean_up, later(13)) == []
         assert ncore.owed_requests == 0  # the tracker is not asked while there is nothing to delete

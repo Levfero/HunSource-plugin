@@ -12,7 +12,10 @@ import pytest
 
 from hunsource.__main__ import main
 from hunsource.areas.accounts import Accounts, _passwords
+from hunsource.areas.retention import Policy
 from hunsource.core.db import Database
+from hunsource.core.migrations import MIGRATIONS
+from hunsource.core.settings import SettingsStore
 from tests.swarm import PIECE, Swarm, torrent_file
 from tests.test_tracker_pages import HT_BROWSER, HT_COOKIE, huntorrent
 
@@ -421,6 +424,7 @@ def test_torrent_page_tells_what_is_left(run_server, ncore, tmp_path, monkeypatc
     with run_server() as server, Swarm(tmp_path / "seed", "Film.1080p", files) as swarm:
         admin = Browser(server)
         admin("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
+        admin("PUT", "/settings/retention", 204, {"keep_days": 14, "max_storage_gb": None})
         ncore.add("100", swarm.torrent, imdb_id=MOVIE)
         server.client.get(server.path(server.streams("movie", MOVIE)[0]))
 
@@ -486,7 +490,7 @@ def test_settings_survive_a_restart(run_server, catalogs):
         browser = Browser(server)
         browser("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
         assert browser("GET", "/settings") == {
-            "retention": {"keep_days": 14, "max_storage_gb": None, "cleanup_hour": 4},
+            "retention": {"keep_days": 0, "max_storage_gb": None, "cleanup_hour": 4},
             "limits": {"download_mbps": None, "upload_mbps": None, "max_connections": 300},
             "connection": {"port": None, "forwards_port": False, "encryption": "allowed", "utp": True},
             "has_tmdb_key": False,
@@ -583,6 +587,46 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         assert (user.name, user.is_admin, user.can_log_in) == ("anna", False, False)
         assert await accounts.needs_setup()
         db.close()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("chosen", "expected"),
+    [
+        (None, Policy(keep_days=14)),
+        (Policy(keep_days=30, max_storage_gb=500), Policy(keep_days=30, max_storage_gb=500)),
+    ],
+)
+async def test_update_does_not_shorten_the_stay_of_the_torrents(tmp_path, chosen, expected):
+    """14 days were the default until this step, and only stored once somebody had saved the settings."""
+    before = next(
+        i for i, step in enumerate(MIGRATIONS) if any("'Policy'" in statement for statement in step)
+    )
+    path = tmp_path / "hunsource.db"
+    db = Database(path)
+    db.prepare()
+    await Accounts(db).create("anna")
+    if chosen:
+        await SettingsStore(db).save(chosen)
+    db.close()
+    old = sqlite3.connect(path)
+    old.execute(f"PRAGMA user_version = {before}")
+    old.close()
+    db = Database(path)
+    db.prepare()
+    assert await SettingsStore(db).load(Policy) == expected
+    db.close()
+
+
+@pytest.mark.anyio
+async def test_new_server_keeps_torrents_only_while_they_are_owed(tmp_path):
+    db = Database(tmp_path / "hunsource.db")
+    db.prepare()
+    db.close()
+    db = Database(tmp_path / "hunsource.db")  # the second start is not an update
+    db.prepare()
+    assert (await SettingsStore(db).load(Policy)).keep_days == 0
+    db.close()
 
 
 @pytest.mark.anyio

@@ -24,8 +24,8 @@ A **Szerver → Tárhely** részben döntöd el, meddig maradjanak meg a filmek:
 
 | Beállítás | Mikor jó |
 | :--- | :--- |
-| Csak amíg seedelni kell | kevés a hely |
-| Az utolsó nézés után még ennyi napig | az alap; közben újra megnézheted |
+| Csak amíg seedelni kell | az alap; kevés a hely |
+| Az utolsó nézés után még ennyi napig | közben újra megnézheted |
 | Amíg kézzel nem törlöm | van hely, és gyűjteni szeretnél |
 
 ## Torrentek

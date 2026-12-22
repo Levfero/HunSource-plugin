@@ -687,7 +687,7 @@
                 "type": "null"
               }
             ],
-            "default": 14,
+            "default": 0,
             "title": "Keep Days"
           },
           "max_storage_gb": {
