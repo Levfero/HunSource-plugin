@@ -61,7 +61,7 @@ Részletesen, példákkal: [Seedelés, tárhely és takarítás](../storage-seed
 - **Ha előfizetsz a TorBoxra,** a náluk már meglévő torrentek onnan indulnak, a szervered tárhelye nélkül.
 - **Az újakat fel is tölti hozzájuk,** hogy legközelebb onnan indulhassanak. Ez trackerenként kikapcsolható.
 
-Részletesen, a kockázatokkal együtt: [TorBox](../torbox/).
+Részletesen: [TorBox](../torbox/).
 
 ## Család
 

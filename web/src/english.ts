@@ -651,10 +651,10 @@ export const ENGLISH = {
     "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
   "Amit elindítasz és nekik még nincs meg, azt a szerver feltölti hozzájuk is. Így legközelebb már onnan indulhat, neked és másnak is.":
     "What you start and they do not have yet is uploaded to them too. So next time it may start from there, for you and for others.",
-  "Előfizetéses szolgáltatás, amely letölti helyetted a torrenteket. Az ingyenes csomag nem elég.":
-    "A subscription service that downloads torrents for you. The free plan is not enough.",
-  "Bekapcsolva az új torrenteket fel is tölti a TorBoxra, a te trackerkulcsoddal. Több privát tracker tiltja az ilyen szolgáltatásokat, és kitilthat érte. Előtte nézd meg a szabályzatukat; trackerenként kikapcsolhatod.":
-    "When it is on, new torrents are also uploaded to TorBox, with your tracker key. Several private trackers forbid such services, and may ban you for it. Read their rules first; you can turn it off for each tracker.",
+  "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.":
+    "If you have a TorBox subscription, videos that they already have start at once, and take no space on your server.",
+  "Amit elindítasz és náluk még nincs meg, azt a szerver fel is tölti, így egyre több minden lesz elérhető. Ez trackerenként állítható; érdemes utánajárni, hogy az adott tracker megengedi-e.":
+    "What you start and they do not have yet is uploaded too, so more and more becomes available. This can be set for each tracker; it is worth finding out whether the tracker allows it.",
   "Honnan töltsön fel a TorBoxra?": "From where should it upload to TorBox?",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",

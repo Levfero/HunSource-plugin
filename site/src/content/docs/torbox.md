@@ -1,6 +1,6 @@
 ---
 title: TorBox
-description: Lejátszás a TorBoxról, feltöltés trackerenkénti kapcsolóval, és hogy mit kockáztatsz vele.
+description: Lejátszás a TorBoxról, és feltöltés trackerenkénti kapcsolóval.
 ---
 
 A [TorBox](https://torbox.app) előfizetéses szolgáltatás, amely a saját szerverein tölti le a torrenteket. A HunSource nélküle is teljes értékű; ha van előfizetésed, így használja:
@@ -13,14 +13,10 @@ A [TorBox](https://torbox.app) előfizetéses szolgáltatás, amely a saját sze
 
 Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. Ha a TorBox menet közben elakad, a videó többi része a torrentből jön.
 
-## Mielőtt bekapcsolod
+## Jó tudni
 
-:::caution[A trackerfiókodat kockáztathatod]
-A feltöltéshez a szerver a `.torrent` fájlt adja át a TorBoxnak, **benne a trackerfiókod kulcsával**. Onnantól a TorBox a te nevedben tölt le és seedel. Több privát tracker tiltja az ilyen szolgáltatásokat, és **kitilthat érte**. Nézd meg a trackered szabályzatát, és ha nem engedi, vagy nem vagy biztos benne, kapcsold ki nála a feltöltést.
-:::
-
-- **A feltöltés alapból minden trackernél be van kapcsolva,** amint megadsz egy kulcsot. Kulcs nélkül a szerver semmit nem küld a TorBoxnak.
-- A tracker a TorBox letöltését is a te fiókodhoz számolhatja, a szerveredé mellett.
+- **A feltöltés trackerenként állítható.** Ha megadsz egy kulcsot, alapból mindegyiknél be van kapcsolva. Érdemes utánajárni, hogy az adott tracker megengedi-e.
+- A feltöltéshez a szerver a `.torrent` fájlt adja át, amelyben a trackerfiókod kulcsa is benne van. A tracker a TorBox letöltését is a te fiókodhoz számolhatja.
 - A lejátszáshoz a tracker nem kell: a TorBox csak a torrent azonosítóját kapja meg.
 - A TorBox forgalma nem a [VPN-en](../https-vpn/) megy át, mert nem torrentforgalom.
 

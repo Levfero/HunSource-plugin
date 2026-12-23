@@ -479,11 +479,13 @@ function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
       }
     >
       <p>
-        {t("Előfizetéses szolgáltatás, amely letölti helyetted a torrenteket. Az ingyenes csomag nem elég.")}
+        {t(
+          "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.",
+        )}
       </p>
       <p>
         {t(
-          "Bekapcsolva az új torrenteket fel is tölti a TorBoxra, a te trackerkulcsoddal. Több privát tracker tiltja az ilyen szolgáltatásokat, és kitilthat érte. Előtte nézd meg a szabályzatukat; trackerenként kikapcsolhatod.",
+          "Amit elindítasz és náluk még nincs meg, azt a szerver fel is tölti, így egyre több minden lesz elérhető. Ez trackerenként állítható; érdemes utánajárni, hogy az adott tracker megengedi-e.",
         )}
       </p>
       {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}

@@ -1,6 +1,6 @@
 ---
 title: TorBox
-description: Playing from TorBox, uploading with a switch for each tracker, and what you risk with it.
+description: Playing from TorBox, and uploading with a switch for each tracker.
 ---
 
 [TorBox](https://torbox.app) is a subscription service that downloads torrents on its own servers. HunSource is complete without it; if you have a subscription, it is used like this:
@@ -13,14 +13,10 @@ description: Playing from TorBox, uploading with a switch for each tracker, and 
 
 What starts from TorBox is marked with **⚡ TorBox** in the stream list. If TorBox gets stuck, the rest of the video comes from the torrent.
 
-## Before you turn it on
+## Good to know
 
-:::caution[You may put your tracker account at risk]
-To upload, the server hands the `.torrent` file to TorBox, **with the key of your tracker account in it**. From then on TorBox downloads and seeds in your name. Several private trackers forbid such services, and **may ban you for it**. Read the rules of your tracker, and if it is not allowed, or you are not sure, turn the upload off for it.
-:::
-
-- **The upload is on for every tracker by default,** as soon as you give a key. Without a key the server sends nothing to TorBox.
-- The tracker may count the download of TorBox to your account too, next to that of your server.
+- **The upload can be set for each tracker.** Once you give a key, it is on for all of them by default. It is worth finding out whether the tracker allows it.
+- To upload, the server hands over the `.torrent` file, which has the key of your tracker account in it. The tracker may count the download of TorBox to your account too.
 - Playing does not involve the tracker: TorBox only gets the identifier of the torrent.
 - The traffic of TorBox does not go through the [VPN](../https-vpn/), because it is not torrent traffic.
 
