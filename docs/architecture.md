@@ -147,5 +147,6 @@ the hour set under *Szerver*; if the server was not running then, it is made up 
 ## Tests
 
 `tests/swarm.py` starts a real, local torrent network, and `tests/fake_ncore.py` stands in for the tracker. Together they
-make it possible to check the whole path byte by byte, without internet access. `tests/browser.py` is a visitor of the pages,
+make it possible to check the whole path byte by byte, without internet access. `tests/tracker_sites.py` has the pages of the
+other trackers, `tests/browser.py` is a visitor of the pages,
 and `tests/builders.py` makes torrents for tests that only look at names.
