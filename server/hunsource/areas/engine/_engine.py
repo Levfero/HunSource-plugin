@@ -224,14 +224,13 @@ class Engine:
         return found
 
     def details(self, info_hash: str) -> TorrentDetails | None:
-        loaded = self._loaded.get(info_hash)
-        if loaded is None or loaded.handle is None:
+        if (handle := self._handle(info_hash)) is None:
             return None
-        status, info = loaded.handle.status(), loaded.handle.torrent_file()
+        status, info = handle.status(), handle.torrent_file()
         if info is None:
             return None
         layout = info.layout()
-        done = loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)
+        done = handle.file_progress(lt.file_progress_flags_t.piece_granularity)
         return TorrentDetails(
             files=tuple(
                 StoredFile(layout.file_path(index).replace("\\", "/"), layout.file_size(index), done[index])
@@ -249,20 +248,18 @@ class Engine:
             all_seeders=status.num_complete if status.num_complete >= 0 else None,
             all_downloaders=status.num_incomplete if status.num_incomplete >= 0 else None,
             next_announce_seconds=max(int(status.next_announce.total_seconds()), 0),
-            trackers=tuple(_announcing(tracker) for tracker in loaded.handle.trackers()),
+            trackers=tuple(_announcing(tracker) for tracker in handle.trackers()),
         )
 
     def has_torrent(self, info_hash: str) -> bool:
         """Whether this torrent is on the disk."""
-        loaded = self._loaded.get(info_hash)
-        return loaded is not None and loaded.handle is not None
+        return self._handle(info_hash) is not None
 
     def file_done(self, info_hash: str, file_index: int) -> int:
         """How many bytes of this file are on the disk."""
-        loaded = self._loaded.get(info_hash)
-        if loaded is None or loaded.handle is None:
+        if (handle := self._handle(info_hash)) is None:
             return 0
-        progress = loaded.handle.file_progress(lt.file_progress_flags_t.piece_granularity)
+        progress = handle.file_progress(lt.file_progress_flags_t.piece_granularity)
         return progress[file_index] if 0 <= file_index < len(progress) else 0
 
     def has_file(self, info_hash: str, file_index: int, size: int) -> bool:
@@ -271,12 +268,16 @@ class Engine:
 
     def has_rest(self, torrent: Torrent, file_index: int, start: int) -> bool:
         """Whether the file is on the disk from this byte to its end."""
-        loaded = self._loaded.get(torrent.info_hash)
-        if loaded is None or loaded.handle is None:
+        if (handle := self._handle(torrent.info_hash)) is None:
             return False
         file = torrent.files[file_index]
         first, last = file.offset + min(start, file.size - 1), file.offset + file.size - 1
-        return self._first_missing(loaded, first // torrent.piece_size, last // torrent.piece_size) is None
+        return _first_missing(handle, first // torrent.piece_size, last // torrent.piece_size) is None
+
+    def _handle(self, info_hash: str) -> "lt.torrent_handle | None":
+        """None if there is no such torrent, or it is just being re-added."""
+        loaded = self._loaded.get(info_hash)
+        return loaded.handle if loaded else None
 
     def free_space(self) -> int:
         """For the downloads, which may be on a disk of their own."""
@@ -332,7 +333,7 @@ class Engine:
             elif loaded.windows:  # somebody is watching it, so only the rest is given up
                 loaded.whole = False
                 ahead = {piece for window in loaded.windows.values() for piece in window}
-                for piece, is_here in enumerate(_pieces(loaded)):
+                for piece, is_here in enumerate(_pieces(loaded.handle)):
                     if not is_here and piece not in ahead:
                         loaded.handle.piece_priority(piece, _SKIP)
             else:
@@ -343,7 +344,8 @@ class Engine:
 
     async def _want_whole(self, info_hash: str, loaded: _Loaded) -> None:
         loaded.whole = True
-        if (missing := self._first_missing(loaded, 0, len(_pieces(loaded)) - 1)) is not None:
+        assert loaded.handle is not None
+        if (missing := _first_missing(loaded.handle, 0)) is not None:
             await self._readd(info_hash, loaded, wanted=missing)
 
     async def read(
@@ -389,7 +391,8 @@ class Engine:
                 await self._want_whole(info_hash, loaded)
             if not loaded.playing:
                 await self._session.wait_checked(info_hash)
-                if (missing := self._first_missing(loaded, first_piece, last_piece)) is not None:
+                assert loaded.handle is not None
+                if (missing := _first_missing(loaded.handle, first_piece, last_piece)) is not None:
                     await self._readd(info_hash, loaded, wanted=missing)
             return loaded
 
@@ -430,10 +433,6 @@ class Engine:
             if piece not in already and not handle.have_piece(piece):
                 handle.piece_priority(piece, _WANT)
                 handle.set_piece_deadline(piece, distance * _DEADLINE_STEP_MS)
-
-    def _first_missing(self, loaded: _Loaded, first_piece: int, last_piece: int) -> int | None:
-        pieces = _pieces(loaded)
-        return next((piece for piece in range(first_piece, last_piece + 1) if not pieces[piece]), None)
 
     def _add(
         self,
@@ -522,9 +521,15 @@ class Engine:
         return await asyncio.shield(self._background.start(work))
 
 
-def _pieces(loaded: _Loaded) -> list[bool]:
-    assert loaded.handle is not None
-    return loaded.handle.status(lt.status_flags_t.query_pieces).pieces
+def _pieces(handle: "lt.torrent_handle") -> list[bool]:
+    return handle.status(lt.status_flags_t.query_pieces).pieces
+
+
+def _first_missing(handle: "lt.torrent_handle", first: int, last: int | None = None) -> int | None:
+    """Of the pieces from `first` to `last`, both included; without `last`, to the end of the torrent."""
+    pieces = _pieces(handle)
+    end = len(pieces) if last is None else last + 1
+    return next((piece for piece in range(first, end) if not pieces[piece]), None)
 
 
 def _announcing(tracker: Mapping[str, Any]) -> Announcing:

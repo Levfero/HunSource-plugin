@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 from hunsource.areas.accounts import Rights
 from hunsource.areas.engine import read_torrent
+from hunsource.areas.retention._quota import Quota
 from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at, next_cleanup
-from hunsource.areas.retention._service import Quota
 from hunsource.core.clock import to_local, to_utc
 from hunsource.core.texts import Text
 from tests.swarm import PIECE, Swarm, torrent_file
@@ -358,7 +358,7 @@ def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
 
         monkeypatch.setattr(server.services.engine, "storage_problem", problem)
         kodi = server.client.get(f"/api/{server.api_key}/kodi/imdb/{MOVIE}/streams").json()
-        monkeypatch.setattr(server.services.retention, "quota", lambda *_: Quota(0, lambda *_: 1))
+        monkeypatch.setattr(Quota, "fits", lambda *_: False)
         shown = [stream["description"] for stream in server.streams("movie", MOVIE)]
         assert [text.split(" ")[:2] for text in shown] == [["A", "VPN"], ["Betelt", "a"], ["Betelt", "a"]]
         assert shown[1] == "Betelt a lemez."

@@ -1,6 +1,6 @@
 import logging
 import time
-from collections.abc import AsyncGenerator, Awaitable, Callable, Collection
+from collections.abc import AsyncGenerator, Callable, Collection
 from contextlib import aclosing
 from dataclasses import dataclass
 from functools import partial
@@ -43,6 +43,20 @@ class Choice:
     last_used: bool
     downloaded_percent: int = 0  # 0..100; 100 only when the entire file is on the disk
     in_cloud: bool = False  # it would be played from there, so it takes no space
+
+
+@dataclass(frozen=True, slots=True)
+class _Opened:
+    """The file behind a link, and who is going to read it."""
+
+    target: Target
+    torrent: Torrent
+    file: TorrentFile
+    requested: ByteRange
+    viewing: Viewing | None  # if this is the video that the user is watching
+    owner: str | None  # whose torrent it is going to be if it is a new one
+    max_storage_gb: int | None
+    preload_next: bool
 
 
 class Playback:
@@ -120,8 +134,7 @@ class Playback:
         target = self._links.read(token)
         if may_borrow and not self._discovery.needs_whole_torrent(target.tracker_id):
             return
-        torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
-        info_hash = torrent.info_hash
+        info_hash = (await self._torrent(target)).info_hash
         if self._engine.has_torrent(info_hash) or not self._history.plays_another(viewer, info_hash):
             return
         if await self._history.now_playing(viewer, {info_hash}, _WAIT_FOR_SWITCH_SECONDS) is None:
@@ -147,7 +160,7 @@ class Playback:
         target = self._links.read(token)
         if allowed_trackers is not None and target.tracker_id not in allowed_trackers:
             raise Forbidden("Ez a tracker nálad nem érhető el.")
-        torrent = read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
+        torrent = await self._torrent(target)
         if not 0 <= target.file_index < len(torrent.files):
             raise NotFound("A torrentben nincs ilyen fájl.")
         file = torrent.files[target.file_index]
@@ -155,132 +168,106 @@ class Playback:
         viewing = Viewing(viewer, torrent.info_hash, file.index) if viewer else None
         if viewing and max_streams is not None and self._history.others_open(viewing) >= max_streams:
             raise TooMany("Egyszerre legfeljebb {count} lejátszás mehet.", count=max_streams)
-        owner = viewer or started_by
-        check_space = partial(
-            self._check_space, target, torrent, file, owner, max_storage_gb, is_watched=viewing is not None
-        )
-        # What is on the server stays there: its tracker counts it as ours.
-        in_cloud = (
-            None if self._engine.has_torrent(torrent.info_hash) else await self._cloud.find(torrent, file)
-        )
-        if in_cloud is None:
-            await check_space()
-        if viewing:
-            await self._history.started(viewing, torrent, file)
-        read = partial(
-            self._read,
+        opened = _Opened(
             target,
             torrent,
             file,
             requested,
             viewing,
-            started_by=owner,
+            owner=viewer or started_by,
+            max_storage_gb=max_storage_gb,
             preload_next=preload_next,
         )
-        if in_cloud:
-            read = partial(self._read_cloud, in_cloud, file, requested, viewing, check_space, read)
+        # What is on the server stays there: its tracker counts it as ours.
+        is_here = self._engine.has_torrent(torrent.info_hash)
+        in_cloud = None if is_here else await self._cloud.find(torrent, file)
+        if in_cloud is None:
+            await self._check_space(opened)
+        if viewing:
+            await self._history.started(viewing, torrent, file)
+        read = (
+            partial(self._read_cloud, opened, in_cloud)
+            if in_cloud
+            else partial(self._read, opened, requested.start)
+        )
         return Media(file.name, file.size, requested, read)
 
-    async def _check_space(
-        self,
-        target: Target,
-        torrent: Torrent,
-        file: TorrentFile,
-        owner: str | None,
-        max_storage_gb: int | None,
-        *,
-        is_watched: bool,
-    ) -> None:
+    async def _torrent(self, target: Target) -> Torrent:
+        return read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
+
+    async def _check_space(self, opened: _Opened) -> None:
         """Raises an error if this file may not be downloaded to the server."""
-        if not self._engine.has_file(torrent.info_hash, file.index, file.size) and (
+        info_hash, tracker_id, file = opened.torrent.info_hash, opened.target.tracker_id, opened.file
+        if not self._engine.has_file(info_hash, file.index, file.size) and (
             problem := await self._engine.storage_problem()
         ):
             raise Unavailable(problem)  # the player would wait for minutes, and not know why
-        if owner is None or max_storage_gb is None:
+        if opened.owner is None or opened.max_storage_gb is None:
             return
-        torrent_size = sum(item.size for item in torrent.files)
-        is_large = is_watched or self._retention.needs_whole(torrent.info_hash, target.tracker_id)
-        if is_large and not self._retention.quota(owner, max_storage_gb).fits(
-            torrent.info_hash, target.tracker_id, file.index, file.size, torrent_size
+        torrent_size = sum(item.size for item in opened.torrent.files)
+        is_large = opened.viewing or self._retention.needs_whole(info_hash, tracker_id)
+        if is_large and not self._retention.quota(opened.owner, opened.max_storage_gb).fits(
+            info_hash, tracker_id, file.index, file.size, torrent_size
         ):
-            raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=max_storage_gb)
+            raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=opened.max_storage_gb)
 
-    async def _read_cloud(
-        self,
-        in_cloud: CloudFile,
-        file: TorrentFile,
-        requested: ByteRange,
-        viewing: Viewing | None,
-        check_space: Callable[[], Awaitable[None]],
-        read_torrent_from: Callable[..., AsyncGenerator[bytes]],
-    ) -> AsyncGenerator[bytes]:
+    async def _read_cloud(self, opened: _Opened, in_cloud: CloudFile) -> AsyncGenerator[bytes]:
         """From the cloud; if that breaks off, the rest comes from the torrent."""
-        position = requested.start
-        started = time.monotonic()
+        position, end = opened.requested.start, opened.requested.end
+        data = self._cloud.read(in_cloud, position, end)
+        try:
+            async with aclosing(self._followed(data, opened, position, "Lejátszás a TorBoxról")) as chunks:
+                async for chunk in chunks:
+                    position += len(chunk)
+                    yield chunk
+            return
+        except Unavailable:
+            await self._check_space(opened)
+        async with aclosing(self._read(opened, position)) as chunks:
+            async for chunk in chunks:
+                yield chunk
+
+    async def _read(self, opened: _Opened, start: int) -> AsyncGenerator[bytes]:
+        """From the torrent, from `start` to the end of what was requested."""
+        target, torrent, file, viewing = opened.target, opened.torrent, opened.file, opened.viewing
+        await self._retention.watched(
+            torrent.info_hash, target.tracker_id, target.torrent_id, user_id=opened.owner
+        )
+        whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
+        data = self._engine.read(torrent, file.index, start, opened.requested.end, whole=whole)
+        position = start
+        try:
+            async with aclosing(self._followed(data, opened, start, "Lejátszás")) as chunks:
+                async for chunk in chunks:
+                    if viewing and position == 0:
+                        self._preloader.load_end(torrent, file)
+                    position += len(chunk)
+                    yield chunk
+        finally:
+            # Players often ask for a few megabytes at a time, or leave when their buffer is full.
+            if viewing and position > start and opened.preload_next:
+                self._prepare_following(torrent, file, position, self._history.read_bytes(viewing))
+
+    async def _followed(
+        self, data: AsyncGenerator[bytes], opened: _Opened, start: int, what: str
+    ) -> AsyncGenerator[bytes]:
+        """Passes on the data, and notes how far the viewer has got. `what` is for the log."""
+        viewing, position, started = opened.viewing, start, time.monotonic()
         if viewing:
             self._history.connected(viewing, 1)
         try:
-            async with aclosing(self._cloud.read(in_cloud, requested.start, requested.end)) as chunks:
+            async with aclosing(data) as chunks:
                 async for chunk in chunks:
                     if viewing and position == 0:
                         seconds = time.monotonic() - started
-                        logger.info("Lejátszás a TorBoxról: %s, első adat %.1f s", file.name, seconds)
+                        logger.info("%s: %s, első adat %.1f s", what, opened.file.name, seconds)
                     position += len(chunk)
                     if viewing:
                         self._history.read(viewing, position, len(chunk))
                     yield chunk
-            return
-        except Unavailable:
-            await check_space()
         finally:
             if viewing:
                 self._history.connected(viewing, -1)
-        async with aclosing(read_torrent_from(start=position)) as chunks:
-            async for chunk in chunks:
-                yield chunk
-
-    async def _read(
-        self,
-        target: Target,
-        torrent: Torrent,
-        file: TorrentFile,
-        requested: ByteRange,
-        viewing: Viewing | None,
-        *,
-        started_by: str | None,
-        preload_next: bool,
-        start: int | None = None,
-    ) -> AsyncGenerator[bytes]:
-        """`start` is given if the beginning of the range has already been read from elsewhere."""
-        first = requested.start if start is None else start
-        await self._retention.watched(
-            torrent.info_hash,
-            target.tracker_id,
-            target.torrent_id,
-            user_id=started_by,
-        )
-        whole = self._retention.needs_whole(torrent.info_hash, target.tracker_id)
-        chunks = self._engine.read(torrent, file.index, first, requested.end, whole=whole)
-        position, total = first, 0
-        started = time.monotonic()
-        if viewing:
-            self._history.connected(viewing, 1)
-        try:
-            async with aclosing(chunks):
-                async for chunk in chunks:
-                    if viewing and position == 0:
-                        logger.info("Lejátszás: %s, első adat %.1f s", file.name, time.monotonic() - started)
-                        self._preloader.load_end(torrent, file)
-                    position += len(chunk)
-                    if viewing:
-                        total = self._history.read(viewing, position, len(chunk))
-                    yield chunk
-        finally:
-            if viewing:
-                self._history.connected(viewing, -1)
-            # Players often ask for a few megabytes at a time, or leave when their buffer is full.
-            if total and preload_next:
-                self._prepare_following(torrent, file, position, total)
 
     def _prepare_following(self, torrent: Torrent, file: TorrentFile, position: int, total: int) -> None:
         """Prepares the next episode when nothing more has to be downloaded for this one."""

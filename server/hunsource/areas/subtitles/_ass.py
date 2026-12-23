@@ -9,6 +9,7 @@ import re
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 
+from hunsource.areas.subtitles._encoding import FIRST_CHOICE, MARK_BYTES, second_choice
 from hunsource.areas.subtitles._pieces import Pieces, find_piece
 
 _TAGS = re.compile(r"\{.*?\}")
@@ -26,20 +27,20 @@ class TooLargeError(Exception):
 async def ass_to_vtt(open_chunks: Callable[[], AsyncGenerator[bytes]], max_chars: int) -> str:
     """`open_chunks` starts reading the file, and is called again if it turns out not to be UTF-8."""
     try:
-        return await _convert(open_chunks, max_chars, "utf-8-sig", "strict")
+        return await _convert(open_chunks, max_chars, FIRST_CHOICE, "strict")
     except UnicodeDecodeError:
-        encoding = "utf-16" if await _is_utf16(open_chunks) else "cp1250"
+        encoding = second_choice(await _beginning(open_chunks))
         return await _convert(open_chunks, max_chars, encoding, "replace")
 
 
-async def _is_utf16(open_chunks: Callable[[], AsyncGenerator[bytes]]) -> bool:
+async def _beginning(open_chunks: Callable[[], AsyncGenerator[bytes]]) -> bytes:
     beginning = b""
     async with aclosing(open_chunks()) as chunks:
         async for chunk in chunks:
             beginning += chunk
-            if len(beginning) >= len(codecs.BOM_UTF16):
+            if len(beginning) >= MARK_BYTES:
                 break
-    return beginning.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    return beginning
 
 
 async def _convert(

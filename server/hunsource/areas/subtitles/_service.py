@@ -4,6 +4,7 @@ from collections.abc import Collection
 from hunsource.areas.discovery import SUBTITLE_EXTENSIONS, Discovery, Findings, Source
 from hunsource.areas.playback import Media, Playback
 from hunsource.areas.subtitles._ass import TooLargeError, ass_to_vtt
+from hunsource.areas.subtitles._encoding import FIRST_CHOICE, second_choice
 from hunsource.areas.subtitles._offers import Offer, offers
 from hunsource.core.cache import Cache
 from hunsource.core.errors import InvalidRequest
@@ -82,9 +83,7 @@ class Subtitles:
 
 
 def _decode(content: bytes) -> str:
-    """Older Hungarian subtitles are not UTF-8; players would show wrong accents."""
-    is_utf16 = content.startswith((b"\xff\xfe", b"\xfe\xff"))
     try:
-        return content.decode("utf-16" if is_utf16 else "utf-8-sig")
+        return content.decode(FIRST_CHOICE)
     except UnicodeDecodeError:
-        return content.decode("cp1250", errors="replace")
+        return content.decode(second_choice(content), errors="replace")

@@ -86,14 +86,17 @@ class History:
             progress.noted_at = now
             await self._save(viewing, progress)
 
-    def read(self, viewing: Viewing, position: int, count: int) -> int:
-        """The player has got this much, up to this position. Returns how much it has got in all."""
-        if (progress := self._viewings.get(viewing)) is None:
-            return count
-        progress.asked_at = time.monotonic()
-        progress.position = position
-        progress.read_bytes += count
-        return progress.read_bytes
+    def read(self, viewing: Viewing, position: int, count: int) -> None:
+        """The player has got this much, up to this position."""
+        if progress := self._viewings.get(viewing):
+            progress.asked_at = time.monotonic()
+            progress.position = position
+            progress.read_bytes += count
+
+    def read_bytes(self, viewing: Viewing) -> int:
+        """How much the player has got in all, over every connection."""
+        progress = self._viewings.get(viewing)
+        return progress.read_bytes if progress else 0
 
     def connected(self, viewing: Viewing, change: int) -> None:
         """Counts the open connections of the player: call it with 1, and at the end with -1."""
