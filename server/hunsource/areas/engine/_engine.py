@@ -20,6 +20,7 @@ from hunsource.areas.engine._session import TorrentSession
 from hunsource.areas.engine._settings import Connection, Direct, Limits, Network
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
+from hunsource.core.tasks import Background, cancel
 from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
@@ -122,7 +123,7 @@ class Engine:
         self._loaded: dict[str, _Loaded] = {}
         # Adding, saving and removing the same torrent must not overlap.
         self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
-        self._tasks: set[asyncio.Task[object]] = set()
+        self._background = Background()
 
     async def start(self, network: Network = Direct(), connection: Connection = Connection()) -> None:
         await self._session.start(network, connection)
@@ -173,7 +174,8 @@ class Engine:
         self._maintenance.cancel()
         self._session.stop_waiting()
         await self._pieces.close()
-        await asyncio.gather(self._maintenance, *self._tasks, return_exceptions=True)
+        await cancel(self._maintenance)
+        await self._background.finish()
         await asyncio.gather(*(self._save(info_hash) for info_hash in list(self._loaded)))
         await self._session.close()
         self._loaded.clear()
@@ -517,10 +519,7 @@ class Engine:
 
     async def _uninterrupted[T](self, work: Coroutine[object, object, T]) -> T:
         """Finishes the work even if the player leaves meanwhile: the torrent would be lost halfway."""
-        task = asyncio.create_task(work)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        return await asyncio.shield(task)
+        return await asyncio.shield(self._background.start(work))
 
 
 def _pieces(loaded: _Loaded) -> list[bool]:

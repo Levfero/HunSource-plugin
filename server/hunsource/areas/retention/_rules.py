@@ -6,6 +6,8 @@ from datetime import datetime, timedelta
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from hunsource.core.sizes import GIB
+
 # A new download can show up late on the tracker's list. Until it has been there, its absence proves nothing.
 _UNTIL_LISTED = timedelta(days=3)
 
@@ -59,7 +61,7 @@ def next_cleanup(after: datetime, policy: Policy) -> datetime:
 
 def choose(candidates: Iterable[Candidate], stored: int, now: datetime, policy: Policy) -> list[Candidate]:
     """What to delete, least recently watched first. `stored` is the size of all torrents on disk."""
-    limit = policy.max_storage_gb * 1024**3 if policy.max_storage_gb else None
+    limit = policy.max_storage_gb * GIB if policy.max_storage_gb else None
     chosen: list[Candidate] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.watched_at):
         due = due_at(

@@ -12,6 +12,7 @@ from contextlib import aclosing
 from hunsource.areas.discovery import following_episode
 from hunsource.areas.engine import Engine, Torrent, TorrentFile
 from hunsource.core.log import describe
+from hunsource.core.tasks import Background
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +28,10 @@ class Preloader:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
         self._started: dict[tuple[str, str, int], float] = {}
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks = Background()
 
     async def close(self) -> None:
-        for task in self._tasks:
-            task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await self._tasks.close()
 
     def load_end(self, torrent: Torrent, video: TorrentFile) -> None:
         """The end of the video that has just been started."""
@@ -65,9 +64,7 @@ class Preloader:
         return True
 
     def _start(self, torrent: Torrent, parts: list[tuple[TorrentFile, int, int]]) -> None:
-        task = asyncio.create_task(self._load(torrent, parts), name="preload")
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks.start(self._load(torrent, parts), name="preload")
 
     async def _load(self, torrent: Torrent, parts: list[tuple[TorrentFile, int, int]]) -> None:
         try:

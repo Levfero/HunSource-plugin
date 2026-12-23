@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.playback._store import WatchedRow
+from hunsource.core.cache import Latest
 from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
 
@@ -67,20 +68,18 @@ class History:
     def __init__(self, db: Database) -> None:
         self._db = db
         # The one that was asked for last is at the end.
-        self._viewings: dict[Viewing, _Progress] = {}
+        self._viewings: Latest[Viewing, _Progress] = Latest(_MAX_REMEMBERED)
         self._changed = asyncio.Condition()
 
     async def started(self, viewing: Viewing, torrent: Torrent, file: TorrentFile) -> None:
         now = time.monotonic()
-        progress = self._viewings.pop(viewing, None)
+        progress = self._viewings.get(viewing)
         if progress is None or now - progress.asked_at > _PLAYING_SECONDS:
             # The player may have kept its connections while it was paused, and it will close them.
             still_open = progress.connections if progress else 0
             progress = _Progress(file, torrent.name, utc_now(), now, connections=still_open)
         progress.asked_at = now
         self._viewings[viewing] = progress
-        while len(self._viewings) > _MAX_REMEMBERED:
-            del self._viewings[next(iter(self._viewings))]
         async with self._changed:
             self._changed.notify_all()
         if now - progress.noted_at >= _NOTE_SECONDS:

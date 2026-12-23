@@ -18,6 +18,7 @@ from hunsource.areas.engine._settings import (
     session_settings,
 )
 from hunsource.core.log import describe
+from hunsource.core.tasks import cancel
 
 logger = logging.getLogger(__name__)
 
@@ -83,8 +84,7 @@ class TorrentSession:
 
     async def close(self) -> None:
         await self._say_goodbye()
-        self._alerts.cancel()
-        await asyncio.gather(self._alerts, return_exceptions=True)
+        await cancel(self._alerts)
         del self._session
         self._wakeup.close()
         self._signal.close()

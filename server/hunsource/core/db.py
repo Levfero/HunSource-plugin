@@ -53,6 +53,25 @@ class Database:
 
         return await asyncio.to_thread(in_transaction)
 
+    async def save(self, row: Table) -> None:
+        """Inserts the row, or replaces the one with the same key."""
+
+        def work(session: Session) -> None:
+            session.merge(row)
+
+        await self.run(work)
+
+    async def change[R: Table](self, kind: type[R], key: object, change: Callable[[R], None]) -> bool:
+        """Changes the row with this key. `False`: there is none."""
+
+        def work(session: Session) -> bool:
+            row = session.get(kind, key)
+            if row is not None:
+                change(row)
+            return row is not None
+
+        return await self.run(work)
+
     def close(self) -> None:
         self._engine.dispose()
 

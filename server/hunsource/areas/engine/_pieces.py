@@ -5,6 +5,7 @@ import asyncio
 import libtorrent as lt
 
 from hunsource.core.errors import Unavailable
+from hunsource.core.tasks import cancel
 
 # The file of a freshly finished piece may not exist for a few tenths of a second: ENOENT, or on
 # Windows ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND.
@@ -88,7 +89,4 @@ class PieceReader:
 
     async def close(self) -> None:
         self._closed = True
-        tasks = list(self._reading.values())
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await cancel(*self._reading.values())

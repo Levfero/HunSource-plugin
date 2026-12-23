@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 from hunsource.areas.discovery import Quality, Source
 from hunsource.areas.engine import TorrentFile
 from hunsource.areas.playback import Choice
+from hunsource.core.sizes import GIB
 
-_GIB = 1024**3
 NOW = datetime(2026, 1, 31, tzinfo=UTC)
 
 
@@ -30,12 +30,12 @@ def _sample(
             torrent_id="1",
             trackers=trackers,
             info_hash="",
-            file=TorrentFile(0, name, int(gib * _GIB), 0),
+            file=TorrentFile(0, name, int(gib * GIB), 0),
             seeders=seeders,
             quality=quality,
             embedded_subtitles=subtitles,
             torrent_name=folder or name.rpartition(".")[0],
-            torrent_size=int((total_gib or gib) * _GIB),
+            torrent_size=int((total_gib or gib) * GIB),
             created_at=NOW - timedelta(days=days),
         ),
         downloaded=downloaded,

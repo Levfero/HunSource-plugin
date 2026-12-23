@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import pytest
 from itsdangerous import URLSafeSerializer
@@ -10,10 +11,12 @@ from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.playback import ByteRange
 from hunsource.areas.playback._links import LinkSigner, Target
 from hunsource.areas.playback._ranges import parse_range
-from hunsource.core.cache import Cache
+from hunsource.core.cache import Cache, Latest
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.errors import InvalidRequest, NotAllowed
+from hunsource.core.sizes import GIB, gibibytes, shown
+from hunsource.core.tasks import Background, cancel, repeat
 
 
 @pytest.mark.parametrize(
@@ -151,3 +154,57 @@ def test_one_time_code_is_what_an_authenticator_shows():
     assert {now: one_time_code(secret, now) for now in codes} == codes
     with pytest.raises(InvalidRequest):
         one_time_code("nem titok!")
+
+
+def test_only_the_latest_are_remembered():
+    latest = Latest[str, int](2)
+    latest["a"] = 1
+    latest["b"] = 2
+    latest["a"] = 3  # counts as new again
+    latest["c"] = 4
+    assert dict(latest) == {"a": 3, "c": 4}
+
+
+def test_sizes_as_people_read_them():
+    assert (gibibytes(GIB * 3 // 2), gibibytes(GIB // 3, 2)) == ("1.5", "0.33")
+    assert (shown(0), shown(5 * GIB), shown(2048 * GIB)) == ("0.0 GiB", "5.0 GiB", "2.0 TiB")
+
+
+@pytest.mark.anyio
+async def test_repeated_work_survives_a_failure(caplog):
+    done = asyncio.Event()
+    times: list[int] = []
+
+    async def work() -> None:
+        times.append(1)
+        if len(times) == 1:
+            raise OSError("titok")
+        done.set()
+
+    logger = logging.getLogger("hunsource.teszt")
+    task = asyncio.create_task(repeat(work, first=0, every=0, logger=logger, failure="Nem sikerült"))
+    await asyncio.wait_for(done.wait(), 5)
+    await cancel(task, None)
+    assert task.cancelled()
+    assert [record.getMessage() for record in caplog.records] == ["Nem sikerült: OSError"]
+
+
+@pytest.mark.anyio
+async def test_background_tasks_end_with_their_owner():
+    background = Background()
+    ended: list[str] = []
+
+    async def work(name: str, seconds: float) -> str:
+        try:
+            await asyncio.sleep(seconds)
+        finally:
+            ended.append(name)
+        return name
+
+    quick = background.start(work("gyors", 0))
+    await background.finish()
+    assert (await quick, len(background)) == ("gyors", 0)
+    background.start(work("lassú", 60))
+    await asyncio.sleep(0)
+    await background.close()
+    assert ended == ["gyors", "lassú"]

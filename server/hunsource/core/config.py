@@ -9,6 +9,11 @@ from pathlib import Path
 from pydantic import Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# In the data folder. The backups contain these too.
+DATABASE = "hunsource.db"
+SIGNING_KEY = "signing.key"
+CERTIFICATES = "tls"
+
 
 class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="HUNSOURCE_", env_ignore_empty=True, extra="ignore")
@@ -28,7 +33,7 @@ class Config(BaseSettings):
 
     @property
     def database_path(self) -> Path:
-        return self.data_dir / "hunsource.db"
+        return self.data_dir / DATABASE
 
     @property
     def log_dir(self) -> Path:
@@ -36,7 +41,11 @@ class Config(BaseSettings):
 
     @property
     def signing_key_file(self) -> Path:
-        return self.data_dir / "signing.key"
+        return self.data_dir / SIGNING_KEY
+
+    @property
+    def certificates_dir(self) -> Path:
+        return self.data_dir / CERTIFICATES
 
     def signing_key(self) -> str:
         """The key that signs the playback links; created on the first start, and must not change later."""

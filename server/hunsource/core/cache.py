@@ -1,4 +1,4 @@
-"""The only cache type: limited in size and time, and merges loads of the same key."""
+"""What is kept in memory. Everything here has a limit, so it cannot grow for ever."""
 
 import asyncio
 import time
@@ -6,7 +6,23 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Hashable
 
 
+class Latest[K: Hashable, V](dict[K, V]):
+    """Only remembers what was set last: with too many entries the oldest one is forgotten."""
+
+    def __init__(self, max_entries: int) -> None:
+        super().__init__()
+        self._max_entries = max_entries
+
+    def __setitem__(self, key: K, value: V) -> None:
+        self.pop(key, None)  # so that it gets to the end
+        super().__setitem__(key, value)
+        if len(self) > self._max_entries:
+            del self[next(iter(self))]
+
+
 class Cache[K: Hashable, V]:
+    """Limited in size and time, and merges loads of the same key."""
+
     def __init__(self, *, max_entries: int, ttl_seconds: float, stale_seconds: float = 0) -> None:
         """For `stale_seconds` after a value expires it is still returned, while it is loaded again."""
         self._max_entries = max_entries

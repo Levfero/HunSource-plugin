@@ -27,6 +27,8 @@ from hunsource.core.db import Database
 from hunsource.core.errors import NeedsConfirmation, NotFound, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.sizes import GIB
+from hunsource.core.tasks import cancel, repeat
 from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
@@ -117,13 +119,17 @@ class Retention:
         sources = await self._sources()
         self._whole = {id: row.is_whole for id, row in sources.items() if row.is_whole is not None}
         self._owners = {id: row.started_by for id, row in sources.items()}
-        self._task = asyncio.create_task(self._clean_up_daily(), name="retention")
+        work = repeat(
+            self.clean_up_if_time,
+            first=_FIRST_LOOK_SECONDS,
+            every=_LOOK_SECONDS,
+            logger=logger,
+            failure="Sikertelen takarítás",
+        )
+        self._task = asyncio.create_task(work, name="retention")
 
     async def close(self) -> None:
-        tasks = [self._task, *([self._asking] if self._asking else [])]
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await cancel(self._task, self._asking)
 
     async def watched(
         self,
@@ -208,7 +214,7 @@ class Retention:
 
     def quota(self, user_id: str, max_storage_gb: int) -> Quota:
         stored = {torrent.info_hash: torrent for torrent in self._engine.torrents()}
-        left = max_storage_gb * 1024**3 - self.used_bytes(user_id)
+        left = max_storage_gb * GIB - self.used_bytes(user_id)
         return Quota(left, partial(self._needed_bytes, stored))
 
     async def policy(self) -> Policy:
@@ -298,13 +304,8 @@ class Retention:
         await self._engine.use_whole(info_hash, wanted)
 
     async def _change(self, info_hash: str, change: Callable[[WatchedTorrentRow], None]) -> None:
-        def work(session: Session) -> None:
-            row = session.get(WatchedTorrentRow, info_hash)
-            if row is None:
-                raise NotFound("Nincs ilyen torrent.")
-            change(row)
-
-        await self._db.run(work)
+        if not await self._db.change(WatchedTorrentRow, info_hash, change):
+            raise NotFound("Nincs ilyen torrent.")
 
     async def delete(self, info_hash: str, *, confirmed: bool) -> None:
         """Deletes a torrent at the user's request. Has to be confirmed if it may still have to be seeded."""
@@ -387,15 +388,6 @@ class Retention:
             last = to_local(utc_now())
             await self._settings.save(LastCleanup(local_time=last))
         return last
-
-    async def _clean_up_daily(self) -> None:
-        await asyncio.sleep(_FIRST_LOOK_SECONDS)
-        while True:
-            try:
-                await self.clean_up_if_time()
-            except Exception as error:
-                logger.error("Sikertelen takarítás: %s", describe(error))
-            await asyncio.sleep(_LOOK_SECONDS)
 
     async def _candidates(self, torrents: Iterable[StoredTorrent]) -> list[Candidate]:
         """What could be deleted if its time has come, and the tracker does not mind."""

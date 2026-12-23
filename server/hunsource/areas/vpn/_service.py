@@ -16,6 +16,7 @@ from hunsource.core.clock import utc_now
 from hunsource.core.errors import AppError, InvalidRequest, NotFound, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.tasks import cancel
 from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
@@ -197,10 +198,8 @@ class Vpn:
         self._keeper = asyncio.create_task(self._keep_connected(), name="vpn")
 
     async def _stop_keeper(self) -> None:
-        if self._keeper is not None:
-            self._keeper.cancel()
-            await asyncio.gather(self._keeper, return_exceptions=True)
-            self._keeper = None
+        await cancel(self._keeper)
+        self._keeper = None
         self._connected_since = self._problem = None
 
     async def _keep_connected(self) -> None:
