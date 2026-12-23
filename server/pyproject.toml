@@ -80,7 +80,7 @@ exhaustive = true
 [[tool.importlinter.contracts]]
 name = "The order of the areas"
 type = "layers"
-layers = ["subtitles | preferences", "cards", "playback", "retention", "discovery | vpn", "engine | accounts | metadata"]
+layers = ["subtitles | preferences", "cards", "playback", "retention", "discovery | vpn | cloud", "engine | accounts | metadata"]
 containers = ["hunsource.areas"]
 exhaustive = true
 

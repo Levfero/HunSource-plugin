@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.web.access import Access
+from hunsource.areas.cloud import Cloud
 from hunsource.areas.engine import Connection, Engine, Limits
 from hunsource.areas.metadata import Metadata
 from hunsource.areas.retention import Policy, Retention
@@ -24,10 +25,20 @@ class SettingsView(BaseModel):
     limits: Limits
     connection: Connection
     has_tmdb_key: bool  # the key itself never leaves the server
+    has_torbox_key: bool
+    kept_from_torbox: list[str]  # the trackers whose torrents are not uploaded there
 
 
 class TmdbKey(BaseModel):
     api_key: str | None = Field(repr=False, min_length=1)  # `null` removes it
+
+
+class TorBoxKey(BaseModel):
+    api_key: str | None = Field(repr=False, min_length=1, max_length=200)  # `null` removes it
+
+
+class TorBoxUploads(BaseModel):
+    kept_trackers: list[str] = Field(max_length=100)
 
 
 def server_router(
@@ -35,6 +46,7 @@ def server_router(
     retention: Retention,
     engine: Engine,
     metadata: Metadata,
+    cloud: Cloud,
     backups: Backups,
     log: RecentLog,
     restart: Callable[[], None],
@@ -49,6 +61,8 @@ def server_router(
             limits=await settings.load(Limits),
             connection=await settings.load(Connection),
             has_tmdb_key=await metadata.has_tmdb_key(),
+            has_torbox_key=cloud.is_on,
+            kept_from_torbox=sorted(cloud.kept_from_upload),
         )
 
     @router.put("/settings/retention", status_code=204)
@@ -68,6 +82,14 @@ def server_router(
     @router.put("/settings/tmdb", status_code=204)
     async def set_tmdb_key(key: TmdbKey) -> None:
         await metadata.set_tmdb_key(key.api_key)
+
+    @router.put("/settings/torbox", status_code=204)
+    async def set_torbox_key(key: TorBoxKey) -> None:
+        await cloud.set_key(key.api_key)
+
+    @router.put("/settings/torbox/uploads", status_code=204)
+    async def set_torbox_uploads(uploads: TorBoxUploads) -> None:
+        await cloud.keep_from_upload(uploads.kept_trackers)
 
     @router.get("/backups")
     async def list_backups() -> list[Backup]:

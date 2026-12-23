@@ -163,7 +163,7 @@ function demoCards(): Schemas["CardChoices"] {
     { name: "stream.releaseGroup", meaning: t("Kiadó csapat"), example: "MiNTA" },
     { name: "stream.network", meaning: t("Streamingszolgáltató"), example: "Netflix" },
     { name: "stream.editions", meaning: t("Különleges változat"), example: "Extended" },
-    { name: "service.cached", meaning: t("Teljesen letöltve"), example: "true" },
+    { name: "service.cached", meaning: t("Letöltve, vagy a TorBoxon megvan"), example: "true" },
     { name: "stream.downloadProgress", meaning: t("Letöltöttség (%)"), example: "42%" },
     { name: "stream.lastUsed", meaning: t("Ezt nézted legutóbb"), example: "true" },
   ];
@@ -1005,6 +1005,8 @@ function handleGet(pathname: string, url: URL): Response | null {
       limits: { download_mbps: null, upload_mbps: 80, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: true,
+      has_torbox_key: true,
+      kept_from_torbox: [],
     }),
     "/web/https": (): Schemas["HttpsView"] => ({
       source: "local",

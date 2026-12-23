@@ -281,6 +281,23 @@ Our own lines are written without secrets. The lines of other packages are clean
 error could contain anything, so only its name and the places in the code are kept, except for a few kinds that only talk about
 the program itself.
 
+## TorBox is an addition, never a condition
+
+With a key, a torrent that TorBox already has is read from there. It is asked for by its info hash, so the tracker is not
+involved, nothing has to be seeded and nothing is stored. What is already on the server stays there: its tracker counts it as
+ours. Any failure means that TorBox has nothing: it is left alone for a minute, and the torrent takes over, even in the middle
+of a video.
+
+The video goes through the server instead of redirecting the player. Only so can the torrent take over, and the history and the
+limits work for it as for everything else. The price is that watching from outside still uses the upload of the home network.
+
+A torrent that TorBox lacks is uploaded when somebody starts it, because the service gets better for Hungarian content only if
+its users fill it. That needs the `.torrent` file, with the key of the user's tracker account in it, and private trackers may
+forbid such services. So the page says this before the key is saved, and every tracker can be left out. The upload is on by
+default once there is a key; without one nothing is ever sent to TorBox.
+
+There is one key for the server, given by the administrator, because the tracker accounts at risk are theirs as well.
+
 ## The user guide is a static site in the repository
 
 It changes together with the program, so it lives next to it, and its checks fail if a link is broken or a page is missing in one

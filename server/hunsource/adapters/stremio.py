@@ -221,7 +221,8 @@ def filter_by_quota(
     fitting = [
         choice
         for choice in choices
-        if quota.fits(
+        if choice.in_cloud
+        or quota.fits(
             choice.source.info_hash,
             choice.source.tracker_id,
             choice.source.file.index,

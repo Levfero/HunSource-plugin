@@ -645,7 +645,17 @@ export const ENGLISH = {
   "Kiadó csapat": "Release group",
   Streamingszolgáltató: "Streaming service",
   "Különleges változat": "Edition",
-  "Teljesen letöltve": "Completely downloaded",
+  "Letöltve, vagy a TorBoxon megvan": "Downloaded, or TorBox has it",
+  "Mire jó a TorBox?": "What is TorBox good for?",
+  "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.":
+    "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
+  "Amit elindítasz és nekik még nincs meg, azt a szerver feltölti hozzájuk is. Így legközelebb már onnan indulhat, neked és másnak is.":
+    "What you start and they do not have yet is uploaded to them too. So next time it may start from there, for you and for others.",
+  "Előfizetéses szolgáltatás, amely letölti helyetted a torrenteket. Az ingyenes csomag nem elég.":
+    "A subscription service that downloads torrents for you. The free plan is not enough.",
+  "Bekapcsolva az új torrenteket fel is tölti a TorBoxra, a te trackerkulcsoddal. Több privát tracker tiltja az ilyen szolgáltatásokat, és kitilthat érte. Előtte nézd meg a szabályzatukat; trackerenként kikapcsolhatod.":
+    "When it is on, new torrents are also uploaded to TorBox, with your tracker key. Several private trackers forbid such services, and may ban you for it. Read their rules first; you can turn it off for each tracker.",
+  "Honnan töltsön fel a TorBoxra?": "From where should it upload to TorBox?",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",
   "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",

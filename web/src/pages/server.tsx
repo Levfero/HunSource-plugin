@@ -27,7 +27,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, kept_from_torbox }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -37,6 +37,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbForm isOn={has_tmdb_key} />
+              <TorBoxCard isOn={has_torbox_key} kept={kept_from_torbox} />
               <Restart />
             </div>
           </div>
@@ -447,6 +448,102 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
         </div>
       </form>
     </Card>
+  );
+}
+
+function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
+  const [key, setKey] = useState("");
+  const save = api.useMutation("put", "/web/settings/torbox", { onSuccess: () => setKey("") });
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    save.mutate({ body: { api_key: key.trim() } });
+  }
+
+  return (
+    <Card
+      title="TorBox"
+      aside={
+        <Help about={t("Mire jó a TorBox?")}>
+          <p>
+            {t(
+              "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Amit elindítasz és nekik még nincs meg, azt a szerver feltölti hozzájuk is. Így legközelebb már onnan indulhat, neked és másnak is.",
+            )}
+          </p>
+        </Help>
+      }
+    >
+      <p>
+        {t("Előfizetéses szolgáltatás, amely letölti helyetted a torrenteket. Az ingyenes csomag nem elég.")}
+      </p>
+      <p>
+        {t(
+          "Bekapcsolva az új torrenteket fel is tölti a TorBoxra, a te trackerkulcsoddal. Több privát tracker tiltja az ilyen szolgáltatásokat, és kitilthat érte. Előtte nézd meg a szabályzatukat; trackerenként kikapcsolhatod.",
+        )}
+      </p>
+      {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
+      {isOn && <TorBoxUploads kept={kept} />}
+      <form onSubmit={submit}>
+        <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
+          {(field) => (
+            <input
+              {...field}
+              required
+              type="password"
+              autoComplete="new-password"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+            />
+          )}
+        </Field>
+        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
+        <div className="row">
+          <button type="submit" className="primary" disabled={save.isPending}>
+            {t("Mentés")}
+          </button>
+          {isOn && (
+            <ConfirmButton
+              label={t("Kikapcsolás")}
+              confirm={t("Kikapcsolás")}
+              question={t("A szerver elfelejti a kulcsot.")}
+              onConfirm={() => save.mutate({ body: { api_key: null } })}
+            />
+          )}
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function TorBoxUploads({ kept }: { kept: string[] }) {
+  const trackers = api.useQuery("get", "/web/tracker-names");
+  const save = api.useMutation("put", "/web/settings/torbox/uploads");
+  return (
+    <Loaded query={trackers}>
+      {(list) => (
+        <fieldset className="options" disabled={save.isPending}>
+          <legend>{t("Honnan töltsön fel a TorBoxra?")}</legend>
+          {list.map(({ id, name }) => (
+            <Check
+              key={id}
+              label={name}
+              checked={!kept.includes(id)}
+              onChange={(on) =>
+                save.mutate({
+                  body: { kept_trackers: on ? kept.filter((other) => other !== id) : [...kept, id] },
+                })
+              }
+            />
+          ))}
+          <Result error={save.error} done={false} />
+        </fieldset>
+      )}
+    </Loaded>
   );
 }
 

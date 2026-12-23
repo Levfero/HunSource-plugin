@@ -16,6 +16,7 @@ from hunsource.adapters.web.torrents import torrents_router
 from hunsource.adapters.web.trackers import tracker_names_router, trackers_router
 from hunsource.adapters.web.users import users_router
 from hunsource.areas.accounts import Accounts
+from hunsource.areas.cloud import Cloud
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Engine
 from hunsource.areas.metadata import Metadata
@@ -37,6 +38,7 @@ def web_router(
     engine: Engine,
     retention: Retention,
     metadata: Metadata,
+    cloud: Cloud,
     vpn: Vpn,
     https: HttpsServer,
     backups: Backups,
@@ -56,5 +58,7 @@ def web_router(
     router.include_router(torrents_router(retention, engine, accounts, access))
     router.include_router(playbacks_router(playback, accounts, access))
     router.include_router(network_router(https, vpn, access))
-    router.include_router(server_router(settings, retention, engine, metadata, backups, log, restart, access))
+    router.include_router(
+        server_router(settings, retention, engine, metadata, cloud, backups, log, restart, access)
+    )
     return router

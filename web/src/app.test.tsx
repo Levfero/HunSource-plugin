@@ -309,6 +309,8 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
+      kept_from_torbox: [],
     },
   });
   answers["PUT /web/settings/retention"] = () => ({});
@@ -442,7 +444,38 @@ const SERVER_SETTINGS = {
   limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
   connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
   has_tmdb_key: false,
+  has_torbox_key: false,
+  kept_from_torbox: [],
 };
+
+test("uploading to TorBox is on for every tracker until it is turned off", async () => {
+  let kept: string[] = [];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: { ...SERVER_SETTINGS, has_torbox_key: true, kept_from_torbox: kept },
+  });
+  answers["GET /web/tracker-names"] = () => ({
+    body: [
+      { id: "ncore", name: "nCore" },
+      { id: "bithumen", name: "BitHUmen" },
+    ],
+  });
+  answers["PUT /web/settings/torbox/uploads"] = (body) => {
+    kept = (body as { kept_trackers: string[] }).kept_trackers;
+    return {};
+  };
+  open("/szerver");
+  const ncore = await screen.findByRole("checkbox", { name: "nCore" });
+  expect((ncore as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(ncore);
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "nCore" })).toHaveProperty("checked", false),
+  );
+  expect(screen.getByRole("checkbox", { name: "BitHUmen" })).toHaveProperty("checked", true);
+  expect(requests).toEqual([
+    { what: "PUT /web/settings/torbox/uploads", body: { kept_trackers: ["ncore"] } },
+  ]);
+});
 
 test("turning HTTPS on shows the new address", async () => {
   const address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
@@ -667,6 +700,8 @@ test("the page says that the server is restarting until it is back", async () =>
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
+      kept_from_torbox: [],
     },
   });
   answers["GET /web/backups"] = () => ({ body: [] });
@@ -687,6 +722,8 @@ test("backups can be made and downloaded", async () => {
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
+      kept_from_torbox: [],
     },
   });
   answers["GET /web/backups"] = () => ({ body: backups });
@@ -774,6 +811,8 @@ test("the connection of the torrents can be changed", async () => {
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
+      kept_from_torbox: [],
     },
   });
   answers["PUT /web/settings/connection"] = () => ({});

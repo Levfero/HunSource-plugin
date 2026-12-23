@@ -1051,6 +1051,17 @@
             "title": "Has Tmdb Key",
             "type": "boolean"
           },
+          "has_torbox_key": {
+            "title": "Has Torbox Key",
+            "type": "boolean"
+          },
+          "kept_from_torbox": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kept From Torbox",
+            "type": "array"
+          },
           "limits": {
             "$ref": "#/components/schemas/Limits"
           },
@@ -1062,7 +1073,9 @@
           "retention",
           "limits",
           "connection",
-          "has_tmdb_key"
+          "has_tmdb_key",
+          "has_torbox_key",
+          "kept_from_torbox"
         ],
         "title": "SettingsView",
         "type": "object"
@@ -1151,6 +1164,45 @@
           "api_key"
         ],
         "title": "TmdbKey",
+        "type": "object"
+      },
+      "TorBoxKey": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "TorBoxKey",
+        "type": "object"
+      },
+      "TorBoxUploads": {
+        "properties": {
+          "kept_trackers": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Kept Trackers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kept_trackers"
+        ],
+        "title": "TorBoxUploads",
         "type": "object"
       },
       "TorrentDetails": {
@@ -2455,6 +2507,68 @@
           }
         },
         "summary": "Set Tmdb Key"
+      }
+    },
+    "/web/settings/torbox": {
+      "put": {
+        "operationId": "set_torbox_key_web_settings_torbox_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TorBoxKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Torbox Key"
+      }
+    },
+    "/web/settings/torbox/uploads": {
+      "put": {
+        "operationId": "set_torbox_uploads_web_settings_torbox_uploads_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TorBoxUploads"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Torbox Uploads"
       }
     },
     "/web/torrents": {

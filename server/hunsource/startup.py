@@ -19,6 +19,7 @@ from hunsource.adapters.stremio import stremio_router
 from hunsource.adapters.torznab import torznab_router
 from hunsource.adapters.web import web_router
 from hunsource.areas.accounts import Accounts
+from hunsource.areas.cloud import Cloud
 from hunsource.areas.discovery import Discovery
 from hunsource.areas.engine import Connection, Engine, Limits
 from hunsource.areas.metadata import Metadata
@@ -65,7 +66,10 @@ class Services:
         self.engine = Engine(config.data_dir, config.torrent_listen)
         self.vpn = Vpn(self.settings, self.engine, wireproxy)
         self.retention = Retention(self.db, self.settings, self.discovery, self.engine, self.accounts)
-        self.playback = Playback(self.db, self.discovery, self.engine, self.retention, config.signing_key())
+        self.cloud = Cloud(self.settings, transport)
+        self.playback = Playback(
+            self.db, self.discovery, self.engine, self.retention, self.cloud, config.signing_key()
+        )
         self.subtitles = Subtitles(self.discovery, self.playback)
 
     @asynccontextmanager
@@ -77,6 +81,7 @@ class Services:
             await self.vpn.start()
             await self.metadata.start()
             await self.discovery.start()
+            await self.cloud.start()
             await self.retention.start()
             self.backups.start()
             try:
@@ -88,6 +93,7 @@ class Services:
         finally:
             await self.engine.close()
             await self.vpn.close()
+            await self.cloud.close()
             await self.discovery.close()
             await self.metadata.close()
             self.db.close()
@@ -162,6 +168,7 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
             services.engine,
             services.retention,
             services.metadata,
+            services.cloud,
             services.vpn,
             https,
             services.backups,

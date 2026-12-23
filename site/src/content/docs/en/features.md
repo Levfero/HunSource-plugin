@@ -56,6 +56,13 @@ In detail: [Hungarian subtitles](../subtitles/).
 
 In detail, with examples: [Seeding, storage and cleanup](../storage-seeding/).
 
+## TorBox
+
+- **If you subscribe to TorBox,** torrents that they already have start from there, without using the storage of your server.
+- **New ones are uploaded to them too,** so that next time they can start from there. This can be turned off for each tracker.
+
+In detail, together with the risks: [TorBox](../torbox/).
+
 ## Family
 
 - **A user for everybody,** with an address, a stream list and a history of their own.
