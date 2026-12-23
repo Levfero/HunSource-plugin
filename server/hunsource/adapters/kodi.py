@@ -1,20 +1,21 @@
 """For the Kodi add-on of StremHU (plugin.video.stremhu): its addresses, with the names that it expects."""
 
-from datetime import UTC
 from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
-from hunsource.adapters.stremio import filter_by_quota
+from hunsource.adapters.results import results_for
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Quality, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Playback
-from hunsource.areas.preferences import PreferenceStore, arrange, best_few
+from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
+from hunsource.core.clock import with_zone
 from hunsource.core.errors import InvalidRequest
+from hunsource.core.sizes import gibibytes
 
 # Our code, the one of the add-on, and what it shows.
 _LANGUAGES = {"hun": ("hun", "Hun"), "eng": ("eng", "Eng"), "jpn": ("jap", "Jap")}
@@ -37,7 +38,7 @@ def kodi_router(
         return {
             "userCode": pairing.user_code,
             "deviceCode": pairing.device_code,
-            "expiresAt": pairing.expires_at.replace(tzinfo=UTC).isoformat(),
+            "expiresAt": with_zone(pairing.expires_at).isoformat(),
         }
 
     @router.get("/api/auth/pair/status/{device_code}")
@@ -65,23 +66,15 @@ def kodi_router(
         if season is not None and episode is not None:
             media_id = MediaId("imdb", imdb_id, season, episode)
         wanted = await preferences.of(user.id)
-        everything = await discovery.find(
-            media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers
-        )
-        in_cloud = await playback.in_cloud(everything.sources)
-        findings = arrange(everything, wanted, in_cloud)
-        all_choices = await playback.choices(user.id, findings.sources, in_cloud)
-        choices, quota_warning = filter_by_quota(all_choices, user, retention)
-        problems = findings.problems + ((quota_warning,) if quota_warning is not None else ())
-        if storage_problem := await retention.storage_problem():
-            problems += (storage_problem,)
+        found = await discovery.find(media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers)
+        results = await results_for(user, wanted, found, playback, retention)
         address = f"{addresses.of(request)}/api/{user.api_key}/stream"
         return {
             "streams": [
                 _stream(choice.source, f"{address}/{playback.token(choice.source, choice.source.file)}")
-                for choice in best_few(choices, wanted)
+                for choice in results.choices
             ],
-            "errors": [problem.to(wanted.text_language) for problem in problems],
+            "errors": [problem.to(wanted.text_language) for problem in results.problems],
         }
 
     return router
@@ -93,7 +86,7 @@ def _stream(source: Source, url: str) -> dict[str, Any]:
         "torrentName": source.file.path.partition("/")[0],
         "fileName": source.file.name,
         "seeders": source.seeders,
-        "size": f"{source.file.size / 1024**3:.2f} GiB",
+        "size": f"{gibibytes(source.file.size, 2)} GiB",
         "indexer": tracker | {"requiresFullDownload": False, "supportsTotp": False},
         "mediaAttributes": _attributes(source.quality),
         "url": url,

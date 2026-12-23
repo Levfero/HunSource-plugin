@@ -5,24 +5,31 @@ import re
 import sys
 from collections.abc import Sequence
 from typing import Any, Literal
-from urllib.parse import parse_qsl, quote
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
-from hunsource.adapters.catalog import NO_AGE_RATING, TORRENT_PREFIXES, catalogs_for, parse_torrent_id
+from hunsource.adapters.catalog import (
+    TORRENT_PREFIXES,
+    catalogs_for,
+    extra_of,
+    parse_torrent_id,
+)
+from hunsource.adapters.results import NO_AGE_RATING, NOT_YOUR_TRACKER, results_for
+from hunsource.adapters.storage_card import describe_storage
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.cards import draw
 from hunsource.areas.discovery import Discovery, Findings, Source
 from hunsource.areas.metadata import MediaId
 from hunsource.areas.playback import Choice, Playback
-from hunsource.areas.preferences import Preferences, PreferenceStore, arrange, best_few
+from hunsource.areas.preferences import Preferences, PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.areas.subtitles import Offer, Subtitles
 from hunsource.areas.vpn import Vpn
 from hunsource.core.errors import InvalidRequest
-from hunsource.core.texts import Language, Text
+from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
 
@@ -112,45 +119,26 @@ def stremio_router(
         base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
         everything = await _find_for_user(discovery, user, media_id)
-        in_cloud = await playback.in_cloud(everything.sources)
-        # What was chosen by name is wanted, whatever the preferences say.
-        findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted, in_cloud)
-        problems = findings.problems
-        if vpn.blocks_traffic:
-            problems += (
-                Text("A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan."),
-            )
-        if storage_problem := await retention.storage_problem():
-            problems += (storage_problem,)
-        all_choices = await playback.choices(user.id, findings.sources, in_cloud)
-        choices, quota_warning = filter_by_quota(all_choices, user, retention)
-        if quota_warning is not None:
-            problems += (quota_warning,)
-        storage_info = (
-            [await _storage_card(user, retention, discovery, wanted, base_url)]
-            if choices and wanted.show_storage and quota_warning is None
-            else []
+        notes = (
+            (Text("A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan."),)
+            if vpn.blocks_traffic
+            else ()
         )
-        return {
-            "streams": [
-                _stream(
-                    choice,
-                    f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}",
-                    wanted,
-                )
-                | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
-                for choice in best_few(choices, wanted)
-            ]
-            + [
-                {
-                    "name": "⚠️ HunSource",
-                    "description": problem.to(wanted.text_language),
-                    "externalUrl": base_url,
-                }
-                for problem in problems
-            ]
-            + storage_info
-        }
+        # What was chosen by name is wanted, whatever the preferences say.
+        is_chosen = parse_torrent_id(media_id) is not None
+        results = await results_for(
+            user, wanted, everything, playback, retention, is_chosen=is_chosen, notes=notes
+        )
+        shown = [
+            _stream(choice, f"{base_url}/api/{user.api_key}/stream/{_token(playback, choice.source)}", wanted)
+            | {"subtitles": offer_subtitles(request, user, choice.source, everything, wanted)}
+            for choice in results.choices
+        ]
+        shown += [_note("⚠️", problem.to(wanted.text_language), base_url) for problem in results.problems]
+        if results.choices and wanted.show_storage and not results.has_hidden:
+            storage = await describe_storage(user, retention, discovery, wanted.text_language)
+            shown.append(_note("💾", storage, base_url))
+        return {"streams": shown}
 
     @router.get("/subtitles/{media_type}/{media_id}.json")
     @router.get("/subtitles/{media_type}/{media_id}/{extra:path}.json")
@@ -175,9 +163,7 @@ def stremio_router(
 
 def _find_played(sources: Sequence[Source], request: Request) -> Source | None:
     """Some players tell the name and the size of the video, e.g. `/filename=a.mkv&videoSize=123.json`."""
-    # The raw address, because an encoded `&` may be part of the file's name.
-    last_part = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2]
-    details = dict(parse_qsl(last_part.removesuffix(".json")))
+    details = extra_of(request)
     name, size = details.get("filename"), details.get("videoSize")
     if not name and not size:
         return None
@@ -214,126 +200,25 @@ def _parse_media_id(text: str) -> MediaId:
     raise InvalidRequest("Ismeretlen médiaazonosító.")
 
 
-def filter_by_quota(
-    choices: Sequence[Choice], user: User, retention: Retention
-) -> tuple[list[Choice], Text | None]:
-    """Leaves out sources that do not fit in the user's remaining storage quota, and explains why."""
-    if user.max_storage_gb is None:
-        return list(choices), None
-    quota = retention.quota(user.id, user.max_storage_gb)
-    fitting = [
-        choice
-        for choice in choices
-        if choice.in_cloud
-        or quota.fits(
-            choice.source.info_hash,
-            choice.source.tracker_id,
-            choice.source.file.index,
-            choice.source.file.size,
-            choice.source.torrent_size,
-        )
-    ]
-    if len(fitting) == len(choices):
-        return fitting, None
-    used_bytes = retention.used_bytes(user.id)
-    limit_bytes = user.max_storage_gb * 1024**3
-    used = _format_gib(used_bytes)
-    if used_bytes >= limit_bytes:
-        warning = Text(
-            "Betelt a tárhelykereted ({used} / {limit} GiB): "
-            "új letöltés nem indul, csak az megy, ami már megvan.",
-            used=used,
-            limit=user.max_storage_gb,
-        )
-    else:
-        warning = Text(
-            "A tárhelykeretedből {left} GiB maradt ({used} / {limit} GiB), "
-            "ezért a nagyobb találatok rejtve vannak.",
-            left=_format_gib(limit_bytes - used_bytes),
-            used=used,
-            limit=user.max_storage_gb,
-        )
-    return fitting, warning
-
-
-async def _storage_card(
-    user: User, retention: Retention, discovery: Discovery, wanted: Preferences, base_url: str
-) -> dict[str, str]:
-    """Always-visible summary of storage and configured tracker health at the bottom of the stream list."""
-    language = wanted.text_language
-    if user.max_storage_gb is not None:
-        used_bytes = retention.used_bytes(user.id)
-        limit_bytes = user.max_storage_gb * 1024**3
-        left_bytes = max(0, limit_bytes - used_bytes)
-        body = _limited_storage(used_bytes, limit_bytes, left_bytes, language)
-    else:
-        policy = await retention.policy()
-        used_bytes = retention.total_used_bytes()
-        disk_free = retention.free_space()
-        if policy.max_storage_gb is not None:
-            limit_bytes = policy.max_storage_gb * 1024**3
-            left_bytes = min(disk_free, max(0, limit_bytes - used_bytes))
-            body = _limited_storage(used_bytes, limit_bytes, left_bytes, language)
-        else:
-            body = Text(
-                "🟢 {free} szabad a szerveren\n📦 {used} letöltött torrent",
-                free=_format_space(disk_free),
-                used=_format_space(used_bytes),
-            ).to(language)
-    if trackers_line := _tracker_status_line(discovery, user):
-        body = f"{body}\n{trackers_line}"
-    return {"name": "💾 HunSource", "description": body, "externalUrl": base_url}
-
-
-def _tracker_status_line(discovery: Discovery, user: User) -> str:
-    configured = [
-        tracker
-        for tracker in discovery.trackers()
-        if tracker.username is not None and user.allows_tracker(tracker.id)
-    ]
-    return " · ".join(f"{'🔴' if tracker.problem else '🟢'} {tracker.name}" for tracker in configured)
-
-
-def _limited_storage(used_bytes: int, limit_bytes: int, left_bytes: int, language: Language) -> str:
-    pct = min(100, (used_bytes * 100) // max(limit_bytes, 1))
-    filled = round(pct / 10)
-    bar = "▓" * filled + "░" * (10 - filled)
-    dot = "🔴" if pct >= 95 else "🟡" if pct >= 75 else "🟢"
-    return Text(
-        "{bar} {pct}%\n📦 {used} / {limit} · {dot} {left} szabad",
-        bar=bar,
-        pct=pct,
-        used=_format_space(used_bytes),
-        limit=_format_space(limit_bytes),
-        dot=dot,
-        left=_format_space(left_bytes),
-    ).to(language)
-
-
-def _format_space(amount: int) -> str:
-    if amount >= 1024**4:
-        return f"{amount / 1024**4:.1f} TiB"
-    return f"{amount / 1024**3:.1f} GiB"
-
-
 async def _find_for_user(discovery: Discovery, user: User, media_id: str) -> Findings:
     if chosen := parse_torrent_id(media_id):
         if user.max_age is not None:
             return Findings((), (NO_AGE_RATING,))
         if not user.allows_tracker(chosen[0]):
-            return Findings((), (Text("Ez a tracker nálad nem érhető el."),))
+            return Findings((), (NOT_YOUR_TRACKER,))
         return await discovery.find_listed(*chosen)
     return await discovery.find(
         _parse_media_id(media_id), max_age=user.max_age, allowed_trackers=user.allowed_trackers
     )
 
 
-def _format_gib(amount: int) -> str:
-    return f"{amount / 1024**3:.1f}"
-
-
 def _token(playback: Playback, source: Source) -> str:
     return playback.token(source, source.file)
+
+
+def _note(sign: str, text: str, url: str) -> dict[str, Any]:
+    """Not a video, only something to read; choosing it opens our pages."""
+    return {"name": f"{sign} HunSource", "description": text, "externalUrl": url}
 
 
 def _stream(choice: Choice, url: str, wanted: Preferences) -> dict[str, Any]:

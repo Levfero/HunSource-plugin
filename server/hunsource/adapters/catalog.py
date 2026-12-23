@@ -8,12 +8,14 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Request
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.results import NO_AGE_RATING, NOT_YOUR_TRACKER
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.core.cache import Cache
 from hunsource.core.errors import Forbidden, InvalidRequest, NotFound
+from hunsource.core.sizes import gibibytes
 from hunsource.core.texts import Language, Text
 
 # `hunsource:<tracker>:<torrent>[:<file>]`. Players may still remember the ones of StremHU Source.
@@ -25,9 +27,6 @@ _SEARCH = "search"
 _DOWNLOADED = "downloaded"
 # Players want a date for every episode, but a torrent does not tell it.
 _SOME_DAY = "2000-01-01T00:00:00.000Z"
-
-# A torrent found by its name can be anything, so it is not for users with an age limit.
-NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
 
 type Kind = Literal["movie", "series"]
 type _Listings = Cache[tuple[str, str], Listing]  # by tracker and torrent
@@ -61,6 +60,13 @@ def parse_torrent_id(text: str) -> tuple[str, str, int | None] | None:
     return tracker_id, torrent_id, int(file_index) if file_index else None
 
 
+def extra_of(request: Request) -> dict[str, str]:
+    """What the player tells in the last part of the address, e.g. `/filename=a.mkv&videoSize=123.json`."""
+    # The raw address, because an encoded `&` may be a part of the value.
+    last_part = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2]
+    return dict(parse_qsl(last_part.removesuffix(".json")))
+
+
 def catalog_router(
     accounts: Accounts,
     preferences: PreferenceStore,
@@ -88,9 +94,7 @@ def catalog_router(
                     kind, user, retention, discovery, listings, addresses.of(request), wanted.text_language
                 )
             }
-        # The raw address, because an encoded `&` may be part of what was typed.
-        raw = request.scope["raw_path"].decode("ascii", "replace").rpartition("/")[2].removesuffix(".json")
-        text = dict(parse_qsl(raw)).get("search", "").strip() if extra else ""
+        text = extra_of(request).get("search", "").strip() if extra else ""
         if catalog_id != _SEARCH or not text or user.max_age is not None or not wanted.player_search:
             return {"metas": []}
         found = await discovery.search(text, series=kind == "series", allowed_trackers=user.allowed_trackers)
@@ -104,7 +108,7 @@ def catalog_router(
         if (parsed := parse_torrent_id(meta_id)) is None:
             raise InvalidRequest("Ismeretlen azonosító.")
         if not user.allows_tracker(parsed[0]):
-            raise Forbidden("Ez a tracker nálad nem érhető el.")
+            raise Forbidden(NOT_YOUR_TRACKER)
         listing = await discovery.listing(parsed[0], parsed[1])
         return {"meta": _page(listing, addresses.of(request))}
 
@@ -153,7 +157,7 @@ def _downloaded_card(
     status = f"⚡ {Text('Letöltve').to(language)}" if percent == 100 else f"⬇️ {percent}%"
     return card | {
         "id": listing.imdb_id or _id(listing),
-        "description": f"{status} | 🧲 {listing.tracker} | 💾 {done / 1024**3:.2f} GiB",
+        "description": f"{status} | 🧲 {listing.tracker} | 💾 {gibibytes(done, 2)} GiB",
     }
 
 
@@ -169,7 +173,7 @@ def _card(listing: Listing, address: str) -> dict[str, Any]:
         "name": listing.name,
         "poster": poster or f"{address}/logo.png",
         "posterShape": "poster" if poster else "square",
-        "description": f"🧲 {listing.tracker} | 👥 {listing.seeders} | 💾 {listing.size / 1024**3:.2f} GiB",
+        "description": f"🧲 {listing.tracker} | 👥 {listing.seeders} | 💾 {gibibytes(listing.size, 2)} GiB",
     }
 
 

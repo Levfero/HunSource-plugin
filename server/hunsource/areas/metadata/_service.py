@@ -16,10 +16,13 @@ from hunsource.areas.metadata.catalogs.wikidata import Wikidata
 from hunsource.core.cache import Cache
 from hunsource.core.errors import Forbidden, InvalidRequest, NotFound, Unavailable
 from hunsource.core.settings import SettingsStore
+from hunsource.core.texts import Text
 
 _DAY = 24 * 3600
 # From here on, an episode of "season 1" is probably counted from the beginning of a longer series.
 _LONG_SEASON = 20
+_NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
+_NO_TITLE = Text("Ehhez az azonosítóhoz egyik katalógus sem ad címet.")
 
 
 class Catalogs(BaseModel):
@@ -124,13 +127,13 @@ class Metadata:
                 if age > max_age:
                     raise Forbidden("Ez a korhatárod fölött van ({max_age} év).", max_age=max_age)
                 return
-        raise Forbidden("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
+        raise Forbidden(_NO_AGE_RATING)
 
     async def _age_rating(self, imdb_id: str, series: bool) -> int | None:
         async def load() -> int:
             if (age := await self._tmdb.age_rating(imdb_id, series=series)) is None:
                 # Not stored, so a temporary failure does not last for a day.
-                raise NotFound("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
+                raise NotFound(_NO_AGE_RATING)
             return age
 
         try:
@@ -197,7 +200,7 @@ class Metadata:
             if description := await self._cinemeta.describe(key[0], series=key[1]):
                 return description
             # Not stored, so a temporary failure does not last for a day.
-            raise NotFound("Ehhez az azonosítóhoz egyik katalógus sem ad címet.")
+            raise NotFound(_NO_TITLE)
 
         try:
             return await self._descriptions.get(key, load)
@@ -238,7 +241,7 @@ def _in_season_of_a_year(episode: Episode, description: Description) -> Episode 
 
 def _media(imdb_id: str | None, titles: tuple[str, ...], episodes: tuple[Episode, ...]) -> Media:
     if not imdb_id and not titles:
-        raise NotFound("Ehhez az azonosítóhoz egyik katalógus sem ad címet.")
+        raise NotFound(_NO_TITLE)
     return Media(with_alias(imdb_id) if imdb_id else (), titles, episodes)
 
 
