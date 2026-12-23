@@ -7,7 +7,7 @@ import pytest
 from hunsource.areas.engine import read_torrent
 from tests.swarm import torrent_file
 
-IMDB = "tt1234567"
+IMDB, OTHER = "tt1234567", "tt7654321"
 ATTRIBUTE = "{http://torznab.com/schemas/2015/feed}attr"
 RESPONSE = "channel/{http://www.newznab.com/DTD/2010/feeds/attributes/}response"
 
@@ -88,6 +88,50 @@ def test_without_an_identifier_it_is_found_by_its_title(server, ncore, catalogs)
     ncore.add("1", torrent_file("Sorozat.S01E02", ["sorozat.s01e02.mkv"]), imdb_id=None)
     ncore.add("2", torrent_file("Sorozat.Kisokos.S01E02", ["sorozat.kisokos.s01e02.mkv"]), imdb_id=None)
     assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep="2")) == ["Sorozat.S01E02"]
+
+
+def test_another_series_with_the_same_title_is_left_out(server, ncore, catalogs):
+    """There is a British and an American one, and their torrents often have the same name."""
+    catalogs.cinemeta(IMDB, "The Office", seasons={1: 6})
+    ncore.add("1", torrent_file("The.Office.S01E01.720p", ["the.office.s01e01.mkv"]), imdb_id=OTHER)
+    ncore.add("2", torrent_file("The.Office.S01E01.1080p", ["the.office.s01e01.mkv"]), imdb_id=None)
+    for part in ({"season": "1", "ep": "1"}, {"season": "1"}, {}):
+        assert titles(ask(server, t="tvsearch", imdbid=IMDB, **part)) == ["The.Office.S01E01.1080p"]
+    assert ncore.downloads == ["2"]
+
+
+def test_another_movie_with_the_same_title_is_left_out(server, ncore, catalogs):
+    """Without the year in the name, only the identifier tells a remake from the original."""
+    catalogs.cinemeta(IMDB, "Dune", releaseInfo="2021")
+    ncore.add("1", torrent_file("Dune.Extended.Edition.1080p", ["dune.mkv"]), imdb_id=OTHER)
+    ncore.add("2", torrent_file("Dune.2160p.HDR", ["dune.mkv"]), imdb_id=None)
+    assert titles(ask(server, t="movie", imdbid=IMDB)) == ["Dune.2160p.HDR"]
+    assert ncore.downloads == ["2"]
+
+
+@pytest.mark.parametrize(
+    ("imdb_id", "expected"),
+    [(IMDB, ["The.Office.S01E01.1080p"]), (None, ["The.Office.S01E01.720p", "The.Office.S01E01.1080p"])],
+)
+def test_same_title_from_another_catalogue(server, ncore, catalogs, imdb_id, expected):
+    """If the catalogue does not know the IMDb identifier either, the title has to be enough."""
+    catalogs.answers["api.tvmaze.com/lookup/shows?thetvdb=777"] = {
+        "name": "The Office",
+        "externals": {"imdb": imdb_id},
+    }
+    ncore.add("1", torrent_file("The.Office.S01E01.720p", ["the.office.s01e01.mkv"]), imdb_id=OTHER)
+    ncore.add("2", torrent_file("The.Office.S01E01.1080p", ["the.office.s01e01.mkv"]), imdb_id=None)
+    assert titles(ask(server, t="tvsearch", tvdbid="777", season="1", ep="1")) == expected
+
+
+def test_right_identifier_is_enough_even_if_the_name_is_unusual(server, ncore, catalogs, monkeypatch):
+    """The search by identifier may have failed, and then the one by title finds the same torrents."""
+    catalogs.cinemeta(IMDB, "Kék film")
+    ncore.add("1", torrent_file("Film.Kek.1080p", ["film.mkv"]), imdb_id=IMDB)
+    ncore.add("2", torrent_file("Film.Kek.720p", ["film.mkv"]), imdb_id=None)
+    fits = ncore._fits
+    monkeypatch.setattr(ncore, "_fits", lambda item, kind, text: kind != "imdb" and fits(item, kind, text))
+    assert titles(ask(server, t="movie", imdbid=IMDB)) == ["Film.Kek.1080p"]
 
 
 def test_pages(server, ncore):

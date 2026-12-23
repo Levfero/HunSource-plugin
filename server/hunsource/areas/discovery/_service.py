@@ -205,7 +205,9 @@ class Discovery:
         hits, _ = await self._search(_by_identifier(media, trackers), about, fresh=True)
         if hits:
             return await self._releases(season, episode, media, hits)
-        return await self._by_name(media, trackers, about, partial(self._releases, season, episode))
+        # If no catalogue knows the identifier, the title has to be enough.
+        read = partial(self._releases, season, episode)
+        return await self._by_name(media, trackers, about, read, any_identifier=not media.imdb_ids)
 
     async def _releases(
         self, season: int | None, episode: int | None, media: Media, hits: list[TrackerHit]
@@ -361,11 +363,14 @@ class Discovery:
         trackers: list[Tracker],
         about: str,
         read: Callable[[Media, list[TrackerHit]], Awaitable[list[T]]],
+        *,
+        any_identifier: bool = False,
     ) -> list[T]:
-        """Many torrents have no IMDb identifier, or the wrong one.
+        """Many torrents have no IMDb identifier.
 
         Searches for one title after the other, until `read` finds something in the results. It gets the
-        titles too, because without them no name would fit.
+        titles too, because without them no name would fit. A remake may have the same title, so what the
+        tracker lists under another identifier is left out, unless `any_identifier` will do.
         """
         try:
             async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
@@ -373,7 +378,10 @@ class Discovery:
                 for text in queries(media):
                     searches = [(tracker, Query(text, by_name=True)) for tracker in trackers]
                     hits, _ = await self._search(searches, f"{about}, név szerint: {text}")
-                    if found := await read(media, hits):
+                    fitting = [
+                        hit for hit in hits if any_identifier or hit.imdb_id in (None, *media.imdb_ids)
+                    ]
+                    if found := await read(media, fitting):
                         return found
         except TimeoutError:
             logger.info("A név szerinti keresés nem ért véget időben.")
@@ -422,8 +430,7 @@ class Discovery:
         return [source for source in found if source]
 
     async def _sources_by_name(self, media: Media, hits: list[TrackerHit]) -> list[Source]:
-        fitting = [hit for hit in hits if hit.imdb_id is None or hit.imdb_id in media.imdb_ids]
-        return await self._sources(fitting, media, check_title=True)
+        return await self._sources(hits, media, check_title=True)
 
     async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
         """The playable file of a result, if it has one."""

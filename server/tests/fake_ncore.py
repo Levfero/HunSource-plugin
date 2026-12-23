@@ -14,6 +14,8 @@ class FakeNcore:
         self.logins = 0
         self.login_attempts = 0
         self.searches = 0
+        self.names: list[str] = []  # what was searched for by name
+        self.downloads: list[str] = []  # the .torrent files that were asked for
         self.owed: list[str] | None = []  # the hit and run list; None: an unrecognisable page
         self.owed_requests = 0
         self.time_left: dict[str, str] = {}  # how long something still has to be seeded
@@ -76,8 +78,11 @@ class FakeNcore:
             return httpx.Response(200, text="<html>Kezdőlap</html>")
         params = request.url.params
         if params.get("action") == "download":
+            self.downloads.append(params["id"])
             return httpx.Response(200, content=self.files[params["id"]])
         self.searches += 1
+        if params["miben"] == "nev":
+            self.names.append(params["mire"])
         found = [item for item in self.torrents.values() if self._fits(item, params["miben"], params["mire"])]
         if not found:
             return httpx.Response(200, text='<div class="lista_mini_error">Nincs találat!</div>')
