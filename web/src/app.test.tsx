@@ -466,6 +466,7 @@ test("uploading to TorBox is on for every tracker until it is turned off", async
   };
   open("/szerver");
   const ncore = await screen.findByRole("checkbox", { name: "nCore" });
+  expect(screen.getByRole("link", { name: /A TorBox oldala/ }).getAttribute("target")).toBe("_blank");
   expect((ncore as HTMLInputElement).checked).toBe(true);
   fireEvent.click(ncore);
   await waitFor(() =>
