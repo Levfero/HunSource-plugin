@@ -91,6 +91,9 @@ export const ENGLISH = {
   "A hang nyelve": "Language of the sound",
   Felbontás: "Resolution",
   "Seederek száma": "Number of seeders",
+  "Megvan a TorBoxon": "TorBox has it",
+  "Ami megvan a TorBoxon, az azonnal indul, ezért a seederek számánál is az élre kerül. Ez csak akkor számít, ha a szerverhez van megadva TorBox-kulcs.":
+    "What TorBox has starts at once, so it also comes first by the number of seeders. This only matters if the server has a key for TorBox.",
   Sorrend: "Order",
   "Az első szempont dönt; a következő csak az egyformák között.":
     "The first one decides; the next one only matters between equals.",

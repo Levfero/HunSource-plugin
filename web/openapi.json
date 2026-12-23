@@ -240,7 +240,8 @@
           "picture",
           "sound",
           "tracker",
-          "seeders"
+          "seeders",
+          "cloud"
         ],
         "type": "string"
       },

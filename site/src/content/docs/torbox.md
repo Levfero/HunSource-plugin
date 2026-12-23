@@ -11,7 +11,7 @@ A [TorBox](https://torbox.app) előfizetéses szolgáltatás, amely a saját sze
 | a TorBoxon van meg | a TorBoxról: nem foglal helyet, és nem kell seedelni |
 | egyiken sincs | a trackerről, mint eddig, és ha bekapcsoltad, a szerver közben feltölti a TorBoxra is |
 
-Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. Ha a TorBox menet közben elakad, a videó többi része a torrentből jön.
+Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. A seederek száma szerinti rendezésben ezek vannak legelöl, mert azonnal indulnak; a [Streamlistán](../stream-list/) külön szempontként is megadható. Ha a TorBox menet közben elakad, a videó többi része a torrentből jön.
 
 ## Jó tudni
 

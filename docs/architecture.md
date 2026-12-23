@@ -60,7 +60,7 @@ are at the end of `server/pyproject.toml`.
 5. If nothing was found, the same again by name. These torrents must also have the title in their name.
 6. `merge_duplicates` → a first order, with the actual languages from the trackers' details pages where they are known. The best
    results without them are looked up for at most 2 seconds; the rest arrives in the background.
-7. `arrange` leaves out what this user does not want to see, and sorts the rest by their preferences. Until here the result
+7. `Playback.in_cloud` asks which ones TorBox has. `arrange` leaves out what this user does not want to see, and sorts the rest by their preferences. Before this step the result
    is the same for everybody, so it can be shared.
 8. `Playback.choices` puts downloaded torrents first, then the one this user watched last.
 9. `Playback.token` gives every result a signed link.

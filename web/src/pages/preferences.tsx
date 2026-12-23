@@ -33,6 +33,7 @@ const CRITERIA: { value: Schemas["Criterion"]; label: string }[] = [
   { value: "sound", label: t("Hang formátuma") },
   { value: "tracker", label: "Tracker" },
   { value: "seeders", label: t("Seederek száma") },
+  { value: "cloud", label: t("Megvan a TorBoxon") },
 ];
 const PICTURES: { value: Schemas["Picture"]; label: string }[] = [
   { value: "DV", label: "Dolby Vision" },
@@ -104,6 +105,11 @@ function PreferencesForm({ userId, saved }: { userId: string; saved: Preferences
                   )}
                 </p>
                 <p>{t("Amihez nincs seeder, az a többi mögé kerül, mert azt most nem lehet letölteni.")}</p>
+                <p>
+                  {t(
+                    "Ami megvan a TorBoxon, az azonnal indul, ezért a seederek számánál is az élre kerül. Ez csak akkor számít, ha a szerverhez van megadva TorBox-kulcs.",
+                  )}
+                </p>
               </Help>
             }
           >

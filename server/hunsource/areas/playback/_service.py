@@ -75,12 +75,17 @@ class Playback:
         played = await self._history.now_playing(viewer, sources, _WAIT_FOR_START_SECONDS)
         return sources[played] if played else None
 
-    async def choices(self, viewer: str, sources: Collection[Source]) -> list[Choice]:
-        """What is on the disk comes first, then what this user watched last, e.g. the same season pack."""
-        last_used = await self._history.last_used(viewer, {source.info_hash for source in sources})
-        in_cloud = await self._cloud.known(
+    async def in_cloud(self, sources: Collection[Source]) -> frozenset[str]:
+        """The info hashes of those that would be played from the cloud."""
+        return await self._cloud.known(
             {source.info_hash for source in sources if not self._engine.has_torrent(source.info_hash)}
         )
+
+    async def choices(
+        self, viewer: str, sources: Collection[Source], in_cloud: Collection[str] = ()
+    ) -> list[Choice]:
+        """What is on the disk comes first, then what this user watched last, e.g. the same season pack."""
+        last_used = await self._history.last_used(viewer, {source.info_hash for source in sources})
         choices: list[Choice] = []
         for source in sources:
             done = self._engine.file_done(source.info_hash, source.file.index)

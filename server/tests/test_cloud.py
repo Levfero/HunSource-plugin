@@ -68,6 +68,18 @@ def test_what_torbox_has_is_played_from_there(run_server, torbox, movie):
     assert torbox.uploads == []
 
 
+def test_the_list_asks_torbox_only_once(run_server, torbox, movie):
+    torbox.stored[info_hash(movie)] = movie.contents
+    with run_server() as server:
+        turn_on(server)
+        server.prefer(min_seeders=100)  # the torrent only has 5
+        torbox.calls.clear()
+        for _ in range(3):
+            (stream,) = server.streams("movie", MOVIE)
+            assert "⚡ TorBox" in stream["name"]
+        assert torbox.calls == ["/torrents/checkcached"]
+
+
 def test_the_rest_comes_from_the_torrent_if_torbox_breaks_off(run_server, torbox, movie):
     torbox.stored[info_hash(movie)] = movie.contents
     torbox.breaks_after = 3 * PIECE + 5

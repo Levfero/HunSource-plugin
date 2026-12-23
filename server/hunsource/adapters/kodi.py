@@ -65,11 +65,12 @@ def kodi_router(
         if season is not None and episode is not None:
             media_id = MediaId("imdb", imdb_id, season, episode)
         wanted = await preferences.of(user.id)
-        findings = arrange(
-            await discovery.find(media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers),
-            wanted,
+        everything = await discovery.find(
+            media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers
         )
-        all_choices = await playback.choices(user.id, findings.sources)
+        in_cloud = await playback.in_cloud(everything.sources)
+        findings = arrange(everything, wanted, in_cloud)
+        all_choices = await playback.choices(user.id, findings.sources, in_cloud)
         choices, quota_warning = filter_by_quota(all_choices, user, retention)
         problems = findings.problems + ((quota_warning,) if quota_warning is not None else ())
         if storage_problem := await retention.storage_problem():

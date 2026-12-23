@@ -288,6 +288,9 @@ involved, nothing has to be seeded and nothing is stored. What is already on the
 ours. Any failure means that TorBox has nothing: it is left alone for a minute, and the torrent takes over, even in the middle
 of a video.
 
+What TorBox has needs no seeders, so in the stream list it counts as if nothing had more of them, and a minimum of seeders does
+not hide it. Users who care more about something else can put that first, or use TorBox as a criterion of its own.
+
 The video goes through the server instead of redirecting the player. Only so can the torrent take over, and the history and the
 limits work for it as for everything else. The price is that watching from outside still uses the upload of the home network.
 

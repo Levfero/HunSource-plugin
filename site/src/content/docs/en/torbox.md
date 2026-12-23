@@ -11,7 +11,7 @@ description: Playing from TorBox, and uploading with a switch for each tracker.
 | on TorBox | TorBox: it takes no space, and does not have to be seeded |
 | on neither | the tracker, as before, and if you have turned it on, the server uploads it to TorBox meanwhile |
 
-What starts from TorBox is marked with **⚡ TorBox** in the stream list. If TorBox gets stuck, the rest of the video comes from the torrent.
+What starts from TorBox is marked with **⚡ TorBox** in the stream list. When sorting by the number of seeders these come first, because they start at once; it can also be a criterion of its own on the [Stream list](../stream-list/) page. If TorBox gets stuck, the rest of the video comes from the torrent.
 
 ## Good to know
 

@@ -25,7 +25,8 @@ A lista tetején mindig a már letöltött (`⚡`), utána a legutóbb nézett (
 
 ### Gyakori beállítási példák
 
-- **„Mindig a leggyorsabban induljon” (alapbeállítás):** `Seederek száma` elöl. Mivel két torrentnek ritkán pontosan ugyanannyi a seedere, ilyenkor szinte mindig a legjobban seedelt nyer.
+- **„Mindig a leggyorsabban induljon” (alapbeállítás):** `Seederek száma` elöl. Mivel két torrentnek ritkán pontosan ugyanannyi a seedere, ilyenkor szinte mindig a legjobban seedelt nyer. Ha használsz [TorBoxot](../torbox/), a náluk meglévő torrentek kerülnek legelőre, mert azok azonnal indulnak.
+- **„A TorBoxon meglévő legyen elöl, azon belül a magyar”:** tedd az élre a `Megvan a TorBoxon` szempontot, utána `A hang nyelve`.
 - **„Magyar hang legyen az első, azon belül a legjobb kép”:** tedd az élre `A hang nyelve` szempontot (alatta a `Magyar` legyen első), utána `Felbontás`, végül `Seederek száma`. Így egy magyar 1080p megelőzi az angol 4K-t.
 - **„Túl hosszú a lista tévén”:** a **Felbontás** kártyán kapcsold be a **Felbontásonként csak a legjobbak** opciót `2` vagy `3` értékkel — így például 4K-ból és 1080p-ből is csak a legjobb 2–3 marad.
 
@@ -40,7 +41,7 @@ Az **Ezeket ne mutassa** kártyán kiszűrheted, amire nincs szükséged, vagy a
 | **Forrás: CAM, Remux** | Ha nem kérsz mozis felvételt (`CAM`), vagy túl nagyok a tömörítetlen lemezmásolatok (`Remux`, 50–80 GB). |
 | **Kódolás: AV1, x265** | Régebbi tévéken vagy gyengébb médiaboxon, ha akadozik a lejátszás vagy fekete a kép hanggal. |
 | **Ennél nagyobb fájl (GiB)** | Lassabb internetnél vagy kis tárhelynél (pl. `15` GiB fölött ne mutasson semmit). |
-| **Ennél kevesebb seeder** | Ha csak biztosan jól induló torrenteket szeretnél (pl. legalább `3` seeder). |
+| **Ennél kevesebb seeder** | Ha csak biztosan jól induló torrenteket szeretnél (pl. legalább `3` seeder). Ami megvan a TorBoxon, azt nem rejti el. |
 
 ## Kártyasablonok és AIOStreams
 
