@@ -3,9 +3,9 @@
 import re
 
 import httpx2 as httpx
-from selectolax.lexbor import LexborHTMLParser, LexborNode
+from selectolax.lexbor import LexborNode
 
-from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
+from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import attribute, number, path_part
 from hunsource.areas.discovery.trackers.base import Tracker
 
@@ -30,23 +30,20 @@ class IpTorrents(Tracker):
     name = "IPTorrents"
     base_url = "https://iptorrents.com"
     page = "/t/{id}"
+    login_action = "/do-login.php"
     # Strict limits: more requests at once are refused, so searches by name are left out too.
     max_parallel = 1
     searches_names = False
     is_hungarian = False
 
-    async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        data = {"username": credentials.username, "password": credentials.password}
-        return await http.post("/do-login.php", data=data)
-
     def _is_logged_out(self, response: httpx.Response) -> bool:
-        return response.url.path in ("/login.php", "/do-login.php")
+        return response.url.path in (self.login_page, self.login_action)
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:  # noqa: ARG002
         # Some torrents only have the number of the identifier in their description.
         for text in (query.text, query.text.removeprefix("tt")):
             params = {"q": text, "qf": "all", "o": "seeders", **dict.fromkeys(_CATEGORY_IDS, "")}
-            content = LexborHTMLParser((await self._get("/t", params=params)).text)
+            content = await self._get_page("/t", params=params)
             rows = content.css("table#torrents tbody tr")
             if hits := self._read_rows(rows, lambda row: self._read_row(row, query.text)):
                 # Only the best results, without further pages, because of the strict limits.

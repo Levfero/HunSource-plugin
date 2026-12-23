@@ -1,11 +1,12 @@
 """Reads season and episode numbers from the names of files, folders and torrents."""
 
 import re
-import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
+
+from hunsource.areas.discovery._words import words
 
 # "The Final Season": which one that is depends on the series.
 FINAL_SEASON = -1
@@ -66,27 +67,14 @@ _NUMBER = re.compile(r"\b(\d{1,4})(?:v\d)?\b")
 _PRE_POST_SESSION = re.compile(
     r"\b(?:pre|post)\s*(?:race|qualifying|quali|sprint|session|show)\b|\b(?:buildup|analysis|podium|highlights?)\b"
 )
+_TRAINING = r"(?:(?:szabad)?edzes|szab)"
 _SESSIONS = (
     ("sprint_qualifying", re.compile(r"\bsprint\s*(?:qualifying|quali|shootout|idomero|ido)\b")),
     ("sprint", re.compile(r"\bsprint(?:futam|verseny)?\b")),
     ("qualifying", re.compile(r"\b(?:qualifying|quali|idomero|ido)\b")),
-    (
-        "practice_1",
-        re.compile(
-            r"\b(?:practice\s*1|fp\s*1|1\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*1)\b"
-        ),
-    ),
-    (
-        "practice_2",
-        re.compile(
-            r"\b(?:practice\s*2|fp\s*2|2\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*2)\b"
-        ),
-    ),
-    (
-        "practice_3",
-        re.compile(
-            r"\b(?:practice\s*3|fp\s*3|3\s*(?:(?:szabad)?edzes|szab)|(?:(?:szabad)?edzes|szab)\s*3)\b"
-        ),
+    *(
+        (f"practice_{n}", re.compile(rf"\b(?:(?:practice|fp|{_TRAINING})\s*{n}|{n}\s*{_TRAINING})\b"))
+        for n in (1, 2, 3)
     ),
     ("practice", re.compile(r"\b(?:practice|szabadedzes|edzes|szab)\b")),
     ("race", re.compile(r"\b(?:race|futam|verseny|ver|grand\s+prix)\b")),
@@ -137,21 +125,15 @@ def parse_file_numbering(name: str) -> Numbering:
 @lru_cache(maxsize=16384)
 def parse_session(text: str) -> str | None:
     """The racing session named in a title or file name, e.g. 'race', 'qualifying', 'practice_2'."""
-    words = _ascii_words(_EXTENSION.sub("", text))
-    if _PRE_POST_SESSION.search(words):
+    plain = words(_EXTENSION.sub("", text))
+    if _PRE_POST_SESSION.search(plain):
         return None
-    return next((kind for kind, pattern in _SESSIONS if pattern.search(words)), None)
+    return next((kind for kind, pattern in _SESSIONS if pattern.search(plain)), None)
 
 
 def is_pre_or_post_session(name: str) -> bool:
     """Buildup, analysis, podium or highlights that belong beside a race, not instead of it."""
-    return bool(_PRE_POST_SESSION.search(_ascii_words(_EXTENSION.sub("", name))))
-
-
-def _ascii_words(text: str) -> str:
-    letters = unicodedata.normalize("NFD", text.lower())
-    stripped = "".join(letter for letter in letters if not unicodedata.combining(letter))
-    return " ".join(re.findall(r"[^\W_]+", stripped))
+    return bool(_PRE_POST_SESSION.search(words(_EXTENSION.sub("", name))))
 
 
 def _parse(text: str) -> Numbering:

@@ -38,6 +38,11 @@ def url_parameter(url: str, name: str) -> str:
     raise UnreadableError(name)
 
 
+def find_url_parameter(node: LexborNode, name: str) -> str:
+    """A query parameter of a link, or nothing."""
+    return httpx.URL(node.attributes.get("href") or "").params.get(name, "")
+
+
 def url_parameters(page: Page, selector: str, name: str) -> set[str]:
     """The same query parameter from every matching link."""
     return {url_parameter(node.attributes.get("href") or "", name) for node in page.css(selector)}

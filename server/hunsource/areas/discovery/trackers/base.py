@@ -39,6 +39,7 @@ class Tracker(ABC):
     base_url: ClassVar[str]
     page: ClassVar[str]  # of a torrent, with `{id}` in it
     login_page: ClassVar[str] = "/login.php"  # where the tracker sends visitors who are not logged in
+    login_action: ClassVar[str] = "/login.php"  # where the form on that page sends the name and the password
     login_advice: ClassVar[Text | None] = None  # shown after a rejected login
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
@@ -67,9 +68,10 @@ class Tracker(ABC):
         self._failures = 0
         self._resting_until = 0.0
 
-    @abstractmethod
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
         """Sends the credentials and returns the tracker's response."""
+        data = {"username": credentials.username, "password": credentials.password}
+        return await http.post(self.login_action, data=data)
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
         """Whether the response is the login page instead of the requested content."""
@@ -166,6 +168,9 @@ class Tracker(ABC):
 
     def _absolute(self, link: str) -> str:
         return str(httpx.URL(self.base_url).join(link))
+
+    async def _get_page(self, url: str, **kwargs: Any) -> LexborHTMLParser:
+        return LexborHTMLParser((await self._get(url, **kwargs)).text)
 
     async def _get_list(self, url: str, **kwargs: Any) -> LexborHTMLParser:
         """A page where a missing item has consequences: accepts nothing but the page asked for."""

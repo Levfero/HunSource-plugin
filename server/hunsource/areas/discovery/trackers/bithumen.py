@@ -1,7 +1,7 @@
 """BitHUmen. Knowledge of the site comes from StremHU Source (author: Sappi, GPL-3.0)."""
 
 import httpx2 as httpx
-from selectolax.lexbor import LexborHTMLParser, LexborNode
+from selectolax.lexbor import LexborNode
 
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
@@ -34,7 +34,7 @@ class Bithumen(Tracker):
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {"genre": "0", "search": query.text, "page": str(page - 1)}
-        content = LexborHTMLParser((await self._get("/browse.php", params=params)).text)
+        content = await self._get_page("/browse.php", params=params)
         hits = self._read_rows(content.css("#torrenttable tbody tr")[1:], self._read_row)
         has_next = any(
             "Tovább" in node.text() and node.parent is not None and node.parent.tag == "a"
