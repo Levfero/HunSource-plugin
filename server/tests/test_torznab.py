@@ -137,6 +137,24 @@ def test_right_identifier_is_enough_even_if_the_name_is_unusual(server, ncore, c
     assert titles(ask(server, t="movie", imdbid=IMDB)) == ["Film.Kek.1080p"]
 
 
+def test_next_title_is_searched_if_nothing_fits(server, ncore, catalogs):
+    catalogs.cinemeta(IMDB, "The Office", seasons={1: 6})
+    ncore.add("1", torrent_file("The.Office.Girls.S01", ["the.office.girls.s01e01.mkv"]), imdb_id=None)
+    ncore.add("2", torrent_file("The.Office.Season.1", ["the.office.s01e01.mkv"]), imdb_id=None)
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep="1")) == ["The.Office.Season.1"]
+    assert ncore.names == ["office s01", "the office"]  # "office" is not needed any more
+    assert ncore.downloads == ["1", "2"]  # the first one was found twice
+
+
+def test_titles_are_searched_once_for_a_whole_season(server, ncore, catalogs):
+    catalogs.cinemeta(IMDB, "The Office", seasons={1: 6})
+    ncore.add("1", torrent_file("The.Office.Girls.S01", ["the.office.girls.s01e01.mkv"]), imdb_id=None)
+    for episode in ("1", "2", "3"):
+        assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep=episode)) == []
+    assert ncore.names == ["office s01", "the office", "office"]
+    assert ncore.downloads == ["1"]
+
+
 @pytest.mark.parametrize(
     ("missing", "expected"),
     [([], ["Film.720p", "Film.1080p"]), (["1"], ["Film.1080p"]), (["1", "2"], [])],

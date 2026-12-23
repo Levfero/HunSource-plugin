@@ -68,6 +68,16 @@ def test_without_a_known_identifier_only_unlisted_torrents_are_shown(run_server,
         assert ncore.downloads == ["2"]
 
 
+def test_next_title_is_searched_if_nothing_fits(run_server, ncore, catalogs):
+    catalogs.cinemeta(SHOW, "The Office", seasons={1: 6})
+    ncore.add("1", torrent_file("The.Office.Girls.S01", ["the.office.girls.s01e01.mkv"]), imdb_id=None)
+    ncore.add("2", torrent_file("The.Office.Season.1", ["the.office.s01e01.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:1:1")) == ["the.office.s01e01.mkv"]
+        assert ncore.names == ["office s01", "the office"]
+        assert ncore.downloads == ["1", "2"]
+
+
 def test_what_is_found_by_name_in_time_is_shown(run_server, ncore, catalogs, late):
     late.append("2")
     catalogs.cinemeta(SHOW, "Film")

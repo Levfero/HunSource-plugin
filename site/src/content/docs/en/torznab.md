@@ -53,7 +53,7 @@ You can also add it directly without Prowlarr:
 ## Things to keep in mind
 
 - **Not available with an age limit:** use the key of a user who has no [age limit](../family/), because Torznab searches cannot be rated reliably.
-- **Searching by ID and by name:** HunSource supports `search`, `tvsearch` and `movie` queries (with `q`, `imdbid`, `tmdbid`, `tvdbid`, `season` and `ep`).
+- **Searching by ID and by name:** HunSource supports `search`, `tvsearch` and `movie` queries (with `q`, `imdbid`, `tmdbid`, `tvdbid`, `season` and `ep`). If no tracker has anything under the identifier, it also searches by title, for at most 20 seconds. What a tracker lists under the IMDb identifier of another movie or series is left out.
 - **Empty RSS feed:** requests for the newest uploads without a query or identifier return an empty list, because the trackers have no such feed here. Automatic and interactive searches by title or identifier work as usual.
 - **On the same machine (in Docker):** if Prowlarr, Sonarr or Radarr also run in Docker, `localhost` does not point to HunSource: use the network IP address of the server, or put them on a shared Docker network.
 
