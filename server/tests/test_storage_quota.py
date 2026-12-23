@@ -341,7 +341,7 @@ def test_card_counts_with_the_limit_of_the_server(run_server, ncore):
 
 
 def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
-    """The VPN, then the disk, then the user's own limit; Kodi gets the same texts."""
+    """The VPN, then the disk, then the user's own limit; Kodi gets all but the first."""
     ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
     with run_server() as server:
         anna = server.call(server.services.accounts.by_api_key, server.api_key)
@@ -359,4 +359,4 @@ def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
         assert [text.split(" ")[:2] for text in shown] == [["A", "VPN"], ["Betelt", "a"], ["Betelt", "a"]]
         assert shown[1] == "Betelt a lemez."
         assert "tárhelykereted" in shown[2]
-        assert "Betelt a lemez." in kodi["errors"]
+        assert kodi == {"streams": [], "errors": shown[1:]}
