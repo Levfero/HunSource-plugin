@@ -18,7 +18,7 @@ from hunsource.core.migrations import MIGRATIONS
 from hunsource.core.settings import SettingsStore
 from tests.browser import PASSWORD, Admin, Browser
 from tests.swarm import PIECE, Swarm, torrent_file
-from tests.test_tracker_pages import HT_BROWSER, HT_COOKIE, huntorrent
+from tests.tracker_sites import HT_BROWSER, HT_COOKIE, huntorrent
 
 MOVIE = "tt1234567"
 
