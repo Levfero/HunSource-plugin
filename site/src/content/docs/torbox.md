@@ -16,6 +16,7 @@ Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. A seed
 ## Jó tudni
 
 - A TorBox csak a torrent azonosítóját kapja meg, a trackerfiókod adatait nem.
+- Amit onnan nézel, az a TorBox-fiókod listájában is megjelenik. Onnan bármikor törölheted.
 - A TorBox forgalma nem a [VPN-en](../https-vpn/) megy át, mert nem torrentforgalom.
 
 ## Bekapcsolás

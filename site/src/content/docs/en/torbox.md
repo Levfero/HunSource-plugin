@@ -16,6 +16,7 @@ What starts from TorBox is marked with **⚡ TorBox** in the stream list. When s
 ## Good to know
 
 - TorBox only gets the identifier of the torrent, and nothing about your tracker account.
+- What you watch from there also appears in the list of your TorBox account. You can delete it there at any time.
 - The traffic of TorBox does not go through the [VPN](../https-vpn/), because it is not torrent traffic.
 
 ## Turning it on

@@ -286,9 +286,9 @@ class Engine:
         try:
             await asyncio.to_thread(self._try_writing)
         except PermissionError:
-            return Text("A szerver nem írhat a letöltések mappájába, ezért semmi új nem indul el.")
+            return Text("A szerver nem írhat a letöltések mappájába, ezért új letöltés nem indul el.")
         except OSError:
-            return Text("A letöltések lemeze megtelt vagy nem érhető el, ezért semmi új nem indul el.")
+            return Text("A letöltések lemeze megtelt vagy nem érhető el, ezért új letöltés nem indul el.")
         return None
 
     def _try_writing(self) -> None:

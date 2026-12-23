@@ -130,6 +130,21 @@ def test_an_old_link_finds_out_what_torbox_has(run_server, torbox, movie):
         assert not server.services.engine.has_torrent(info_hash(movie))
 
 
+def test_what_was_deleted_from_the_account_is_added_again(run_server, torbox, tmp_path, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.cloud._service._REST_SECONDS", 0)
+    with Swarm(tmp_path / "pack", "Sorozat.S01", {"e01.mkv": PIECE, "e02.mkv": 2 * PIECE}) as pack:
+        torrent = read_torrent(pack.torrent)
+        torbox.stored[torrent.info_hash] = pack.contents
+        with run_server() as server:
+            turn_on(server)
+            cloud = server.services.cloud
+            first, second = sorted(torrent.files, key=lambda file: file.name)
+            assert server.call(cloud.find, torrent, first)
+            torbox.deleted.add("0")
+            assert server.call(cloud.find, torrent, second) is None  # the torrent takes over
+            assert server.call(cloud.find, torrent, second)
+
+
 def test_a_key_is_checked_before_it_is_saved(run_server, torbox):
     with run_server() as server:
         admin = Admin(server)

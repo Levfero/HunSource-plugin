@@ -13,6 +13,7 @@ class FakeTorBox:
     def __init__(self) -> None:
         self.stored: dict[str, Mapping[str, bytes]] = {}  # the contents of the files, by info hash
         self.calls: list[str] = []
+        self.deleted: set[str] = set()  # by number: the user has removed them from the account
         self.plan = 1
         self.is_down = False
         self.breaks_after: int | None = None  # the download gives only this many bytes
@@ -37,6 +38,8 @@ class FakeTorBox:
             case "/torrents/requestdl":
                 query = request.url.params
                 assert query["token"] == KEY
+                if query["torrent_id"] in self.deleted:
+                    return _refuse("ITEM_NOT_FOUND", 404)
                 return _answer(f"https://cdn.torbox.invalid/{query['torrent_id']}/{query['file_id']}")
         return httpx.Response(404)
 
@@ -52,6 +55,7 @@ class FakeTorBox:
             for number, (name, content) in enumerate(self.stored[info_hash].items())
         ]
         number = list(self.stored).index(info_hash)
+        self.deleted.discard(str(number))
         return _answer({"torrent_id": number, "details": {"files": files}})
 
     def _download(self, request: httpx.Request) -> httpx.Response:

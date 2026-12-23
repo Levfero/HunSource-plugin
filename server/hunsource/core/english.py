@@ -175,12 +175,12 @@ ENGLISH: dict[str, str] = {
         "This subtitle is in another torrent, not in the one you are watching."
     ),
     "A felirat túl nagy az átalakításhoz.": "The subtitle is too large to be converted.",
-    "A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.": (
-        "The VPN is not connected: only what has already been downloaded can be played."
+    "A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan.": (
+        "The VPN is not connected: no new download starts, only what is already there can be played."
     ),
-    "Betelt a tárhelykereted ({used} / {limit} GiB): csak a már letöltött tartalmak játszhatók le.": (
+    "Betelt a tárhelykereted ({used} / {limit} GiB): új letöltés nem indul, csak az megy, ami már megvan.": (
         "Your storage limit is full ({used} / {limit} GiB): "
-        "only what has already been downloaded can be played."
+        "no new download starts, only what is already there can be played."
     ),
     (
         "A tárhelykeretedből {left} GiB maradt ({used} / {limit} GiB), "
@@ -272,11 +272,11 @@ ENGLISH: dict[str, str] = {
         "The certificate authority refused the request ({status})."
     ),
     # Downloads
-    "A szerver nem írhat a letöltések mappájába, ezért semmi új nem indul el.": (
-        "The server may not write into the folder of the downloads, so nothing new will start."
+    "A szerver nem írhat a letöltések mappájába, ezért új letöltés nem indul el.": (
+        "The server may not write into the folder of the downloads, so no new download will start."
     ),
-    "A letöltések lemeze megtelt vagy nem érhető el, ezért semmi új nem indul el.": (
-        "The disk of the downloads is full or cannot be reached, so nothing new will start."
+    "A letöltések lemeze megtelt vagy nem érhető el, ezért új letöltés nem indul el.": (
+        "The disk of the downloads is full or cannot be reached, so no new download will start."
     ),
     # TorBox
     "A TorBox nem fogadta el ezt a kulcsot.": "TorBox did not accept this key.",

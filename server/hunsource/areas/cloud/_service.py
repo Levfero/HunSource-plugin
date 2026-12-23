@@ -122,6 +122,7 @@ class Cloud:
                     return None
                 await self._links.get(stored, lambda: service.link(stored))
         except _FAILURES as error:
+            self._files.forget(torrent.info_hash)  # it may have been deleted from the account
             self._rest(error)
             return None
         return CloudFile(torrent.info_hash, stored)
