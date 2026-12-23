@@ -253,13 +253,13 @@ class Discovery:
         about = _journal.asked(media_id)
         hits, _ = await self._search(searches, about, fresh=True)
         if not hits:
+            media = await self._metadata.add_title(media)
             hits = await self._hits_by_name(media, trackers, about)
         likely = _likely(hits, media, whole_season=episode is None)
         found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in likely))
         return [listing for listing in found if listing]
 
     async def _hits_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[TrackerHit]:
-        media = await self._metadata.add_title(media)
         for text in queries(media):
             query = Query(text, by_name=True)
             searches = [(tracker, query) for tracker in trackers]

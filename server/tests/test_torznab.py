@@ -83,6 +83,13 @@ def test_series_known_by_another_catalogue(server, ncore, catalogs):
     assert titles(ask(server, t="tvsearch", tvdbid="777", season="1", ep="2")) == ["Sorozat.S01E02"]
 
 
+def test_without_an_identifier_it_is_found_by_its_title(server, ncore, catalogs):
+    catalogs.cinemeta(IMDB, "Sorozat", seasons={1: 2})
+    ncore.add("1", torrent_file("Sorozat.S01E02", ["sorozat.s01e02.mkv"]), imdb_id=None)
+    ncore.add("2", torrent_file("Sorozat.Kisokos.S01E02", ["sorozat.kisokos.s01e02.mkv"]), imdb_id=None)
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep="2")) == ["Sorozat.S01E02"]
+
+
 def test_pages(server, ncore):
     for number in range(5):
         data = torrent_file(f"Film.{number}.1080p", ["film.mkv"])
