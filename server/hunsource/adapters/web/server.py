@@ -26,7 +26,7 @@ class SettingsView(BaseModel):
     connection: Connection
     has_tmdb_key: bool  # the key itself never leaves the server
     has_torbox_key: bool
-    kept_from_torbox: list[str]  # the trackers whose torrents are not uploaded there
+    torbox_uploads: list[str]  # the trackers whose torrents are uploaded there
 
 
 class TmdbKey(BaseModel):
@@ -38,7 +38,7 @@ class TorBoxKey(BaseModel):
 
 
 class TorBoxUploads(BaseModel):
-    kept_trackers: list[str] = Field(max_length=100)
+    trackers: list[str] = Field(max_length=100)
 
 
 def server_router(
@@ -62,7 +62,7 @@ def server_router(
             connection=await settings.load(Connection),
             has_tmdb_key=await metadata.has_tmdb_key(),
             has_torbox_key=cloud.is_on,
-            kept_from_torbox=sorted(cloud.kept_from_upload),
+            torbox_uploads=sorted(cloud.upload_from),
         )
 
     @router.put("/settings/retention", status_code=204)
@@ -89,7 +89,7 @@ def server_router(
 
     @router.put("/settings/torbox/uploads", status_code=204)
     async def set_torbox_uploads(uploads: TorBoxUploads) -> None:
-        await cloud.keep_from_upload(uploads.kept_trackers)
+        await cloud.use_uploads(uploads.trackers)
 
     @router.get("/backups")
     async def list_backups() -> list[Backup]:

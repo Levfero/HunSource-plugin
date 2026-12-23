@@ -27,7 +27,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, kept_from_torbox }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, torbox_uploads }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -37,7 +37,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbForm isOn={has_tmdb_key} />
-              <TorBoxCard isOn={has_torbox_key} kept={kept_from_torbox} />
+              <TorBoxCard isOn={has_torbox_key} uploads={torbox_uploads} />
               <Restart />
             </div>
           </div>
@@ -451,7 +451,7 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
   );
 }
 
-function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
+function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
   const [key, setKey] = useState("");
   const save = api.useMutation("put", "/web/settings/torbox", { onSuccess: () => setKey("") });
 
@@ -472,7 +472,7 @@ function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
           </p>
           <p>
             {t(
-              "Amit elindítasz és nekik még nincs meg, azt a szerver feltölti hozzájuk is. Így legközelebb már onnan indulhat, neked és másnak is.",
+              "Ha egy trackernél bekapcsolod a feltöltést, a szerver átadja a TorBoxnak, amit onnan elindítasz és náluk még nincs meg. Így legközelebb már onnan indulhat, neked és másnak is.",
             )}
           </p>
         </Help>
@@ -488,11 +488,11 @@ function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
       </p>
       <p>
         {t(
-          "Amit elindítasz és náluk még nincs meg, azt a szerver fel is tölti, így egyre több minden lesz elérhető. Ez trackerenként állítható; érdemes utánajárni, hogy az adott tracker megengedi-e.",
+          "A szerver fel is töltheti azt, amit elindítasz és náluk még nincs meg. Ez trackerenként kapcsolható be; érdemes utánajárni, hogy az adott tracker megengedi-e.",
         )}
       </p>
       {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
-      {isOn && <TorBoxUploads kept={kept} />}
+      {isOn && <TorBoxUploads chosen={uploads} />}
       <form onSubmit={submit}>
         <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
           {(field) => (
@@ -525,7 +525,7 @@ function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
   );
 }
 
-function TorBoxUploads({ kept }: { kept: string[] }) {
+function TorBoxUploads({ chosen }: { chosen: string[] }) {
   const trackers = api.useQuery("get", "/web/tracker-names");
   const save = api.useMutation("put", "/web/settings/torbox/uploads");
   return (
@@ -537,10 +537,10 @@ function TorBoxUploads({ kept }: { kept: string[] }) {
             <Check
               key={id}
               label={name}
-              checked={!kept.includes(id)}
+              checked={chosen.includes(id)}
               onChange={(on) =>
                 save.mutate({
-                  body: { kept_trackers: on ? kept.filter((other) => other !== id) : [...kept, id] },
+                  body: { trackers: on ? [...chosen, id] : chosen.filter((other) => other !== id) },
                 })
               }
             />

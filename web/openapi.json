@@ -1055,18 +1055,18 @@
             "title": "Has Torbox Key",
             "type": "boolean"
           },
-          "kept_from_torbox": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Kept From Torbox",
-            "type": "array"
-          },
           "limits": {
             "$ref": "#/components/schemas/Limits"
           },
           "retention": {
             "$ref": "#/components/schemas/Policy"
+          },
+          "torbox_uploads": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Torbox Uploads",
+            "type": "array"
           }
         },
         "required": [
@@ -1075,7 +1075,7 @@
           "connection",
           "has_tmdb_key",
           "has_torbox_key",
-          "kept_from_torbox"
+          "torbox_uploads"
         ],
         "title": "SettingsView",
         "type": "object"
@@ -1190,17 +1190,17 @@
       },
       "TorBoxUploads": {
         "properties": {
-          "kept_trackers": {
+          "trackers": {
             "items": {
               "type": "string"
             },
             "maxItems": 100,
-            "title": "Kept Trackers",
+            "title": "Trackers",
             "type": "array"
           }
         },
         "required": [
-          "kept_trackers"
+          "trackers"
         ],
         "title": "TorBoxUploads",
         "type": "object"

@@ -104,6 +104,7 @@ def test_what_torbox_lacks_is_uploaded_once(run_server, torbox, movie, is_full):
     torbox.is_full = is_full
     with run_server() as server:
         turn_on(server)
+        server.call(server.services.cloud.use_uploads, ["ncore"])
         (stream,) = server.streams("movie", MOVIE)
         for _ in range(2):
             assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
@@ -112,25 +113,47 @@ def test_what_torbox_lacks_is_uploaded_once(run_server, torbox, movie, is_full):
         assert movie.torrent in torbox.uploads[0]
 
 
-def test_a_tracker_can_be_kept_from_the_upload(run_server, torbox, movie):
+def test_nothing_is_uploaded_until_it_is_turned_on_for_the_tracker(run_server, torbox, movie):
     with run_server() as server:
         turn_on(server)
-        admin = Admin(server)
-        admin("PUT", "/settings/torbox/uploads", 204, {"kept_trackers": ["ncore"]})
-        assert admin("GET", "/settings")["kept_from_torbox"] == ["ncore"]
         (stream,) = server.streams("movie", MOVIE)
         assert server.client.get(server.path(stream)).status_code == 200
         assert not server.services.cloud._uploads
+        admin = Admin(server)
+        assert admin("GET", "/settings")["torbox_uploads"] == []
+        admin("PUT", "/settings/torbox/uploads", 204, {"trackers": ["ncore"]})
+        assert admin("GET", "/settings")["torbox_uploads"] == ["ncore"]
     assert torbox.uploads == []
     with run_server() as server:  # remembered after a restart
-        assert server.services.cloud.kept_from_upload == {"ncore"}
+        assert server.services.cloud.upload_from == {"ncore"}
         assert server.services.cloud.is_on
+
+
+def test_what_the_list_did_not_find_starts_without_asking_again(run_server, torbox, movie):
+    with run_server() as server:
+        turn_on(server)
+        (stream,) = server.streams("movie", MOVIE)
+        torbox.calls.clear()
+        assert server.client.get(server.path(stream)).status_code == 200
+        assert torbox.calls == []
+
+
+def test_an_old_link_finds_out_what_torbox_has(run_server, torbox, movie):
+    """Players keep the links, and open them without asking for the list."""
+    with run_server() as server:
+        turn_on(server)
+        (stream,) = server.streams("movie", MOVIE)
+        torbox.stored[info_hash(movie)] = movie.contents
+        turn_on(server)  # forgets what it knew, like a restart
+        assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
+        assert not server.services.engine.has_torrent(info_hash(movie))
 
 
 def test_a_key_is_checked_before_it_is_saved(run_server, torbox):
     with run_server() as server:
         admin = Admin(server)
-        assert "nem fogadta el" in str(admin("PUT", "/settings/torbox", 400, {"api_key": "rossz"}))
+        for wrong in ("rossz", "ékezetes"):
+            assert "nem fogadta el" in str(admin("PUT", "/settings/torbox", 400, {"api_key": wrong}))
         torbox.plan = 0
         assert "ingyenes" in str(admin("PUT", "/settings/torbox", 400, {"api_key": KEY}))
         torbox.is_down = True

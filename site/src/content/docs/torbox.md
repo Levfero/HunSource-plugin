@@ -9,13 +9,13 @@ A [TorBox](https://torbox.app) előfizetéses szolgáltatás, amely a saját sze
 | :--- | :--- |
 | már a szervereden van | a szerveredről, mint eddig |
 | a TorBoxon van meg | a TorBoxról: nem foglal helyet, és nem kell seedelni |
-| egyiken sincs | a trackerről, mint eddig, és közben a szerver feltölti a TorBoxra is |
+| egyiken sincs | a trackerről, mint eddig, és ha bekapcsoltad, a szerver közben feltölti a TorBoxra is |
 
 Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. Ha a TorBox menet közben elakad, a videó többi része a torrentből jön.
 
 ## Jó tudni
 
-- **A feltöltés trackerenként állítható.** Ha megadsz egy kulcsot, alapból mindegyiknél be van kapcsolva. Érdemes utánajárni, hogy az adott tracker megengedi-e.
+- **A feltöltés alapból ki van kapcsolva,** és trackerenként kapcsolható be. Érdemes utánajárni, hogy az adott tracker megengedi-e.
 - A feltöltéshez a szerver a `.torrent` fájlt adja át, amelyben a trackerfiókod kulcsa is benne van. A tracker a TorBox letöltését is a te fiókodhoz számolhatja.
 - A lejátszáshoz a tracker nem kell: a TorBox csak a torrent azonosítóját kapja meg.
 - A TorBox forgalma nem a [VPN-en](../https-vpn/) megy át, mert nem torrentforgalom.
@@ -25,7 +25,7 @@ Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. Ha a T
 1. Fizess elő a TorBoxra. Az ingyenes csomag nem elég, mert abban nincs API.
 2. A TorBox beállításai között másold ki az API-kulcsodat.
 3. Illeszd be a **Szerver → TorBox** mezőbe, és mentsd el.
-4. A **Honnan töltsön fel a TorBoxra?** listában vedd ki a pipát annál a trackernél, amelyiktől nem szeretnéd.
+4. A **Honnan töltsön fel a TorBoxra?** listában pipáld be azt a trackert, amelyikről fel is töltsön. Ez nem kötelező, a lejátszás enélkül is működik.
 
 A kulcs az egész szerverre szól, minden felhasználó ezt használja.
 

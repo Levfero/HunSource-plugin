@@ -291,10 +291,10 @@ of a video.
 The video goes through the server instead of redirecting the player. Only so can the torrent take over, and the history and the
 limits work for it as for everything else. The price is that watching from outside still uses the upload of the home network.
 
-A torrent that TorBox lacks is uploaded when somebody starts it, because the service gets better for Hungarian content only if
-its users fill it. That needs the `.torrent` file, with the key of the user's tracker account in it, and
-not every tracker may allow it. So every tracker can be left out, and the page suggests finding out before the key is saved.
-The upload is on by default once there is a key; without one nothing is ever sent to TorBox.
+A torrent that TorBox lacks can be uploaded when somebody starts it, because the service gets better for Hungarian content
+only if its users fill it. That needs the `.torrent` file, with the key of the user's tracker account in it, and not every
+tracker may allow it. So it is off until it is turned on for a tracker, and a tracker added later starts with it off too.
+Without a key for TorBox nothing is ever sent there.
 
 There is one key for the server, given by the administrator, because the tracker accounts at risk are theirs as well.
 

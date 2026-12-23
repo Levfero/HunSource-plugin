@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 _LIST_SECONDS = 3  # the stream list does not wait longer
 _FIND_SECONDS = 10  # nor does the player: the torrent can be started instead
 _REST_SECONDS = 60  # after a failure nothing is asked for this long
+_KNOWN_SECONDS = 600  # what the service has or lacks is not asked again for this long
 _TRIES = 3  # without getting a single byte
 _CHUNK = 256 * 1024
 _MAX_REMEMBERED = 5000
@@ -28,8 +29,8 @@ _FAILURES = (httpx.HTTPError, TorBoxError, TimeoutError, KeyError, TypeError, Va
 
 class CloudSettings(BaseModel):
     torbox_api_key: str | None = Field(default=None, repr=False)
-    # Torrents of these trackers are not given to the service.
-    kept_from_upload: list[str] = Field(default=[], max_length=100)
+    # Only torrents of these trackers are given to the service, because it gets the key of the account too.
+    upload_from: list[str] = Field(default=[], max_length=100)
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,22 +47,25 @@ class Cloud:
     def __init__(self, settings: SettingsStore, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._settings = settings
         self._http = httpx.AsyncClient(
-            timeout=httpx.Timeout(30, connect=10),
+            timeout=10,  # after three tries the torrent takes over
             follow_redirects=True,
             headers={"User-Agent": "HunSource"},
             transport=transport,
         )
         self._service: TorBox | None = None
-        self._kept: frozenset[str] = frozenset()
+        self._upload_from: frozenset[str] = frozenset()
         self._resting_until = float("-inf")
         self._uploads: set[asyncio.Task[None]] = set()
         self._forget()
 
     def _forget(self) -> None:
-        self._known: Cache[frozenset[str], frozenset[str]] = Cache(max_entries=500, ttl_seconds=600)
+        self._known: Cache[frozenset[str], frozenset[str]] = Cache(
+            max_entries=500, ttl_seconds=_KNOWN_SECONDS
+        )
         self._files: Cache[str, list[StoredFile]] = Cache(max_entries=500, ttl_seconds=3600)
         self._links: Cache[StoredFile, str] = Cache(max_entries=500, ttl_seconds=2 * 3600)
         self._offered: dict[str, None] = {}
+        self._lacking: dict[str, float] = {}  # until when it is believed
 
     async def start(self) -> None:
         self._use(await self._settings.load(CloudSettings))
@@ -77,8 +81,8 @@ class Cloud:
         return self._service is not None
 
     @property
-    def kept_from_upload(self) -> frozenset[str]:
-        return self._kept
+    def upload_from(self) -> frozenset[str]:
+        return self._upload_from
 
     async def set_key(self, key: str | None) -> None:
         """Turns the service on, or off with `None`."""
@@ -89,14 +93,16 @@ class Cloud:
                 if error.code in ("BAD_TOKEN", "NO_AUTH", "AUTH_ERROR"):
                     raise InvalidRequest("A TorBox nem fogadta el ezt a kulcsot.") from None
                 raise Unavailable("A TorBox most nem érhető el, így a kulcs nem ellenőrizhető.") from None
+            except ValueError:  # it cannot even be sent, e.g. because of an accented letter
+                raise InvalidRequest("A TorBox nem fogadta el ezt a kulcsot.") from None
             except httpx.HTTPError:
                 raise Unavailable("A TorBox most nem érhető el, így a kulcs nem ellenőrizhető.") from None
             if not is_paid:
                 raise InvalidRequest("Az ingyenes TorBox-csomaggal ez nem működik, előfizetés kell hozzá.")
         await self._save(torbox_api_key=key)
 
-    async def keep_from_upload(self, trackers: Collection[str]) -> None:
-        await self._save(kept_from_upload=sorted(set(trackers)))
+    async def use_uploads(self, trackers: Collection[str]) -> None:
+        await self._save(upload_from=sorted(set(trackers)))
 
     async def known(self, hashes: Collection[str]) -> frozenset[str]:
         """Which of these torrents can be played from the service."""
@@ -105,7 +111,7 @@ class Cloud:
             return frozenset()
         try:
             async with asyncio.timeout(_LIST_SECONDS):
-                return await self._known.get(wanted, lambda: service.cached(wanted))
+                return await self._known.get(wanted, lambda: self._ask(service, wanted))
         except _FAILURES as error:
             self._rest(error)
             return frozenset()
@@ -113,11 +119,18 @@ class Cloud:
     async def find(self, torrent: Torrent, file: TorrentFile) -> CloudFile | None:
         """The file if the service has it, ready to be read."""
         service = self._service
+        # The list has just asked about it, so what is missing starts from the torrent without a delay.
+        if self._lacking.get(torrent.info_hash, 0) > time.monotonic():
+            return None
         if service is None or (self._is_resting() and self._files.peek(torrent.info_hash) is None):
             return None
         try:
             async with asyncio.timeout(_FIND_SECONDS):
-                files = await self._files.get(torrent.info_hash, lambda: service.files(torrent.info_hash))
+                files = await self._files.get(
+                    torrent.info_hash, lambda: service.files(torrent.info_hash), keep=bool
+                )
+                if not files:
+                    self._note_lacking([torrent.info_hash])
                 if (stored := _same_file(files, file)) is None:
                     return None
                 await self._links.get(stored, lambda: service.link(stored))
@@ -150,7 +163,7 @@ class Cloud:
     def offer(self, tracker_id: str, torrent: Torrent) -> None:
         """Gives a torrent to the service in the background, if the administrator allows it."""
         service = self._service
-        if service is None or tracker_id in self._kept or torrent.info_hash in self._offered:
+        if service is None or tracker_id not in self._upload_from or torrent.info_hash in self._offered:
             return
         self._offered[torrent.info_hash] = None
         while len(self._offered) > _MAX_REMEMBERED:
@@ -158,6 +171,21 @@ class Cloud:
         upload = asyncio.create_task(self._upload(service, torrent))
         self._uploads.add(upload)
         upload.add_done_callback(self._uploads.discard)
+
+    async def _ask(self, service: TorBox, hashes: frozenset[str]) -> frozenset[str]:
+        found = await service.cached(hashes)
+        for info_hash in found:
+            self._lacking.pop(info_hash, None)
+        self._note_lacking(hashes - found)
+        return found
+
+    def _note_lacking(self, hashes: Collection[str]) -> None:
+        until = time.monotonic() + _KNOWN_SECONDS
+        for info_hash in hashes:
+            self._lacking.pop(info_hash, None)  # the oldest has to stay at the beginning
+            self._lacking[info_hash] = until
+        while len(self._lacking) > _MAX_REMEMBERED:
+            del self._lacking[next(iter(self._lacking))]
 
     async def _upload(self, service: TorBox, torrent: Torrent) -> None:
         try:
@@ -200,7 +228,7 @@ class Cloud:
     def _use(self, settings: CloudSettings) -> None:
         key = settings.torbox_api_key
         self._service = TorBox(self._http, key) if key else None
-        self._kept = frozenset(settings.kept_from_upload)
+        self._upload_from = frozenset(settings.upload_from)
         self._resting_until = float("-inf")
         self._forget()
 

@@ -310,7 +310,7 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
       has_torbox_key: false,
-      kept_from_torbox: [],
+      torbox_uploads: [],
     },
   });
   answers["PUT /web/settings/retention"] = () => ({});
@@ -445,14 +445,14 @@ const SERVER_SETTINGS = {
   connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
   has_tmdb_key: false,
   has_torbox_key: false,
-  kept_from_torbox: [],
+  torbox_uploads: [],
 };
 
-test("uploading to TorBox is on for every tracker until it is turned off", async () => {
-  let kept: string[] = [];
+test("uploading to TorBox is off for every tracker until it is turned on", async () => {
+  let chosen: string[] = [];
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/settings"] = () => ({
-    body: { ...SERVER_SETTINGS, has_torbox_key: true, kept_from_torbox: kept },
+    body: { ...SERVER_SETTINGS, has_torbox_key: true, torbox_uploads: chosen },
   });
   answers["GET /web/tracker-names"] = () => ({
     body: [
@@ -461,21 +461,19 @@ test("uploading to TorBox is on for every tracker until it is turned off", async
     ],
   });
   answers["PUT /web/settings/torbox/uploads"] = (body) => {
-    kept = (body as { kept_trackers: string[] }).kept_trackers;
+    chosen = (body as { trackers: string[] }).trackers;
     return {};
   };
   open("/szerver");
   const ncore = await screen.findByRole("checkbox", { name: "nCore" });
   expect(screen.getByRole("link", { name: /A TorBox oldala/ }).getAttribute("target")).toBe("_blank");
-  expect((ncore as HTMLInputElement).checked).toBe(true);
+  expect((ncore as HTMLInputElement).checked).toBe(false);
   fireEvent.click(ncore);
   await waitFor(() =>
-    expect(screen.getByRole("checkbox", { name: "nCore" })).toHaveProperty("checked", false),
+    expect(screen.getByRole("checkbox", { name: "nCore" })).toHaveProperty("checked", true),
   );
-  expect(screen.getByRole("checkbox", { name: "BitHUmen" })).toHaveProperty("checked", true);
-  expect(requests).toEqual([
-    { what: "PUT /web/settings/torbox/uploads", body: { kept_trackers: ["ncore"] } },
-  ]);
+  expect(screen.getByRole("checkbox", { name: "BitHUmen" })).toHaveProperty("checked", false);
+  expect(requests).toEqual([{ what: "PUT /web/settings/torbox/uploads", body: { trackers: ["ncore"] } }]);
 });
 
 test("turning HTTPS on shows the new address", async () => {
@@ -702,7 +700,7 @@ test("the page says that the server is restarting until it is back", async () =>
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
       has_torbox_key: false,
-      kept_from_torbox: [],
+      torbox_uploads: [],
     },
   });
   answers["GET /web/backups"] = () => ({ body: [] });
@@ -724,7 +722,7 @@ test("backups can be made and downloaded", async () => {
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
       has_torbox_key: false,
-      kept_from_torbox: [],
+      torbox_uploads: [],
     },
   });
   answers["GET /web/backups"] = () => ({ body: backups });
@@ -813,7 +811,7 @@ test("the connection of the torrents can be changed", async () => {
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
       has_torbox_key: false,
-      kept_from_torbox: [],
+      torbox_uploads: [],
     },
   });
   answers["PUT /web/settings/connection"] = () => ({});
