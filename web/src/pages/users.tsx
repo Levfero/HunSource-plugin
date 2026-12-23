@@ -1,10 +1,23 @@
-import { type SubmitEvent, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api, type Schemas } from "../api";
 import type { PageProps, User } from "../app";
 import { percent, size } from "../format";
 import { t } from "../language";
 import { Help } from "../puli";
-import { Card, Check, ConfirmButton, CopyField, Field, Loaded, Page, Result, Select } from "../ui";
+import {
+  Card,
+  Check,
+  ConfirmButton,
+  CopyField,
+  Field,
+  Form,
+  Loaded,
+  Page,
+  Result,
+  Select,
+  Submit,
+  TextField,
+} from "../ui";
 import { PreferencesOf } from "./preferences";
 
 const AGES = [
@@ -44,7 +57,7 @@ function UserCard({
 }) {
   const params = { path: { user_id: user.id } };
   const [showsPreferences, setShowsPreferences] = useState(false);
-  const change = api.useMutation("put", "/web/users/{user_id}");
+  const { change, set } = useChange(user);
   const remove = api.useMutation("delete", "/web/users/{user_id}");
 
   return (
@@ -59,7 +72,7 @@ function UserCard({
           <Check
             label={t("Rendszergazda")}
             checked={user.is_admin}
-            onChange={(is_admin) => change.mutate({ params, body: { ...user, is_admin } })}
+            onChange={(is_admin) => set({ is_admin })}
           />
           <AgeLimit user={user} />
           <StreamLimit user={user} />
@@ -87,14 +100,17 @@ function UserCard({
   );
 }
 
-function AgeLimit({ user }: { user: User }) {
+/** Changes one thing about the user; the rest stays as it is. */
+function useChange(user: User) {
   const change = api.useMutation("put", "/web/users/{user_id}");
+  const set = (part: Partial<Schemas["UserChange"]>) =>
+    change.mutate({ params: { path: { user_id: user.id } }, body: { ...user, ...part } });
+  return { change, set };
+}
 
-  function set(value: string) {
-    const max_age = (Number(value) || null) as User["max_age"];
-    change.mutate({ params: { path: { user_id: user.id } }, body: { ...user, max_age } });
-  }
-
+function AgeLimit({ user }: { user: User }) {
+  const { change, set } = useChange(user);
+  const choose = (value: string) => set({ max_age: (Number(value) || null) as User["max_age"] });
   return (
     <>
       <Field
@@ -122,7 +138,7 @@ function AgeLimit({ user }: { user: User }) {
           </Help>
         }
       >
-        {(field) => <Select {...field} options={AGES} value={String(user.max_age ?? "")} onChange={set} />}
+        {(field) => <Select {...field} options={AGES} value={String(user.max_age ?? "")} onChange={choose} />}
       </Field>
       <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
     </>
@@ -130,50 +146,23 @@ function AgeLimit({ user }: { user: User }) {
 }
 
 function StreamLimit({ user }: { user: User }) {
-  const [limit, setLimit] = useState(String(user.max_streams ?? ""));
-  const change = api.useMutation("put", "/web/users/{user_id}");
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    change.mutate({
-      params: { path: { user_id: user.id } },
-      body: { ...user, max_streams: limit ? Number(limit) : null },
-    });
-  }
-
   return (
-    <form onSubmit={submit} onChange={() => change.reset()}>
-      <Field
-        label={t("Egyszerre legfeljebb ennyi lejátszás")}
-        hint={t("Üresen nincs korlát.")}
-        aside={
-          <Help about={t("Mire jó a lejátszási korlát?")}>
-            <p>
-              {t(
-                "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.",
-              )}
-            </p>
-          </Help>
-        }
-      >
-        {(field) => (
-          <div className="row">
-            <input
-              {...field}
-              type="number"
-              min={1}
-              max={100}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
-            />
-            <button type="submit" disabled={change.isPending}>
-              {t("Beállítás")}
-            </button>
-          </div>
-        )}
-      </Field>
-      <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
-    </form>
+    <NumberLimit
+      user={user}
+      name="max_streams"
+      max={100}
+      label={t("Egyszerre legfeljebb ennyi lejátszás")}
+      hint={t("Üresen nincs korlát.")}
+      aside={
+        <Help about={t("Mire jó a lejátszási korlát?")}>
+          <p>
+            {t(
+              "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.",
+            )}
+          </p>
+        </Help>
+      }
+    />
   );
 }
 
@@ -198,67 +187,68 @@ export function StorageUsage({ used, limitGb }: { used: number; limitGb: number 
 }
 
 function StorageLimit({ user }: { user: User }) {
-  const [limit, setLimit] = useState(String(user.max_storage_gb ?? ""));
-  const change = api.useMutation("put", "/web/users/{user_id}");
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    change.mutate({
-      params: { path: { user_id: user.id } },
-      body: { ...user, max_storage_gb: limit ? Number(limit) : null },
-    });
-  }
-
   return (
-    <form onSubmit={submit} onChange={() => change.reset()}>
-      <Field
-        label={t("Tárhelykeret (GiB)")}
-        hint={t(
-          "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.",
-        )}
-        aside={
-          <Help about={t("Hogyan számolódik a tárhelykeret?")}>
-            <p>
-              {t(
-                "Ha a felhasználó új letöltést indít, annak mérete hozzáadódik a foglalt tárhelyéhez: teljes letöltésű trackernél az egész torrent, egyébként csak a lemezre került rész.",
-              )}
-            </p>
-            <p>
-              {t(
-                "Ami már le van töltve a szerveren, azt keret nélkül is elindíthatja. Ha a napi vagy kézi takarítás töröl egy torrentet, a felszabaduló hely azonnal visszakerül a keretébe.",
-              )}
-            </p>
-          </Help>
+    <NumberLimit
+      user={user}
+      name="max_storage_gb"
+      max={1000000}
+      label={t("Tárhelykeret (GiB)")}
+      hint={t(
+        "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.",
+      )}
+      aside={
+        <Help about={t("Hogyan számolódik a tárhelykeret?")}>
+          <p>
+            {t(
+              "Ha a felhasználó új letöltést indít, annak mérete hozzáadódik a foglalt tárhelyéhez: teljes letöltésű trackernél az egész torrent, egyébként csak a lemezre került rész.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ami már le van töltve a szerveren, azt keret nélkül is elindíthatja. Ha a napi vagy kézi takarítás töröl egy torrentet, a felszabaduló hely azonnal visszakerül a keretébe.",
+            )}
+          </p>
+        </Help>
+      }
+    />
+  );
+}
+
+/** Empty means that there is no limit. */
+function NumberLimit(props: {
+  user: User;
+  name: "max_streams" | "max_storage_gb";
+  max: number;
+  label: string;
+  hint: string;
+  aside: ReactNode;
+}) {
+  const { user, name, ...field } = props;
+  const [limit, setLimit] = useState(String(user[name] ?? ""));
+  const { change, set } = useChange(user);
+  return (
+    <Form onSubmit={() => set({ [name]: limit ? Number(limit) : null })} onChange={() => change.reset()}>
+      <TextField
+        {...field}
+        type="number"
+        min={1}
+        value={limit}
+        onChange={setLimit}
+        action={
+          <button type="submit" disabled={change.isPending}>
+            {t("Beállítás")}
+          </button>
         }
-      >
-        {(field) => (
-          <div className="row">
-            <input
-              {...field}
-              type="number"
-              min={1}
-              max={1000000}
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
-            />
-            <button type="submit" disabled={change.isPending}>
-              {t("Beállítás")}
-            </button>
-          </div>
-        )}
-      </Field>
+      />
       <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
-    </form>
+    </Form>
   );
 }
 
 function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["TrackerView"][] }) {
-  const change = api.useMutation("put", "/web/users/{user_id}");
+  const { change, set } = useChange(user);
   const allAllowed = user.allowed_trackers === null;
-
-  function save(allowed_trackers: string[] | null) {
-    change.mutate({ params: { path: { user_id: user.id } }, body: { ...user, allowed_trackers } });
-  }
+  const save = (allowed_trackers: string[] | null) => set({ allowed_trackers });
 
   function toggleOne(trackerId: string, checked: boolean) {
     const current = user.allowed_trackers ?? trackers.map((tracker) => tracker.id);
@@ -313,33 +303,29 @@ function NewPassword({ user }: { user: User }) {
     onSuccess: () => setPassword(""),
   });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     change.mutate({ params: { path: { user_id: user.id } }, body: { new: password } });
   }
 
   return (
-    <form onSubmit={submit}>
-      <Field label={t("Új jelszó")} hint={t("Legalább 8 karakter.")}>
-        {(field) => (
-          <div className="row">
-            <input
-              {...field}
-              required
-              type="password"
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <button type="submit" disabled={change.isPending}>
-              {t("Beállítás")}
-            </button>
-          </div>
-        )}
-      </Field>
+    <Form onSubmit={submit}>
+      <TextField
+        label={t("Új jelszó")}
+        hint={t("Legalább 8 karakter.")}
+        required
+        type="password"
+        minLength={8}
+        autoComplete="new-password"
+        value={password}
+        onChange={setPassword}
+        action={
+          <button type="submit" disabled={change.isPending}>
+            {t("Beállítás")}
+          </button>
+        }
+      />
       <Result error={change.error} done={change.isSuccess && t("Az új jelszó elmentve.")} />
-    </form>
+    </Form>
   );
 }
 
@@ -353,43 +339,34 @@ function NewUser() {
     },
   });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     add.mutate({ body: { name, password: password || null, is_admin: false } });
   }
 
   return (
     <Card title={t("Új felhasználó")}>
-      <form onSubmit={submit}>
-        <Field label={t("Felhasználónév")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              autoComplete="off"
-              maxLength={50}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Jelszó")} hint={t("Üresen hagyhatod, ha csak a lejátszót fogja használni.")}>
-          {(field) => (
-            <input
-              {...field}
-              type="password"
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          )}
-        </Field>
-        <Result error={add.error} done={add.isSuccess && t("Kész, fent megtalálod a kiegészítője címét.")} />
-        <button type="submit" className="primary" disabled={add.isPending}>
+      <Form onSubmit={submit}>
+        <TextField
+          label={t("Felhasználónév")}
+          required
+          autoComplete="off"
+          maxLength={50}
+          value={name}
+          onChange={setName}
+        />
+        <TextField
+          label={t("Jelszó")}
+          hint={t("Üresen hagyhatod, ha csak a lejátszót fogja használni.")}
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+        />
+        <Submit request={add} done={t("Kész, fent megtalálod a kiegészítője címét.")}>
           {t("Hozzáadás")}
-        </button>
-      </form>
+        </Submit>
+      </Form>
     </Card>
   );
 }

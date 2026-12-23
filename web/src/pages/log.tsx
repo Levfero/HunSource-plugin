@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, type Schemas } from "../api";
 import { clock } from "../format";
 import { t } from "../language";
-import { Card, Check, Field, Loaded, Page, Result } from "../ui";
+import { Card, Check, Loaded, Page, Result, TextField } from "../ui";
 
 const FIRST = 200;
 const ALL = 5000; // as many as the server keeps
@@ -29,19 +29,15 @@ export function LogPage() {
       )}
     >
       <Card>
-        <Field label={t("Keresés a naplóban")}>
-          {(field) => (
-            <input
-              {...field}
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setLimit(FIRST);
-              }}
-            />
-          )}
-        </Field>
+        <TextField
+          label={t("Keresés a naplóban")}
+          type="search"
+          value={search}
+          onChange={(text) => {
+            setSearch(text);
+            setLimit(FIRST);
+          }}
+        />
         <Check
           label={t("Csak a hibák és figyelmeztetések")}
           checked={only_problems}

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api, type Schemas } from "../api";
+import { FoundCount, matcher, useUserFilter } from "../filters";
 import { ago } from "../format";
-import { locale, t } from "../language";
+import { t } from "../language";
 import { Puli } from "../puli";
-import { Card, Field, Loaded, Page, Select } from "../ui";
+import { Card, Field, Loaded, Page, Select, TextField } from "../ui";
 
 type Watched = Schemas["WatchedView"];
 
@@ -57,34 +58,21 @@ export function PlaybacksPage() {
 
 function WatchedCard({ watched }: { watched: Watched[] }) {
   const [search, setSearch] = useState("");
-  const [user, setUser] = useState("");
   const [period, setPeriod] = useState<Period>("all");
 
-  const users = [...new Set(watched.map((item) => item.user))].sort((one, other) =>
-    one.localeCompare(other, locale),
-  );
-  const activeUser = users.includes(user) ? user : "";
-  const userOptions = [
-    { value: "", label: t("Mindegyik") },
-    ...users.map((name) => ({ value: name, label: name })),
-  ];
-
-  const words = search
-    .toLocaleLowerCase(locale)
-    .split(/[\s.]+/)
-    .filter(Boolean);
+  const user = useUserFilter(watched.map((item) => item.user));
+  const matches = matcher(search);
   const days = PERIODS.find(({ value }) => value === period)?.days ?? null;
   const oldest = days === null ? null : Date.now() - days * DAY_MS;
 
   const found = watched.filter((item) => {
-    if (activeUser && item.user !== activeUser) {
+    if (user.chosen && item.user !== user.chosen) {
       return false;
     }
     if (oldest !== null && Date.parse(item.watched_at) < oldest) {
       return false;
     }
-    const text = `${item.file} ${item.torrent} ${item.user}`.toLocaleLowerCase(locale);
-    return words.every((word) => text.includes(word));
+    return matches(`${item.file} ${item.torrent} ${item.user}`);
   });
 
   return (
@@ -94,29 +82,19 @@ function WatchedCard({ watched }: { watched: Watched[] }) {
       ) : (
         <>
           <div className="inputs">
-            <Field label={t("Keresés")}>
-              {(field) => (
-                <input
-                  {...field}
-                  type="search"
-                  placeholder={t("fájl, torrent vagy felhasználó")}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              )}
-            </Field>
-            <Field label={t("Felhasználó")}>
-              {(field) => <Select {...field} options={userOptions} value={activeUser} onChange={setUser} />}
-            </Field>
+            <TextField
+              label={t("Keresés")}
+              type="search"
+              placeholder={t("fájl, torrent vagy felhasználó")}
+              value={search}
+              onChange={setSearch}
+            />
+            {user.field}
             <Field label={t("Időszak")}>
               {(field) => <Select {...field} options={PERIODS} value={period} onChange={setPeriod} />}
             </Field>
           </div>
-          {found.length < watched.length && (
-            <p className="hint" role="status">
-              {t("{count} találat", { count: found.length })}
-            </p>
-          )}
+          <FoundCount count={found.length} all={watched.length} />
           {found.length === 0 ? (
             <p className="hint">{t("Nincs ilyen bejegyzés.")}</p>
           ) : (

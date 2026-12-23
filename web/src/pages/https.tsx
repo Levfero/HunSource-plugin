@@ -1,8 +1,20 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
 import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Badge, Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Result } from "../ui";
+import {
+  Badge,
+  Card,
+  Check,
+  ConfirmButton,
+  Elsewhere,
+  Form,
+  Loaded,
+  Result,
+  Submit,
+  TextArea,
+  TextField,
+} from "../ui";
 
 /** A part of the page about the server. */
 export function HttpsCard() {
@@ -124,8 +136,7 @@ function FreeName() {
   const [ip, setIp] = useState(IP_ADDRESS.test(here) ? here : "");
   const save = api.useMutation("put", "/web/https/name", { onSuccess: () => setToken("") });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     save.mutate({ body: { host, token, ip: isAtHome ? ip.trim() : null } });
   }
 
@@ -141,46 +152,36 @@ function FreeName() {
           },
         )}
       </p>
-      <form onSubmit={submit} onChange={() => save.reset()}>
-        <Field label={t("Név")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="nevem.duckdns.org"
-              value={host}
-              onChange={(event) => setHost(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Kulcs (token)")} hint={t("A név szolgáltatójától kapod.")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-            />
-          )}
-        </Field>
+      <Form onSubmit={submit} onChange={() => save.reset()}>
+        <TextField
+          label={t("Név")}
+          required
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="nevem.duckdns.org"
+          value={host}
+          onChange={setHost}
+        />
+        <TextField
+          label={t("Kulcs (token)")}
+          hint={t("A név szolgáltatójától kapod.")}
+          required
+          type="password"
+          autoComplete="off"
+          value={token}
+          onChange={setToken}
+        />
         <Check label={t("Csak az otthoni hálózaton használom")} checked={isAtHome} onChange={setAtHome} />
         {isAtHome ? (
-          <Field label={t("A szerver helyi IP-címe")} hint={t("A routerben rögzítsd, hogy ne változzon.")}>
-            {(field) => (
-              <input
-                {...field}
-                required
-                inputMode="decimal"
-                placeholder="192.168.1.10"
-                value={ip}
-                onChange={(event) => setIp(event.target.value)}
-              />
-            )}
-          </Field>
+          <TextField
+            label={t("A szerver helyi IP-címe")}
+            hint={t("A routerben rögzítsd, hogy ne változzon.")}
+            required
+            inputMode="decimal"
+            placeholder="192.168.1.10"
+            value={ip}
+            onChange={setIp}
+          />
         ) : (
           <p className="hint">
             {t(
@@ -197,11 +198,10 @@ function FreeName() {
             ),
           })}
         </p>
-        <Result error={save.error} />
-        <button type="submit" disabled={save.isPending}>
+        <Submit request={save} isPlain>
           {t("Név használata")}
-        </button>
-      </form>
+        </Submit>
+      </Form>
     </details>
   );
 }
@@ -216,45 +216,33 @@ function OwnCertificate() {
     },
   });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     save.mutate({ body: { certificate, key } });
   }
 
   return (
     <details>
       <summary>{t("Saját tanúsítvány")}</summary>
-      <form onSubmit={submit}>
-        <Field label={t("Tanúsítvány a teljes lánccal (fullchain.pem)")}>
-          {(field) => (
-            <textarea
-              {...field}
-              required
-              rows={4}
-              spellCheck={false}
-              value={certificate}
-              onChange={(event) => setCertificate(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Kulcs (privkey.pem)")}>
-          {(field) => (
-            <textarea
-              {...field}
-              required
-              rows={4}
-              spellCheck={false}
-              autoComplete="off"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-            />
-          )}
-        </Field>
-        <Result error={save.error} done={save.isSuccess && t("Elmentve, már ezt használja.")} />
-        <button type="submit" disabled={save.isPending}>
+      <Form onSubmit={submit}>
+        <TextArea
+          label={t("Tanúsítvány a teljes lánccal (fullchain.pem)")}
+          required
+          rows={4}
+          value={certificate}
+          onChange={setCertificate}
+        />
+        <TextArea
+          label={t("Kulcs (privkey.pem)")}
+          required
+          rows={4}
+          autoComplete="off"
+          value={key}
+          onChange={setKey}
+        />
+        <Submit request={save} done={t("Elmentve, már ezt használja.")} isPlain>
           {t("Mentés és bekapcsolás")}
-        </button>
-      </form>
+        </Submit>
+      </Form>
     </details>
   );
 }

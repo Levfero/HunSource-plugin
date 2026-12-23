@@ -1,15 +1,14 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
 import { IS_DEMO } from "../demo";
 import { t } from "../language";
-import { Card, CopyField, Field, Page, Result } from "../ui";
+import { Card, CopyField, Form, Page, Submit, TextField } from "../ui";
 
 export function DevicePage() {
   const [code, setCode] = useState("");
   const approve = api.useMutation("post", "/web/pairing", { onSuccess: () => setCode("") });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     approve.mutate({ body: { code } });
   }
 
@@ -29,28 +28,20 @@ export function DevicePage() {
         <p>
           {t("A lejátszó mutat egy négyjegyű kódot. Ha beírod, a te nevedben fogja használni a szervert.")}
         </p>
-        <form onSubmit={submit} onChange={() => approve.reset()}>
-          <Field label={t("Kód")}>
-            {(field) => (
-              <input
-                {...field}
-                required
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={4}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-            )}
-          </Field>
-          <Result
-            error={approve.error}
-            done={approve.isSuccess && t("Kész, az eszköz be van jelentkezve.")}
+        <Form onSubmit={submit} onChange={() => approve.reset()}>
+          <TextField
+            label={t("Kód")}
+            required
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={4}
+            value={code}
+            onChange={setCode}
           />
-          <button type="submit" className="primary" disabled={approve.isPending}>
+          <Submit request={approve} done={t("Kész, az eszköz be van jelentkezve.")}>
             {t("Párosítás")}
-          </button>
-        </form>
+          </Submit>
+        </Form>
       </Card>
     </Page>
   );

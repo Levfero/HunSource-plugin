@@ -1,8 +1,8 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
 import { t } from "../language";
 import { Puli } from "../puli";
-import { Card, Field, LanguageChoice, Result } from "../ui";
+import { Card, Form, LanguageChoice, Submit, TextField } from "../ui";
 
 export function LoginPage({ isSetup }: { isSetup: boolean }) {
   const [name, setName] = useState("");
@@ -11,8 +11,7 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
   const setUp = api.useMutation("post", "/web/session/setup");
   const request = isSetup ? setUp : logIn;
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     request.mutate({ body: { name, password } });
   }
 
@@ -28,36 +27,26 @@ export function LoginPage({ isSetup }: { isSetup: boolean }) {
             )}
           </p>
         )}
-        <form onSubmit={submit}>
-          <Field label={t("Felhasználónév")}>
-            {(field) => (
-              <input
-                {...field}
-                required
-                autoComplete="username"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t("Jelszó")} hint={isSetup ? t("Legalább 8 karakter.") : undefined}>
-            {(field) => (
-              <input
-                {...field}
-                required
-                type="password"
-                minLength={isSetup ? 8 : undefined}
-                autoComplete={isSetup ? "new-password" : "current-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            )}
-          </Field>
-          <Result error={request.error} />
-          <button type="submit" className="primary" disabled={request.isPending}>
-            {isSetup ? t("Létrehozás") : t("Belépés")}
-          </button>
-        </form>
+        <Form onSubmit={submit}>
+          <TextField
+            label={t("Felhasználónév")}
+            required
+            autoComplete="username"
+            value={name}
+            onChange={setName}
+          />
+          <TextField
+            label={t("Jelszó")}
+            hint={isSetup ? t("Legalább 8 karakter.") : undefined}
+            required
+            type="password"
+            minLength={isSetup ? 8 : undefined}
+            autoComplete={isSetup ? "new-password" : "current-password"}
+            value={password}
+            onChange={setPassword}
+          />
+          <Submit request={request}>{isSetup ? t("Létrehozás") : t("Belépés")}</Submit>
+        </Form>
       </Card>
       <div className="row">
         <LanguageChoice />
