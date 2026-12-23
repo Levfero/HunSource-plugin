@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import operator
+from collections.abc import Callable
 
 import pytest
 from itsdangerous import URLSafeSerializer
@@ -163,6 +165,27 @@ def test_only_the_latest_are_remembered():
     latest["a"] = 3  # counts as new again
     latest["c"] = 4
     assert dict(latest) == {"a": 3, "c": 4}
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda latest, new: latest.update(new),
+        lambda latest, new: latest.update(**new),
+        lambda latest, new: latest.update(new.items()),
+        operator.ior,
+        lambda latest, new: [latest.setdefault(key, value) for key, value in new.items()],
+    ],
+    ids=["update", "keywords", "pairs", "|=", "setdefault"],
+)
+def test_no_way_of_writing_gets_past_the_limit(write: Callable[[Latest[str, int], dict[str, int]], object]):
+    latest = Latest[str, int](2)
+    latest["a"] = 1
+    write(latest, {"b": 2, "c": 3, "d": 4})
+    assert dict(latest) == {"c": 3, "d": 4}
+    assert latest.setdefault("c", 5) == 3
+    write(latest, {"e": 6})
+    assert dict(latest) == {"d": 4, "e": 6}  # only looking at "c" has not made it newer
 
 
 def test_sizes_as_people_read_them():
