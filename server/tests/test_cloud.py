@@ -5,6 +5,7 @@ import time
 import pytest
 
 from hunsource.areas.engine import read_torrent
+from hunsource.core.errors import TooMany
 from tests.browser import Admin
 from tests.fake_torbox import KEY, FakeTorBox
 from tests.swarm import PIECE, Swarm
@@ -86,6 +87,40 @@ def test_the_rest_comes_from_the_torrent_if_torbox_breaks_off(run_server, torbox
         (stream,) = server.streams("movie", MOVIE)
         assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
         assert server.services.engine.has_torrent(info_hash(movie))
+
+
+def test_limit_of_the_streams_holds_while_the_torrent_takes_over(
+    run_server, torbox, tmp_path, ncore, monkeypatch
+):
+    """Looking at the disk takes seconds if it was asleep, and the user may start another video meanwhile."""
+    with Swarm(tmp_path / "pack", "Sorozat.S01", {f"S01E0{n}.mkv": 20 * PIECE for n in (1, 2)}) as pack:
+        ncore.add("1", pack.torrent, imdb_id=MOVIE)
+        torbox.stored[info_hash(pack)] = pack.contents
+        torbox.breaks_after = 3 * PIECE
+        with run_server() as server:
+            turn_on(server)
+            streams = (server.streams("series", f"{MOVIE}:1:{n}")[0] for n in (1, 2))
+            first, second = (server.path(stream).rpartition("/")[2] for stream in streams)
+            playback, looks = server.services.playback, []
+
+            async def look_at_the_disk() -> None:
+                looks.append(1)
+                with pytest.raises(TooMany):
+                    await playback.open(second, None, viewer="1", max_streams=1)
+
+            async def watch() -> bytes:
+                media = await playback.open(first, None, viewer="1", max_streams=1)
+                with monkeypatch.context() as disk:
+                    disk.setattr(server.services.engine, "storage_problem", look_at_the_disk)
+                    return b"".join([chunk async for chunk in media.read()])
+
+            assert server.call(watch) == pack.contents["S01E01.mkv"]
+            assert looks == [1]
+
+            async def watch_the_next() -> None:  # nothing is left open, so this one may start
+                await (await playback.open(second, None, viewer="1", max_streams=1)).read().aclose()
+
+            server.call(watch_the_next)
 
 
 def test_everything_works_while_torbox_is_down(run_server, torbox, movie):

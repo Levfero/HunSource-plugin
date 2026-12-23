@@ -215,17 +215,21 @@ class Playback:
         """From the cloud; if that breaks off, the rest comes from the torrent."""
         position, end = opened.requested.start, opened.requested.end
         data = self._cloud.read(in_cloud, position, end)
-        try:
-            async with aclosing(self._followed(data, opened, position, "Lejátszás a TorBoxról")) as chunks:
+        # Also while the torrent takes over, or another video could start meanwhile, over the user's limit.
+        with self._history.connection(opened.viewing):
+            try:
+                async with aclosing(
+                    self._followed(data, opened, position, "Lejátszás a TorBoxról")
+                ) as chunks:
+                    async for chunk in chunks:
+                        position += len(chunk)
+                        yield chunk
+                return
+            except Unavailable:
+                await self._check_space(opened)
+            async with aclosing(self._read(opened, position)) as chunks:
                 async for chunk in chunks:
-                    position += len(chunk)
                     yield chunk
-            return
-        except Unavailable:
-            await self._check_space(opened)
-        async with aclosing(self._read(opened, position)) as chunks:
-            async for chunk in chunks:
-                yield chunk
 
     async def _read(self, opened: _Opened, start: int) -> AsyncGenerator[bytes]:
         """From the torrent, from `start` to the end of what was requested."""
@@ -253,9 +257,7 @@ class Playback:
     ) -> AsyncGenerator[bytes]:
         """Passes on the data, and notes how far the viewer has got. `what` is for the log."""
         viewing, position, started = opened.viewing, start, time.monotonic()
-        if viewing:
-            self._history.connected(viewing, 1)
-        try:
+        with self._history.connection(viewing):
             async with aclosing(data) as chunks:
                 async for chunk in chunks:
                     if viewing and position == 0:
@@ -265,9 +267,6 @@ class Playback:
                     if viewing:
                         self._history.read(viewing, position, len(chunk))
                     yield chunk
-        finally:
-            if viewing:
-                self._history.connected(viewing, -1)
 
     def _prepare_following(self, torrent: Torrent, file: TorrentFile, position: int, total: int) -> None:
         """Prepares the next episode when nothing more has to be downloaded for this one."""

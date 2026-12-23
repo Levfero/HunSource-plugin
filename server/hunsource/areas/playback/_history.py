@@ -2,7 +2,8 @@
 
 import asyncio
 import time
-from collections.abc import Collection
+from collections.abc import Collection, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -102,6 +103,17 @@ class History:
         """Counts the open connections of the player: call it with 1, and at the end with -1."""
         if progress := self._viewings.get(viewing):
             progress.connections += change
+
+    @contextmanager
+    def connection(self, viewing: Viewing | None) -> Generator[None]:
+        """The player has one open for this long. Only counts if somebody is watching."""
+        if viewing:
+            self.connected(viewing, 1)
+        try:
+            yield
+        finally:
+            if viewing:
+                self.connected(viewing, -1)
 
     def others_open(self, viewing: Viewing) -> int:
         """How many other files the same user is reading now. The one just left does not count any more."""
