@@ -1,9 +1,12 @@
 """The way Prowlarr, Sonarr and Radarr ask."""
 
+import asyncio
+import time
 from xml.etree import ElementTree as ET
 
 import pytest
 
+from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.engine import read_torrent
 from tests.swarm import torrent_file
 
@@ -132,6 +135,39 @@ def test_right_identifier_is_enough_even_if_the_name_is_unusual(server, ncore, c
     fits = ncore._fits
     monkeypatch.setattr(ncore, "_fits", lambda item, kind, text: kind != "imdb" and fits(item, kind, text))
     assert titles(ask(server, t="movie", imdbid=IMDB)) == ["Film.Kek.1080p"]
+
+
+@pytest.mark.parametrize(
+    ("missing", "expected"),
+    [([], ["Film.720p", "Film.1080p"]), (["1"], ["Film.1080p"]), (["1", "2"], [])],
+    ids=["everything in time", "a part of it", "nothing"],
+)
+def test_what_is_found_in_time_is_kept(server, ncore, catalogs, late, caplog, missing, expected):
+    caplog.set_level("INFO")
+    late += missing
+    catalogs.cinemeta(IMDB, "Film")
+    ncore.add("1", torrent_file("Film.720p", ["film.mkv"]), imdb_id=None)
+    ncore.add("2", torrent_file("Film.1080p", ["film.mkv"]), imdb_id=None)
+    started = time.monotonic()
+    assert titles(ask(server, t="movie", imdbid=IMDB)) == expected
+    assert time.monotonic() - started < 5
+    assert ("A név szerinti keresés nem ért véget időben." in caplog.messages) == bool(missing)
+
+
+def test_search_by_title_ends_even_if_the_tracker_is_silent(server, ncore, catalogs, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.discovery._service._NAME_SEARCH_TIMEOUT_SECONDS", 0.5)
+    catalogs.cinemeta(IMDB, "The Office: Extra", seasons={1: 6})
+    search = Tracker.search
+
+    async def silent(tracker: Tracker, query):
+        if query.by_name:
+            await asyncio.sleep(60)
+        return await search(tracker, query)
+
+    monkeypatch.setattr(Tracker, "search", silent)
+    started = time.monotonic()
+    assert titles(ask(server, t="tvsearch", imdbid=IMDB, season="1", ep="1")) == []
+    assert time.monotonic() - started < 5  # each of the four titles could take 8 seconds
 
 
 def test_pages(server, ncore):

@@ -68,6 +68,15 @@ def test_without_a_known_identifier_only_unlisted_torrents_are_shown(run_server,
         assert ncore.downloads == ["2"]
 
 
+def test_what_is_found_by_name_in_time_is_shown(run_server, ncore, catalogs, late):
+    late.append("2")
+    catalogs.cinemeta(SHOW, "Film")
+    for number in range(1, 5):
+        ncore.add(str(number), torrent_file(f"Film.{number}", [f"film.{number}.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("movie", SHOW)) == ["film.1.mkv", "film.3.mkv", "film.4.mkv"]
+
+
 def test_name_search_is_not_needed_if_there_are_results(run_server, ncore, catalogs):
     catalogs.cinemeta(SHOW, "Film")
     ncore.add("1", torrent_file("Film.2024", ["film.mkv"]), imdb_id=SHOW)

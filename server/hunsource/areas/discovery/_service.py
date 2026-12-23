@@ -2,10 +2,11 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Callable, Collection, Coroutine
 from dataclasses import replace
 from datetime import datetime
 from functools import partial
+from typing import Any
 
 import httpx2 as httpx
 
@@ -53,6 +54,9 @@ _MAX_REMEMBERED_HITS = 2000
 _DESCRIBED_SOURCES = 10
 _TRACKS_TIMEOUT_SECONDS = 2
 _NO_ANSWER = Text("A katalógusok most nem válaszolnak, próbáld újra.")
+
+# Opens the torrent of a result, and tells what is wanted from it, if anything.
+type _Read[T] = Callable[[TrackerHit, Media], Coroutine[Any, Any, T | None]]
 
 
 class Discovery:
@@ -202,19 +206,15 @@ class Discovery:
             media_id = replace(media_id, season=season, episode=episode or 1)
         media = await self._with_numbers(await self._metadata.identify(media_id))
         about = _journal.asked(media_id)
+        read, whole_season = partial(self._release, season=season, episode=episode), episode is None
         hits, _ = await self._search(_by_identifier(media, trackers), about, fresh=True)
         if hits:
-            return await self._releases(season, episode, media, hits)
+            return await _read_likely(hits, media, read, whole_season=whole_season)
         # If no catalogue knows the identifier, the title has to be enough.
-        read = partial(self._releases, season, episode)
-        return await self._by_name(media, trackers, about, read, any_identifier=not media.imdb_ids)
-
-    async def _releases(
-        self, season: int | None, episode: int | None, media: Media, hits: list[TrackerHit]
-    ) -> list[Listing]:
-        likely = _likely(hits, media, whole_season=episode is None)
-        found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in likely))
-        return [listing for listing in found if listing]
+        any_identifier = not media.imdb_ids
+        return await self._by_name(
+            media, trackers, about, read, whole_season=whole_season, any_identifier=any_identifier
+        )
 
     async def _release(
         self, hit: TrackerHit, media: Media, season: int | None, episode: int | None
@@ -311,12 +311,12 @@ class Discovery:
         logger.info(
             "Értelmezés: %s → %s", about, _journal.understood(media, self._metadata.known_title(media))
         )
-        sources = await self._sources(hits, media)
+        sources = await _read_likely(hits, media, self._source)
         if not sources and expired:  # the stored results may be older than the episode
             hits, _ = await self._search(expired, about, fresh=True)
-            sources = await self._sources(hits, media)
+            sources = await _read_likely(hits, media, self._source)
         if not sources:
-            sources = await self._by_name(media, trackers, about, self._sources_by_name)
+            sources = await self._by_name(media, trackers, about, partial(self._source, check_title=True))
         return Findings(tuple(await self._with_tracks(_steps.merge_duplicates(sources))), problems)
 
     async def _with_tracks(self, sources: list[Source]) -> list[Source]:
@@ -362,8 +362,9 @@ class Discovery:
         media: Media,
         trackers: list[Tracker],
         about: str,
-        read: Callable[[Media, list[TrackerHit]], Awaitable[list[T]]],
+        read: _Read[T],
         *,
+        whole_season: bool = False,
         any_identifier: bool = False,
     ) -> list[T]:
         """Many torrents have no IMDb identifier.
@@ -371,7 +372,10 @@ class Discovery:
         Searches for one title after the other, until `read` finds something in the results. It gets the
         titles too, because without them no name would fit. A remake may have the same title, so what the
         tracker lists under another identifier is left out, unless `any_identifier` will do.
+
+        When the time is up, what was found until then is returned.
         """
+        found: list[T] = []
         try:
             async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
                 media = await self._metadata.add_title(media)
@@ -381,11 +385,12 @@ class Discovery:
                     fitting = [
                         hit for hit in hits if any_identifier or hit.imdb_id in (None, *media.imdb_ids)
                     ]
-                    if found := await read(media, fitting):
-                        return found
+                    await _read_likely(fitting, media, read, whole_season=whole_season, found=found)
+                    if found:
+                        break
         except TimeoutError:
             logger.info("A név szerinti keresés nem ért véget időben.")
-        return []
+        return found
 
     async def _search(
         self, searches: list[tuple[Tracker, Query]], about: str, *, fresh: bool = False
@@ -423,16 +428,7 @@ class Discovery:
             return [], Text("A(z) {tracker} most nem érhető el.", tracker=tracker.name)
         return hits, None
 
-    async def _sources(
-        self, hits: list[TrackerHit], media: Media, *, check_title: bool = False
-    ) -> list[Source]:
-        found = await asyncio.gather(*(self._source(hit, media, check_title) for hit in _likely(hits, media)))
-        return [source for source in found if source]
-
-    async def _sources_by_name(self, media: Media, hits: list[TrackerHit]) -> list[Source]:
-        return await self._sources(hits, media, check_title=True)
-
-    async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
+    async def _source(self, hit: TrackerHit, media: Media, check_title: bool = False) -> Source | None:
         """The playable file of a result, if it has one."""
         imdb_id = hit.imdb_id or (media.imdb_ids[0] if media.imdb_ids else None)
         torrent = await self._fetch(hit, imdb_id=None if check_title else imdb_id)
@@ -483,6 +479,28 @@ def _frozen(allowed: Collection[str] | None) -> frozenset[str] | None:
 
 def _by_identifier(media: Media, trackers: list[Tracker]) -> list[tuple[Tracker, Query]]:
     return [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
+
+
+async def _read_likely[T](
+    hits: list[TrackerHit],
+    media: Media,
+    read: _Read[T],
+    *,
+    whole_season: bool = False,
+    found: list[T] | None = None,
+) -> list[T]:
+    """Reads the likely ones at once, and returns what they had, in the order of the results.
+
+    Whoever may run out of time gives a list for it: what is ready gets there even if the rest does not.
+    """
+    found = [] if found is None else found
+    tasks = [asyncio.create_task(read(hit, media)) for hit in _likely(hits, media, whole_season=whole_season)]
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        ready = [task for task in tasks if task.done() and not task.cancelled() and not task.exception()]
+        found.extend(result for task in ready if (result := task.result()) is not None)
+    return found
 
 
 def _likely(hits: list[TrackerHit], media: Media, *, whole_season: bool = False) -> list[TrackerHit]:

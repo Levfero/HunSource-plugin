@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from hunsource.areas.accounts import Rights, User
 from hunsource.areas.discovery import Credentials
+from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.preferences import Preferences
 from hunsource.core.config import Config
 from hunsource.startup import Services, create_app
@@ -44,6 +46,22 @@ def authority() -> Authority:
 def port() -> int:
     """A free one, for HTTPS."""
     return int(listen_address().partition(":")[2])
+
+
+@pytest.fixture
+def late(monkeypatch) -> list[str]:
+    """The .torrent files of these torrents do not arrive while there is time to search by name: a second."""
+    torrents: list[str] = []
+    download = Tracker.download
+
+    async def slow(tracker: Tracker, url: str) -> bytes:
+        if url.endswith(tuple(f"={torrent_id}" for torrent_id in torrents)):
+            await asyncio.sleep(60)
+        return await download(tracker, url)
+
+    monkeypatch.setattr(Tracker, "download", slow)
+    monkeypatch.setattr("hunsource.areas.discovery._service._NAME_SEARCH_TIMEOUT_SECONDS", 1)
+    return torrents
 
 
 class Server:

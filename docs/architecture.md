@@ -57,7 +57,9 @@ are at the end of `server/pyproject.toml`.
 3. `Discovery.find` searches every tracker at once, while `Metadata.add_numbers` looks up the other numbers of the episode.
    A failing or slow tracker only loses its own results; its error is shown at the end of the list.
 4. For each result: download the `.torrent` file (once, then it comes from the database) → `pick_file` → `describe`.
-5. If nothing was found, the same again by name. These torrents must also have the title in their name.
+5. If nothing was found, the same again by name, one title after the other until something fits. These torrents must also have
+   the title in their name, and must not be listed under the IMDb identifier of something else. This takes at most 20 seconds;
+   whatever was found until then is shown. `Discovery.releases` does the same for Prowlarr, Sonarr and Radarr.
 6. `merge_duplicates` → a first order, with the actual languages from the trackers' details pages where they are known. The best
    results without them are looked up for at most 2 seconds; the rest arrives in the background.
 7. So far the result is the same for everybody, so it can be shared. From here `adapters/results.py` goes on, for Stremio, Nuvio
