@@ -5,7 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from hunsource.areas.cards import Card
 from hunsource.core.texts import Language
 
-type Criterion = Literal["language", "resolution", "source", "picture", "sound", "tracker", "seeders"]
+type Criterion = Literal[
+    "language", "resolution", "source", "picture", "sound", "tracker", "seeders", "cloud"
+]
 type Picture = Literal["DV", "HDR", "SDR"]
 type Resolution = Literal[2160, 1080, 720, 576, 480]
 

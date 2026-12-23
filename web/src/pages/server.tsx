@@ -27,7 +27,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -37,6 +37,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbForm isOn={has_tmdb_key} />
+              <TorBoxCard isOn={has_torbox_key} />
               <Restart />
             </div>
           </div>
@@ -416,6 +417,69 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
       <p>
         {t("Ingyenes kulccsal több magyar sorozatot talál meg.")}{" "}
         <Elsewhere href="https://www.themoviedb.org/settings/api">{t("Itt kérhetsz egyet.")}</Elsewhere>
+      </p>
+      {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
+      <form onSubmit={submit}>
+        <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
+          {(field) => (
+            <input
+              {...field}
+              required
+              type="password"
+              autoComplete="new-password"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+            />
+          )}
+        </Field>
+        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
+        <div className="row">
+          <button type="submit" className="primary" disabled={save.isPending}>
+            {t("Mentés")}
+          </button>
+          {isOn && (
+            <ConfirmButton
+              label={t("Kikapcsolás")}
+              confirm={t("Kikapcsolás")}
+              question={t("A szerver elfelejti a kulcsot.")}
+              onConfirm={() => save.mutate({ body: { api_key: null } })}
+            />
+          )}
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function TorBoxCard({ isOn }: { isOn: boolean }) {
+  const [key, setKey] = useState("");
+  const save = api.useMutation("put", "/web/settings/torbox", { onSuccess: () => setKey("") });
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    save.mutate({ body: { api_key: key.trim() } });
+  }
+
+  return (
+    <Card
+      title="TorBox"
+      aside={
+        <Help about={t("Mire jó a TorBox?")}>
+          <p>
+            {t(
+              "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.",
+            )}
+          </p>
+        </Help>
+      }
+    >
+      <p>
+        {t(
+          "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.",
+        )}{" "}
+        <Elsewhere href="https://torbox.app/subscription?referral=db76d5fe-e18b-4393-9a81-c7412acf23d0">
+          {t("A TorBox oldala (ajánlói link)")}
+        </Elsewhere>
       </p>
       {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
       <form onSubmit={submit}>

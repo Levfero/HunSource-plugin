@@ -309,6 +309,7 @@ test("torrents can be kept only as long as they have to be seeded", async () => 
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
     },
   });
   answers["PUT /web/settings/retention"] = () => ({});
@@ -442,7 +443,26 @@ const SERVER_SETTINGS = {
   limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
   connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
   has_tmdb_key: false,
+  has_torbox_key: false,
 };
+
+test("the key of TorBox is saved from its card", async () => {
+  let has_torbox_key = false;
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({ body: { ...SERVER_SETTINGS, has_torbox_key } });
+  answers["PUT /web/settings/torbox"] = () => {
+    has_torbox_key = true;
+    return {};
+  };
+  open("/szerver");
+  const link = await screen.findByRole("link", { name: /A TorBox oldala/ });
+  expect(link.getAttribute("target")).toBe("_blank");
+  const card = within(link.closest("section") as HTMLElement);
+  fireEvent.change(card.getByLabelText("API-kulcs"), { target: { value: " kulcs " } });
+  fireEvent.click(card.getByRole("button", { name: "Mentés" }));
+  expect(await card.findByText("Aktív")).toBeTruthy();
+  expect(requests).toEqual([{ what: "PUT /web/settings/torbox", body: { api_key: "kulcs" } }]);
+});
 
 test("turning HTTPS on shows the new address", async () => {
   const address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
@@ -667,6 +687,7 @@ test("the page says that the server is restarting until it is back", async () =>
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
     },
   });
   answers["GET /web/backups"] = () => ({ body: [] });
@@ -687,6 +708,7 @@ test("backups can be made and downloaded", async () => {
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
     },
   });
   answers["GET /web/backups"] = () => ({ body: backups });
@@ -774,6 +796,7 @@ test("the connection of the torrents can be changed", async () => {
       limits: { download_mbps: null, upload_mbps: null, max_connections: 300 },
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: false,
+      has_torbox_key: false,
     },
   });
   answers["PUT /web/settings/connection"] = () => ({});

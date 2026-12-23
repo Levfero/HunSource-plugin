@@ -112,14 +112,17 @@ def stremio_router(
         base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
         everything = await _find_for_user(discovery, user, media_id)
+        in_cloud = await playback.in_cloud(everything.sources)
         # What was chosen by name is wanted, whatever the preferences say.
-        findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted)
+        findings = everything if parse_torrent_id(media_id) else arrange(everything, wanted, in_cloud)
         problems = findings.problems
         if vpn.blocks_traffic:
-            problems += (Text("A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött."),)
+            problems += (
+                Text("A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan."),
+            )
         if storage_problem := await retention.storage_problem():
             problems += (storage_problem,)
-        all_choices = await playback.choices(user.id, findings.sources)
+        all_choices = await playback.choices(user.id, findings.sources, in_cloud)
         choices, quota_warning = filter_by_quota(all_choices, user, retention)
         if quota_warning is not None:
             problems += (quota_warning,)
@@ -221,7 +224,8 @@ def filter_by_quota(
     fitting = [
         choice
         for choice in choices
-        if quota.fits(
+        if choice.in_cloud
+        or quota.fits(
             choice.source.info_hash,
             choice.source.tracker_id,
             choice.source.file.index,
@@ -236,7 +240,8 @@ def filter_by_quota(
     used = _format_gib(used_bytes)
     if used_bytes >= limit_bytes:
         warning = Text(
-            "Betelt a tárhelykereted ({used} / {limit} GiB): csak a már letöltött tartalmak játszhatók le.",
+            "Betelt a tárhelykereted ({used} / {limit} GiB): "
+            "új letöltés nem indul, csak az megy, ami már megvan.",
             used=used,
             limit=user.max_storage_gb,
         )

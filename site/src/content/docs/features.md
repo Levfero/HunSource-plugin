@@ -56,6 +56,12 @@ Részletesen: [Magyar feliratok](../subtitles/).
 
 Részletesen, példákkal: [Seedelés, tárhely és takarítás](../storage-seeding/).
 
+## TorBox
+
+- **Ha előfizetsz a TorBoxra,** a náluk már meglévő torrentek onnan indulnak, a szervered tárhelye nélkül.
+
+Részletesen: [TorBox](../torbox/).
+
 ## Család
 
 - **Külön felhasználó mindenkinek,** saját címmel, streamlistával és előzménnyel.

@@ -91,6 +91,9 @@ export const ENGLISH = {
   "A hang nyelve": "Language of the sound",
   Felbontás: "Resolution",
   "Seederek száma": "Number of seeders",
+  "Megvan a TorBoxon": "TorBox has it",
+  "Ami megvan a TorBoxon, az azonnal indul, ezért a seederek számánál is az élre kerül. Ez csak akkor számít, ha a szerverhez van megadva TorBox-kulcs.":
+    "What TorBox has starts at once, so it also comes first by the number of seeders. This only matters if the server has a key for TorBox.",
   Sorrend: "Order",
   "Az első szempont dönt; a következő csak az egyformák között.":
     "The first one decides; the next one only matters between equals.",
@@ -645,7 +648,13 @@ export const ENGLISH = {
   "Kiadó csapat": "Release group",
   Streamingszolgáltató: "Streaming service",
   "Különleges változat": "Edition",
-  "Teljesen letöltve": "Completely downloaded",
+  "Letöltve, vagy a TorBoxon megvan": "Downloaded, or TorBox has it",
+  "A TorBox oldala (ajánlói link)": "The site of TorBox (referral link)",
+  "Mire jó a TorBox?": "What is TorBox good for?",
+  "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.":
+    "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
+  "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.":
+    "If you have a TorBox subscription, videos that they already have start at once, and take no space on your server.",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",
   "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",

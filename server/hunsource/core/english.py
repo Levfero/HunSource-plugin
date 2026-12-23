@@ -154,10 +154,10 @@ ENGLISH: dict[str, str] = {
     "Streamingszolgáltató": "Streaming service",
     "Különleges változat": "Special edition",
     "A torrent kora": "Age of the torrent",
-    "Teljesen letöltve": "Completely downloaded",
+    "Letöltve, vagy a TorBoxon megvan": "Downloaded, or TorBox has it",
     "Letöltöttség (%)": "Downloaded (%)",
     "Ezt nézted legutóbb": "You watched this last",
-    "A „Letöltve” szó": "The word “Downloaded”",
+    "A „Letöltve” vagy a „TorBox” szó": "The word “Downloaded” or “TorBox”",
     "A „Legutóbb használt” szöveg": "The text “Used last time”",
     "A „Magyar felirat” szöveg": "The text “Hungarian subtitles”",
     "Hiba a sablonban, itt: „{near}”. A hiba: {problem}.": "Error in the template at “{near}”: {problem}.",
@@ -175,12 +175,12 @@ ENGLISH: dict[str, str] = {
         "This subtitle is in another torrent, not in the one you are watching."
     ),
     "A felirat túl nagy az átalakításhoz.": "The subtitle is too large to be converted.",
-    "A VPN most nem kapcsolódik: csak az játszható le, ami már letöltődött.": (
-        "The VPN is not connected: only what has already been downloaded can be played."
+    "A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan.": (
+        "The VPN is not connected: no new download starts, only what is already there can be played."
     ),
-    "Betelt a tárhelykereted ({used} / {limit} GiB): csak a már letöltött tartalmak játszhatók le.": (
+    "Betelt a tárhelykereted ({used} / {limit} GiB): új letöltés nem indul, csak az megy, ami már megvan.": (
         "Your storage limit is full ({used} / {limit} GiB): "
-        "only what has already been downloaded can be played."
+        "no new download starts, only what is already there can be played."
     ),
     (
         "A tárhelykeretedből {left} GiB maradt ({used} / {limit} GiB), "
@@ -272,12 +272,21 @@ ENGLISH: dict[str, str] = {
         "The certificate authority refused the request ({status})."
     ),
     # Downloads
-    "A szerver nem írhat a letöltések mappájába, ezért semmi új nem indul el.": (
-        "The server may not write into the folder of the downloads, so nothing new will start."
+    "A szerver nem írhat a letöltések mappájába, ezért új letöltés nem indul el.": (
+        "The server may not write into the folder of the downloads, so no new download will start."
     ),
-    "A letöltések lemeze megtelt vagy nem érhető el, ezért semmi új nem indul el.": (
-        "The disk of the downloads is full or cannot be reached, so nothing new will start."
+    "A letöltések lemeze megtelt vagy nem érhető el, ezért új letöltés nem indul el.": (
+        "The disk of the downloads is full or cannot be reached, so no new download will start."
     ),
+    # TorBox
+    "A TorBox nem fogadta el ezt a kulcsot.": "TorBox did not accept this key.",
+    "A TorBox most nem érhető el, így a kulcs nem ellenőrizhető.": (
+        "TorBox cannot be reached now, so the key cannot be checked."
+    ),
+    "Az ingyenes TorBox-csomaggal ez nem működik, előfizetés kell hozzá.": (
+        "This does not work with the free plan of TorBox, it needs a subscription."
+    ),
+    "A TorBox most nem adja a videót.": "TorBox does not give the video now.",
     # Moving in from StremHU Source
     "Itt nincs StremHU Source adatbázis: {file}": "There is no StremHU Source database here: {file}",
     "A régi adatmappa nem írható. Dockerben a --user root kapcsolóval futtasd ezt a parancsot.": (

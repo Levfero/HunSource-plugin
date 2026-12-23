@@ -47,6 +47,10 @@ class Cache[K: Hashable, V]:
         entry = self._entries.get(key)
         return entry[1] if entry else None
 
+    def forget(self, key: K) -> None:
+        """The next caller loads it again."""
+        self._entries.pop(key, None)
+
     def is_expired(self, key: K) -> bool:
         """Whether there is a value, but an old one."""
         entry = self._entries.get(key)

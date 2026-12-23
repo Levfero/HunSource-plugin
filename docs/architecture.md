@@ -22,6 +22,8 @@ flowchart TD
         discovery --> engine["engine"]
         discovery --> metadata["metadata"]
         vpn["vpn"] --> engine
+        playback --> cloud["cloud"]
+        cloud --> engine
         accounts["accounts"]
     end
     areas --> core["core · shared foundation"]
@@ -41,6 +43,7 @@ are at the end of `server/pyproject.toml`.
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
 | `areas/vpn` | the tunnel for the torrent traffic, and the next server if one does not answer | torrents, trackers |
+| `areas/cloud` | what TorBox has, and reading it from there | who is watching, storage |
 | `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
 | `areas/accounts` | users, passwords, logging in, API keys | everything else |
 | `core` | settings, database, cache, errors, logging | any of the areas |
@@ -57,7 +60,7 @@ are at the end of `server/pyproject.toml`.
 5. If nothing was found, the same again by name. These torrents must also have the title in their name.
 6. `merge_duplicates` → a first order, with the actual languages from the trackers' details pages where they are known. The best
    results without them are looked up for at most 2 seconds; the rest arrives in the background.
-7. `arrange` leaves out what this user does not want to see, and sorts the rest by their preferences. Until here the result
+7. `Playback.in_cloud` asks which ones TorBox has. `arrange` leaves out what this user does not want to see, and sorts the rest by their preferences. Before this step the result
    is the same for everybody, so it can be shared.
 8. `Playback.choices` puts downloaded torrents first, then the one this user watched last.
 9. `Playback.token` gives every result a signed link.
@@ -71,7 +74,8 @@ are at the end of `server/pyproject.toml`.
 
 **Playback** – `GET /api/{key}/stream/{token}`
 
-1. `Playback.open` checks the token and the range. There is no network traffic yet.
+1. `Playback.open` checks the token and the range. If the torrent is not on the server but TorBox has it, the video is read
+   through `Cloud` and the next steps are skipped; if that breaks off, the rest of the range comes from the torrent.
 2. `Retention.watched` notes that the torrent is being watched.
 3. `Engine.read` adds the torrent and requests 32 MiB ahead of the playback position, with deadlines. This window moves
    along with playback; when the player leaves, the unused pieces are no longer wanted.

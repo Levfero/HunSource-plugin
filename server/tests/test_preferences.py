@@ -57,6 +57,22 @@ def test_order(preferences, expected):
     assert [item.torrent_id for item in arranged.sources] == expected
 
 
+@pytest.mark.parametrize(
+    ("preferences", "expected"),
+    [
+        ({"order": ["seeders", "resolution"]}, ["4k", "halott"]),  # both in the cloud, so equal in seeders
+        ({"order": ["cloud", "resolution"], "resolutions": [480, 1080, 2160]}, ["4k", "halott"]),
+        ({"order": ["seeders", "resolution"], "min_seeders": 1000}, ["4k", "halott"]),
+    ],
+)
+def test_what_is_in_the_cloud_needs_no_seeders(preferences, expected):
+    hashes = {item.info_hash for item in SOURCES if item.torrent_id in expected}
+    arranged = arrange(Findings(tuple(SOURCES), ()), Preferences(**preferences), hashes)
+    assert sorted(item.torrent_id for item in arranged.sources[:2]) == expected
+    if "min_seeders" in preferences:
+        assert len(arranged.sources) == 2
+
+
 MORE = [
     source("web", 1080, seeders=1, source="WEB-DL", sound="DD+", tracker="huntorrent"),
     source("remux dv", 1080, seeders=2, source="Remux", hdr=True, dolby_vision=True, sound="TrueHD"),

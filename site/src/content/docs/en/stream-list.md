@@ -25,7 +25,8 @@ What is already downloaded (`⚡`) always appears first, followed by what you wa
 
 ### Common setup examples
 
-- **“Always start as fast as possible” (default):** `Number of seeders` first. Because two torrents rarely have the exact same number of seeders, the best-seeded one usually wins.
+- **“Always start as fast as possible” (default):** `Number of seeders` first. Because two torrents rarely have the exact same number of seeders, the best-seeded one usually wins. If you use [TorBox](../torbox/), the torrents that they have come first, because those start at once.
+- **“What TorBox has first, and Hungarian within that”:** put `TorBox has it` first, then `Language of the sound`.
 - **“Hungarian audio first, best picture within that”:** put `Language of the sound` first (with `Hungarian` at the top), then `Resolution`, then `Number of seeders`. A Hungarian 1080p release will rank above an English 4K release.
 - **“The list is too long on a TV”:** under **Resolution**, enable **Only the best of each resolution** with `2` or `3` — keeping only the top 2–3 results for 4K, 1080p, and so on.
 
@@ -40,7 +41,7 @@ Under **Hide these**, you can filter out formats you do not want or your TV cann
 | **Source: CAM, Remux** | To skip cinema recordings (`CAM`) or huge uncompressed disc copies (`Remux`, 50–80 GB). |
 | **Encoding: AV1, x265** | On older TVs or low-power boxes if playback stutters or shows a black screen with sound. |
 | **Files larger than this (GiB)** | On slower connections or smaller disks (e.g. hide anything over `15` GiB). |
-| **Fewer seeders than this** | To only see reliably fast torrents (e.g. at least `3` seeders). |
+| **Fewer seeders than this** | To only see reliably fast torrents (e.g. at least `3` seeders). What TorBox has is not hidden. |
 
 ## Card templates and AIOStreams
 

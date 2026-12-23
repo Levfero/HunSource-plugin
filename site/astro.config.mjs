@@ -7,7 +7,7 @@ const PAGES = {
   "Telepítés|Installation": ["install", "raspberry-nas", "windows", "switching"],
   "Beállítás|Setting up": ["setup", "catalogue", "https-vpn", "remote"],
   "Integrációk|Integrations": ["nuvio", "stremio", "kodi", "torznab"],
-  "Funkciók|Features": ["playback", "stream-list", "subtitles", "storage-seeding", "family"],
+  "Funkciók|Features": ["playback", "stream-list", "subtitles", "storage-seeding", "torbox", "family"],
   "Használat|Using it": ["usage", "tips", "troubleshooting"],
 };
 

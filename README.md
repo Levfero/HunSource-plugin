@@ -15,6 +15,8 @@
 A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
 downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.
 
+With a [TorBox](https://levfero.github.io/HunSource-plugin/en/torbox/) subscription, torrents that TorBox already has start from there at once.
+
 It is made for a small Linux server that is always on, such as a Raspberry Pi or a NAS, and runs on Windows too. It needs Docker.
 
 It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
