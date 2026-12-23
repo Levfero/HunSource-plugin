@@ -13,18 +13,8 @@ from hunsource.areas.discovery._numbering import (
 )
 from hunsource.areas.discovery._picking import may_contain, pick_file
 from hunsource.areas.discovery._subtitles import following_episode
-from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.metadata import Entry, Episode, Media
-
-
-def torrent(name: str, *paths: str) -> Torrent:
-    files = tuple(TorrentFile(i, path, 1000 + i, 0) for i, path in enumerate(paths))
-    return Torrent("a", name, 1024, files, data=b"")
-
-
-def episode(season: int, number: int, *, absolute: int | None = None, **details) -> Media:
-    episodes = [Episode(season, number)] + ([Episode(None, absolute)] if absolute else [])
-    return Media(("tt1",), ("Cím",), tuple(episodes), **details)
+from tests.builders import episode, torrent
 
 
 @pytest.mark.parametrize(

@@ -21,9 +21,4 @@ class PreferenceStore:
     async def save(self, user_id: str, preferences: Preferences) -> None:
         if preferences.card:
             check(preferences.card)
-        row = PreferencesRow(user_id=user_id, value=preferences.model_dump_json())
-
-        def work(session: Session) -> None:
-            session.merge(row)
-
-        await self._db.run(work)
+        await self._db.save(PreferencesRow(user_id=user_id, value=preferences.model_dump_json()))

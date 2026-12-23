@@ -7,6 +7,7 @@ import httpx2 as httpx
 import trustme
 
 NAME = "192-168-1-2.local-ip.medicmobile.org"
+SERVICE = "local-ip.medicmobile.org/keys"  # gives the certificate of the local addresses
 
 
 def pem(certificate: trustme.LeafCert) -> tuple[str, str]:

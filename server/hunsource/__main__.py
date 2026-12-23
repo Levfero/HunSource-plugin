@@ -110,7 +110,7 @@ async def _reset_password(config: Config, name: str) -> None:
 
 
 def _restore(config: Config, file: Path) -> None:
-    restore(file if file.is_file() else config.data_dir / "backups" / file.name, config.data_dir)
+    restore(file, config.data_dir)
     print("A mentés visszaállítva. Az eddigi állapotról is készült mentés. Most elindíthatod a szervert.")
 
 

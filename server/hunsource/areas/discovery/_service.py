@@ -2,15 +2,17 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Coroutine
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime
+from functools import partial
+from typing import Any
 
 import httpx2 as httpx
-from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
 
 from hunsource.areas.discovery import _journal, _steps
+from hunsource.areas.discovery._accounts import TrackerAccounts
+from hunsource.areas.discovery._library import Library
 from hunsource.areas.discovery._model import (
     Credentials,
     Findings,
@@ -22,7 +24,6 @@ from hunsource.areas.discovery._model import (
 )
 from hunsource.areas.discovery._names import parse_quality
 from hunsource.areas.discovery._picking import largest_video, list_episodes, may_contain, pick_file
-from hunsource.areas.discovery._store import TorrentFileRow, TrackerAccountRow, TracksRow
 from hunsource.areas.discovery._subtitles import find_subtitles
 from hunsource.areas.discovery._titles import is_about, plain, queries
 from hunsource.areas.discovery._tracks import Tracks, parse_tracks
@@ -30,11 +31,11 @@ from hunsource.areas.discovery.trackers import available_trackers
 from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.engine import Torrent, TorrentFile, read_torrent
 from hunsource.areas.metadata import Episode, Media, MediaId, Metadata
-from hunsource.core.cache import Cache
-from hunsource.core.clock import utc_now
-from hunsource.core.db import Database, Table
-from hunsource.core.errors import AppError, InvalidRequest, NotFound, Unavailable
+from hunsource.core.cache import Cache, Latest
+from hunsource.core.db import Database
+from hunsource.core.errors import AppError, NotFound
 from hunsource.core.log import describe
+from hunsource.core.tasks import Background
 from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
@@ -54,18 +55,17 @@ _DESCRIBED_SOURCES = 10
 _TRACKS_TIMEOUT_SECONDS = 2
 _NO_ANSWER = Text("A katalógusok most nem válaszolnak, próbáld újra.")
 
+# Opens the torrent of a result, and tells what is wanted from it, if anything.
+type _Read[T] = Callable[[TrackerHit, Media], Coroutine[Any, Any, T | None]]
+
 
 class Discovery:
     def __init__(
         self, db: Database, metadata: Metadata, transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
-        self._db = db
+        self._accounts = TrackerAccounts(db, transport)
+        self._library = Library(db)
         self._metadata = metadata
-        self._transport = transport
-        self._trackers: dict[str, Tracker] = {}
-        self._whole: dict[str, bool | None] = {}  # by tracker: what the administrator has chosen
-        self._heedless: set[str] = set()  # trackers whose list of what has to be seeded does not count
-        self._problems: dict[str, Text] = {}  # by tracker: why the last search failed
         self._findings: Cache[tuple[MediaId, frozenset[str] | None], Findings] = Cache(
             max_entries=100, ttl_seconds=60
         )
@@ -75,114 +75,76 @@ class Discovery:
         self._listings: Cache[tuple[str, frozenset[str] | None], list[Listing]] = Cache(
             max_entries=50, ttl_seconds=300
         )
-        self._listed: dict[tuple[str, str], TrackerHit] = {}
-        self._background: set[asyncio.Task[Tracks | None]] = set()
+        self._listed: Latest[tuple[str, str], TrackerHit] = Latest(_MAX_REMEMBERED_HITS)
+        self._background = Background()
 
     async def start(self) -> None:
-        def work(session: Session) -> dict[str, Credentials]:
-            rows = session.query(TrackerAccountRow).all()
-            self._whole = {row.tracker_id: row.whole_torrents for row in rows}
-            self._heedless = {row.tracker_id for row in rows if not row.heeds_owed}
-            return {
-                row.tracker_id: Credentials(
-                    row.username, row.password, row.totp_secret, row.cookie, row.user_agent
-                )
-                for row in rows
-            }
-
-        kinds = available_trackers()
-        for tracker_id, credentials in (await self._db.run(work)).items():
-            self._trackers[tracker_id] = kinds[tracker_id](credentials, self._transport)
+        await self._accounts.start()
 
     async def close(self) -> None:
-        for task in self._background:
-            task.cancel()
-        await asyncio.gather(*self._background, return_exceptions=True)
-        for tracker in self._trackers.values():
-            await self._save_new_cookie(tracker)
-            await tracker.close()
+        await self._background.close()
+        await self._accounts.close()
+
+    # --- the accounts and what is stored, see `_accounts.py` and `_library.py` ---
+
+    def trackers(self) -> list[TrackerState]:
+        """Every tracker the program knows, with or without an account."""
+        return self._accounts.states()
 
     async def add_tracker(self, tracker_id: str, credentials: Credentials) -> None:
         """Logs in to the tracker and, on success, saves the account. Replaces any previous account."""
-        kinds = available_trackers()
-        kind = kinds.get(tracker_id)
-        if kind is None:
-            raise NotFound("Ismeretlen tracker: {tracker}", tracker=tracker_id)
-        if not credentials.password and not kind.needs_cookie:
-            raise InvalidRequest("Add meg a jelszót is.")
-        tracker = kind(credentials, self._transport)
-        try:
-            try:
-                await tracker.log_in()
-            except httpx.HTTPError:
-                raise Unavailable("A(z) {tracker} most nem érhető el.", tracker=kind.name) from None
-            await self.save_account(tracker_id, credentials)
-        except BaseException:
-            await tracker.close()
-            raise
-        if previous := self._trackers.pop(tracker_id, None):
-            await previous.close()
-        self._trackers[tracker_id] = tracker
-
-        self._problems.pop(tracker_id, None)
+        await self._accounts.add(tracker_id, credentials)
 
     async def save_account(
         self, tracker_id: str, credentials: Credentials, *, whole_torrents: bool | None = None
     ) -> None:
         """Stores the account without trying it; it is used from the next start."""
-        if whole_torrents is not None:
-            self._whole[tracker_id] = whole_torrents
-        await self._save(
-            TrackerAccountRow(
-                tracker_id=tracker_id,
-                username=credentials.username,
-                password=credentials.password,
-                totp_secret=credentials.totp_secret,
-                cookie=credentials.cookie,
-                user_agent=credentials.user_agent,
-                # A new password must not change these.
-                whole_torrents=self._whole.get(tracker_id),
-                heeds_owed=self.heeds_owed(tracker_id),
-            )
-        )
+        await self._accounts.save(tracker_id, credentials, whole_torrents=whole_torrents)
 
     async def remove_tracker(self, tracker_id: str) -> None:
         """Forgets the account. What was downloaded from there stays, because it has to be seeded."""
-        tracker = self._trackers.pop(tracker_id, None)
-        if tracker is None:
-            raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
-        self._problems.pop(tracker_id, None)
-        self._whole.pop(tracker_id, None)
-        self._heedless.discard(tracker_id)
+        await self._accounts.remove(tracker_id)
 
-        def work(session: Session) -> None:
-            session.execute(delete(TrackerAccountRow).where(TrackerAccountRow.tracker_id == tracker_id))
+    def needs_whole_torrent(self, tracker_id: str) -> bool:
+        """Whether to download the whole torrent, not just what is watched."""
+        return self._accounts.needs_whole(tracker_id)
 
-        await self._db.run(work)
-        await tracker.close()
+    async def use_whole_torrents(self, tracker_id: str, wanted: bool) -> None:
+        """Applies to a torrent from the next time it is opened. Nothing is deleted if it is turned off."""
+        await self._accounts.use_whole(tracker_id, wanted)
 
-    def trackers(self) -> list[TrackerState]:
-        """Every tracker the program knows, with or without an account."""
-        states: list[TrackerState] = []
-        for kind in sorted(available_trackers().values(), key=lambda kind: kind.name.lower()):
-            tracker = self._trackers.get(kind.id)
-            username = tracker.username if tracker else None
-            problem = self._problems.get(kind.id)
-            states.append(
-                TrackerState(
-                    kind.id,
-                    kind.name,
-                    kind.has_two_factor,
-                    username,
-                    problem,
-                    whole_torrents=self.needs_whole_torrent(kind.id),
-                    must_be_whole=kind.needs_whole_torrent,
-                    heeds_owed=self.heeds_owed(kind.id),
-                    needs_cookie=kind.needs_cookie,
-                    site=kind.base_url,
-                )
-            )
-        return states
+    def heeds_owed(self, tracker_id: str) -> bool:
+        """Whether what the tracker wants to have seeded must not be deleted."""
+        return self._accounts.heeds_owed(tracker_id)
+
+    async def set_heeds_owed(self, tracker_id: str, heeds: bool) -> None:
+        await self._accounts.set_heeds_owed(tracker_id, heeds)
+
+    async def owed_seeds(self, tracker_id: str) -> dict[str, str | None]:
+        """What still has to be seeded according to the tracker, and for how long if it tells."""
+        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
+            return await self._accounts.get(tracker_id).owed_seeds()
+
+    async def settled_seeds(self, tracker_id: str) -> set[str]:
+        """What the tracker says does not have to be seeded any more. Empty if it does not tell."""
+        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
+            return await self._accounts.get(tracker_id).settled_seeds()
+
+    async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
+        """The .torrent file needed for playback, already downloaded by an earlier search."""
+        return (await self._library.get((tracker_id, torrent_id))).data
+
+    async def save_torrent(self, tracker_id: str, torrent_id: str, data: bytes) -> None:
+        await self._library.save((tracker_id, torrent_id), data)
+
+    async def forget_unused(self, before: datetime, *, keep: Collection[tuple[str, str]]) -> int:
+        """Deletes the .torrent files not needed since then, except those of the given torrents.
+
+        Returns how many there were. Playback links to them stop working, but a search finds them again.
+        """
+        return await self._library.forget_unused(before, keep=keep)
+
+    # --- searching ---
 
     async def search(
         self, text: str, *, series: bool, allowed_trackers: Collection[str] | None = None
@@ -190,17 +152,15 @@ class Discovery:
         """The torrents with this name, the ones with the most seeders first."""
         # Players ask for the movies and the series separately, at the same time.
         words = plain(text)
-        allowed = frozenset(allowed_trackers) if allowed_trackers is not None else None
+        allowed = _frozen(allowed_trackers)
         found = await self._listings.get(
             (words, allowed), lambda: self._list(Query(words, by_name=True), allowed)
         )
         return [listing for listing in found if bool(listing.episodes) == series]
 
     async def _list(self, query: Query, allowed: frozenset[str] | None) -> list[Listing]:
-        trackers = self._allowed_trackers(allowed)
-        if not trackers:
-            return []
-        hits, _ = await self._search([(tracker, query) for tracker in trackers], f"név szerint: {query.text}")
+        searches = [(tracker, query) for tracker in self._accounts.among(allowed)]
+        hits, _ = await self._search(searches, f"név szerint: {query.text}")
         hits.sort(key=lambda hit: hit.seeders, reverse=True)
         found = await asyncio.gather(*(self._listing(hit) for hit in hits[:_MAX_LISTED]))
         return [listing for listing in found if listing]
@@ -209,10 +169,7 @@ class Discovery:
         torrent = await self._fetch(hit)
         if torrent is None or largest_video(torrent) is None:
             return None
-        self._listed.pop((hit.tracker_id, hit.torrent_id), None)
-        self._listed[hit.tracker_id, hit.torrent_id] = hit
-        while len(self._listed) > _MAX_REMEMBERED_HITS:
-            del self._listed[next(iter(self._listed))]
+        self._listed[_key(hit)] = hit
         return self._describe_listing(hit, torrent)
 
     def _describe_listing(self, hit: TrackerHit, torrent: Torrent) -> Listing:
@@ -242,31 +199,22 @@ class Discovery:
 
         With a season or an episode, only those that contain it, under any of its numbers.
         """
-        allowed = frozenset(allowed_trackers) if allowed_trackers is not None else None
-        trackers = self._allowed_trackers(allowed)
+        trackers = self._accounts.among(allowed_trackers)
         if not trackers:
             return []
         if season is not None:
             media_id = replace(media_id, season=season, episode=episode or 1)
         media = await self._with_numbers(await self._metadata.identify(media_id))
-        searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
         about = _journal.asked(media_id)
-        hits, _ = await self._search(searches, about, fresh=True)
-        if not hits:
-            hits = await self._hits_by_name(media, trackers, about)
-        likely = _likely(hits, media, whole_season=episode is None)
-        found = await asyncio.gather(*(self._release(hit, media, season, episode) for hit in likely))
-        return [listing for listing in found if listing]
-
-    async def _hits_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[TrackerHit]:
-        media = await self._metadata.add_title(media)
-        for text in queries(media):
-            query = Query(text, by_name=True)
-            searches = [(tracker, query) for tracker in trackers]
-            hits, _ = await self._search(searches, f"{about}, név szerint: {text}")
-            if hits:
-                return hits
-        return []
+        read, whole_season = partial(self._release, season=season, episode=episode), episode is None
+        hits, _ = await self._search(_by_identifier(media, trackers), about, fresh=True)
+        if hits:
+            return await _read_likely(hits, media, read, whole_season=whole_season)
+        # If no catalogue knows the identifier, the title has to be enough.
+        any_identifier = not media.imdb_ids
+        return await self._by_name(
+            media, trackers, about, read, whole_season=whole_season, any_identifier=any_identifier
+        )
 
     async def _release(
         self, hit: TrackerHit, media: Media, season: int | None, episode: int | None
@@ -298,17 +246,15 @@ class Discovery:
         return Findings(tuple(await self._with_tracks([source])), ())
 
     async def _listed_torrent(self, tracker_id: str, torrent_id: str) -> tuple[TrackerHit, Torrent]:
-        data, imdb_id = await self._stored_entry(tracker_id, torrent_id)
-        if data is None:
-            raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")
-        torrent = read_torrent(data)
+        key = (tracker_id, torrent_id)
+        stored = await self._library.get(key)
+        torrent = read_torrent(stored.data)
         if tracker_id not in available_trackers():
             raise NotFound("Ismeretlen tracker: {tracker}", tracker=tracker_id)
-        unknown = TrackerHit(tracker_id, torrent_id, "", imdb_id, 0, hungarian=False, resolution=None)
-        hit = self._listed.get((tracker_id, torrent_id))
-        if hit is None:
-            return unknown, torrent
-        return (replace(hit, imdb_id=hit.imdb_id or imdb_id), torrent)
+        if hit := self._listed.get(key):
+            return replace(hit, imdb_id=hit.imdb_id or stored.imdb_id), torrent
+        unknown = TrackerHit(tracker_id, torrent_id, "", stored.imdb_id, 0, hungarian=False, resolution=None)
+        return unknown, torrent
 
     async def find(
         self,
@@ -328,7 +274,7 @@ class Discovery:
                 return Findings((), (error.text,))
             except TimeoutError:
                 return Findings((), (_NO_ANSWER,))
-        allowed = frozenset(allowed_trackers) if allowed_trackers is not None else None
+        allowed = _frozen(allowed_trackers)
         # Players ask for the streams and the subtitles separately, at about the same time.
         return await self._findings.get(
             (media_id, allowed),
@@ -344,9 +290,9 @@ class Discovery:
         return findings
 
     async def _find(self, media_id: MediaId, allowed: frozenset[str] | None) -> Findings:
-        if not self._trackers:
+        if not self._accounts.among():
             return Findings((), (Text("Nincs beállított tracker."),))
-        trackers = self._allowed_trackers(allowed)
+        trackers = self._accounts.among(allowed)
         if not trackers:
             return Findings((), (Text("Nincs engedélyezett tracker a fiókodhoz."),))
         try:
@@ -356,7 +302,7 @@ class Discovery:
             return Findings((), (error.text,))
         except TimeoutError:
             return Findings((), (_NO_ANSWER,))
-        searches = [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
+        searches = _by_identifier(media, trackers)
         expired = [(t, query) for t, query in searches if self._hits.is_expired((t.id, query))]
         about = _journal.asked(media_id)
         (hits, problems), media = await asyncio.gather(
@@ -365,33 +311,27 @@ class Discovery:
         logger.info(
             "Értelmezés: %s → %s", about, _journal.understood(media, self._metadata.known_title(media))
         )
-        sources = await self._sources(hits, media)
+        sources = await _read_likely(hits, media, self._source)
         if not sources and expired:  # the stored results may be older than the episode
             hits, _ = await self._search(expired, about, fresh=True)
-            sources = await self._sources(hits, media)
+            sources = await _read_likely(hits, media, self._source)
         if not sources:
-            sources = await self._find_by_name(media, trackers, about)
+            sources = await self._by_name(media, trackers, about, partial(self._source, check_title=True))
         return Findings(tuple(await self._with_tracks(_steps.merge_duplicates(sources))), problems)
-
-    def _allowed_trackers(self, allowed: frozenset[str] | None) -> list[Tracker]:
-        return [t for t in self._trackers.values() if allowed is None or t.id in allowed]
 
     async def _with_tracks(self, sources: list[Source]) -> list[Source]:
         """The sources with the most seeders first, with the actual languages where the tracker tells them."""
-        known = await self._known_tracks(sources)
+        known = await self._library.tracks({_key(source) for source in sources})
         ranked = [
             _steps.apply_tracks(source, known.get(_key(source)))
             for source in sorted(sources, key=lambda source: source.seeders, reverse=True)
         ]
-        detailed = {tracker.id for tracker in self._trackers.values() if tracker.has_details}
+        detailed = {tracker.id for tracker in self._accounts.among() if tracker.has_details}
         unknown = [source for source in ranked if _key(source) not in known and source.tracker_id in detailed]
         asked = unknown[:_DESCRIBED_SOURCES]
         if not asked:
             return ranked
-        loading = [asyncio.create_task(self._load_tracks(*_key(source))) for source in asked]
-        self._background.update(loading)
-        for task in loading:
-            task.add_done_callback(self._background.discard)
+        loading = [self._background.start(self._load_tracks(_key(source))) for source in asked]
         # Whatever does not arrive in time is stored in the background, for the next time.
         done, _ = await asyncio.wait(loading, timeout=_TRACKS_TIMEOUT_SECONDS)
         found = {
@@ -399,35 +339,14 @@ class Discovery:
         }
         return [_steps.apply_tracks(source, found.get(_key(source))) for source in ranked]
 
-    async def _known_tracks(self, sources: list[Source]) -> dict[tuple[str, str], Tracks]:
-        keys = {_key(source) for source in sources}
-
-        def work(session: Session) -> dict[tuple[str, str], Tracks]:
-            rows = session.query(TracksRow).filter(TracksRow.torrent_id.in_({key[1] for key in keys}))
-            found = {
-                (row.tracker_id, row.torrent_id): Tracks(
-                    tuple(row.audio.split()), tuple(row.subtitles.split())
-                )
-                for row in rows
-            }
-            return {key: tracks for key, tracks in found.items() if key in keys}
-
-        return await self._db.run(work)
-
-    async def _load_tracks(self, tracker_id: str, torrent_id: str) -> Tracks | None:
+    async def _load_tracks(self, key: tuple[str, str]) -> Tracks | None:
+        tracker_id, torrent_id = key
         try:
-            tracks = parse_tracks(await self._trackers[tracker_id].details(torrent_id))
+            tracks = parse_tracks(await self._accounts.get(tracker_id).details(torrent_id))
         except Exception as error:
             logger.info("Az adatlap nem olvasható: %s/%s %s", tracker_id, torrent_id, describe(error))
             return None
-        await self._save(
-            TracksRow(
-                tracker_id=tracker_id,
-                torrent_id=torrent_id,
-                audio=" ".join(tracks.audio),
-                subtitles=" ".join(tracks.subtitles),
-            )
-        )
+        await self._library.save_tracks(key, tracks)
         return tracks
 
     async def _with_numbers(self, media: Media) -> Media:
@@ -438,21 +357,40 @@ class Discovery:
         except TimeoutError:
             return media
 
-    async def _find_by_name(self, media: Media, trackers: list[Tracker], about: str) -> list[Source]:
-        """Many torrents have no IMDb identifier, or the wrong one."""
+    async def _by_name[T](
+        self,
+        media: Media,
+        trackers: list[Tracker],
+        about: str,
+        read: _Read[T],
+        *,
+        whole_season: bool = False,
+        any_identifier: bool = False,
+    ) -> list[T]:
+        """Many torrents have no IMDb identifier.
+
+        Searches for one title after the other, until `read` finds something in the results. It gets the
+        titles too, because without them no name would fit. A remake may have the same title, so what the
+        tracker lists under another identifier is left out, unless `any_identifier` will do.
+
+        When the time is up, what was found until then is returned.
+        """
+        found: list[T] = []
         try:
             async with asyncio.timeout(_NAME_SEARCH_TIMEOUT_SECONDS):
                 media = await self._metadata.add_title(media)
                 for text in queries(media):
-                    query = Query(text, by_name=True)
-                    searches = [(tracker, query) for tracker in trackers]
+                    searches = [(tracker, Query(text, by_name=True)) for tracker in trackers]
                     hits, _ = await self._search(searches, f"{about}, név szerint: {text}")
-                    hits = [hit for hit in hits if hit.imdb_id is None or hit.imdb_id in media.imdb_ids]
-                    if sources := await self._sources(hits, media, check_title=True):
-                        return sources
+                    fitting = [
+                        hit for hit in hits if any_identifier or hit.imdb_id in (None, *media.imdb_ids)
+                    ]
+                    await _read_likely(fitting, media, read, whole_season=whole_season, found=found)
+                    if found:
+                        break
         except TimeoutError:
             logger.info("A név szerinti keresés nem ért véget időben.")
-        return []
+        return found
 
     async def _search(
         self, searches: list[tuple[Tracker, Query]], about: str, *, fresh: bool = False
@@ -461,7 +399,7 @@ class Discovery:
         results = await asyncio.gather(
             *(self._search_on(tracker, query, fresh) for tracker, query in searches)
         )
-        hits = {(hit.tracker_id, hit.torrent_id): hit for found, _ in results for hit in found}
+        hits = {_key(hit): hit for found, _ in results for hit in found}
         problems = tuple(dict.fromkeys(problem for _, problem in results if problem))
         if searches:
             names = ((tracker.id, tracker.name) for tracker, _ in searches)
@@ -472,17 +410,8 @@ class Discovery:
         self, tracker: Tracker, query: Query, fresh: bool
     ) -> tuple[list[TrackerHit], Text | None]:
         hits, problem = await self._try_search(tracker, query, fresh)
-        if problem:
-            self._problems[tracker.id] = problem
-        else:
-            self._problems.pop(tracker.id, None)
-        await self._save_new_cookie(tracker)
+        await self._accounts.searched(tracker, problem)
         return hits, problem
-
-    async def _save_new_cookie(self, tracker: Tracker) -> None:
-        if tracker.has_new_cookie and self._trackers.get(tracker.id) is tracker:
-            tracker.has_new_cookie = False
-            await self.save_account(tracker.id, tracker.credentials)
 
     async def _try_search(
         self, tracker: Tracker, query: Query, fresh: bool
@@ -499,13 +428,7 @@ class Discovery:
             return [], Text("A(z) {tracker} most nem érhető el.", tracker=tracker.name)
         return hits, None
 
-    async def _sources(
-        self, hits: list[TrackerHit], media: Media, *, check_title: bool = False
-    ) -> list[Source]:
-        found = await asyncio.gather(*(self._source(hit, media, check_title) for hit in _likely(hits, media)))
-        return [source for source in found if source]
-
-    async def _source(self, hit: TrackerHit, media: Media, check_title: bool) -> Source | None:
+    async def _source(self, hit: TrackerHit, media: Media, check_title: bool = False) -> Source | None:
         """The playable file of a result, if it has one."""
         imdb_id = hit.imdb_id or (media.imdb_ids[0] if media.imdb_ids else None)
         torrent = await self._fetch(hit, imdb_id=None if check_title else imdb_id)
@@ -514,7 +437,7 @@ class Discovery:
         ):
             return None
         if check_title and imdb_id:
-            await self._stored(hit.tracker_id, hit.torrent_id, imdb_id=imdb_id)
+            await self._library.find(_key(hit), imdb_id=imdb_id)
         try:
             file = pick_file(torrent, media)
             return self._describe(hit, torrent, file, media) if file else None
@@ -524,7 +447,7 @@ class Discovery:
 
     async def _fetch(self, hit: TrackerHit, *, imdb_id: str | None = None) -> Torrent | None:
         """The contents of a result; one broken torrent must not spoil the other results."""
-        tracker = self._trackers.get(hit.tracker_id)
+        tracker = self._accounts.find(hit.tracker_id)
         if tracker is None:  # its account has just been removed
             return None
         try:
@@ -541,133 +464,43 @@ class Discovery:
         return _steps.describe(hit, tracker.name, torrent, file, subtitles)
 
     async def _torrent_data(self, tracker: Tracker, hit: TrackerHit, *, imdb_id: str | None = None) -> bytes:
-        known_imdb = imdb_id or hit.imdb_id
-        stored = await self._stored(hit.tracker_id, hit.torrent_id, imdb_id=known_imdb)
-        if stored is not None:
-            return stored
+        key, known_imdb = _key(hit), imdb_id or hit.imdb_id
+        if stored := await self._library.find(key, imdb_id=known_imdb):
+            return stored.data
         data = await tracker.download(hit.download_url)
-        await self.save_torrent(hit.tracker_id, hit.torrent_id, data, imdb_id=known_imdb)
+        await self._library.save(key, data, imdb_id=known_imdb)
         return data
 
-    async def save_torrent(
-        self, tracker_id: str, torrent_id: str, data: bytes, *, imdb_id: str | None = None
-    ) -> None:
-        read_torrent(data)  # do not store a broken file
-        await self._save(
-            TorrentFileRow(
-                tracker_id=tracker_id, torrent_id=torrent_id, data=data, used_at=utc_now(), imdb_id=imdb_id
-            )
-        )
 
-    async def _save(self, row: Table) -> None:
-        """Inserts the row, or replaces the one with the same key."""
+def _frozen(allowed: Collection[str] | None) -> frozenset[str] | None:
+    """As a part of the key of what is stored: users who may use the same trackers get the same results."""
+    return None if allowed is None else frozenset(allowed)
 
-        def work(session: Session) -> None:
-            session.merge(row)
 
-        await self._db.run(work)
+def _by_identifier(media: Media, trackers: list[Tracker]) -> list[tuple[Tracker, Query]]:
+    return [(tracker, Query(id)) for id in media.imdb_ids for tracker in trackers]
 
-    async def _stored(self, tracker_id: str, torrent_id: str, *, imdb_id: str | None = None) -> bytes | None:
-        data, _ = await self._stored_entry(tracker_id, torrent_id, imdb_id=imdb_id)
-        return data
 
-    async def _stored_entry(
-        self, tracker_id: str, torrent_id: str, *, imdb_id: str | None = None
-    ) -> tuple[bytes | None, str | None]:
-        def work(session: Session) -> tuple[bytes | None, str | None]:
-            row = session.get(TorrentFileRow, (tracker_id, torrent_id))
-            if row is None:
-                return None, None
-            if (now := utc_now()) - row.used_at > timedelta(days=1):
-                row.used_at = now
-            if imdb_id and not row.imdb_id:
-                row.imdb_id = imdb_id
-            return row.data, row.imdb_id
+async def _read_likely[T](
+    hits: list[TrackerHit],
+    media: Media,
+    read: _Read[T],
+    *,
+    whole_season: bool = False,
+    found: list[T] | None = None,
+) -> list[T]:
+    """Reads the likely ones at once, and returns what they had, in the order of the results.
 
-        return await self._db.run(work)
-
-    async def forget_unused(self, before: datetime, *, keep: Collection[tuple[str, str]]) -> int:
-        """Deletes the .torrent files not needed since then, except those of the given torrents.
-
-        Returns how many there were. Playback links to them stop working, but a search finds them again.
-        """
-
-        def work(session: Session) -> int:
-            keys = session.execute(
-                select(TorrentFileRow.tracker_id, TorrentFileRow.torrent_id).where(
-                    TorrentFileRow.used_at < before
-                )
-            )
-            unused = [
-                (tracker_id, torrent_id)
-                for tracker_id, torrent_id in keys
-                if (tracker_id, torrent_id) not in keep
-            ]
-            for table in (TorrentFileRow, TracksRow):
-                for key in unused:
-                    if row := session.get(table, key):
-                        session.delete(row)
-            return len(unused)
-
-        return await self._db.run(work)
-
-    def needs_whole_torrent(self, tracker_id: str) -> bool:
-        """Whether to download the whole torrent, not just what is watched."""
-        chosen = self._whole.get(tracker_id)
-        tracker = self._trackers.get(tracker_id)
-        return chosen if chosen is not None else tracker is not None and tracker.needs_whole_torrent
-
-    async def use_whole_torrents(self, tracker_id: str, wanted: bool) -> None:
-        """Applies to a torrent from the next time it is opened. Nothing is deleted if it is turned off."""
-
-        def change(row: TrackerAccountRow) -> None:
-            row.whole_torrents = wanted
-
-        await self._change_account(tracker_id, change)
-        self._whole[tracker_id] = wanted
-
-    def heeds_owed(self, tracker_id: str) -> bool:
-        """Whether what the tracker wants to have seeded must not be deleted."""
-        return tracker_id not in self._heedless
-
-    async def set_heeds_owed(self, tracker_id: str, heeds: bool) -> None:
-        def change(row: TrackerAccountRow) -> None:
-            row.heeds_owed = heeds
-
-        await self._change_account(tracker_id, change)
-        (self._heedless.discard if heeds else self._heedless.add)(tracker_id)
-
-    async def _change_account(self, tracker_id: str, change: Callable[[TrackerAccountRow], None]) -> None:
-        def work(session: Session) -> None:
-            row = session.get(TrackerAccountRow, tracker_id)
-            if row is None:
-                raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
-            change(row)
-
-        await self._db.run(work)
-
-    async def owed_seeds(self, tracker_id: str) -> dict[str, str | None]:
-        """What still has to be seeded according to the tracker, and for how long if it tells."""
-        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
-            return await self._tracker(tracker_id).owed_seeds()
-
-    async def settled_seeds(self, tracker_id: str) -> set[str]:
-        """What the tracker says does not have to be seeded any more. Empty if it does not tell."""
-        async with asyncio.timeout(_OWED_TIMEOUT_SECONDS):
-            return await self._tracker(tracker_id).settled_seeds()
-
-    def _tracker(self, tracker_id: str) -> Tracker:
-        tracker = self._trackers.get(tracker_id)
-        if tracker is None:
-            raise NotFound("Nincs beállított fiók: {tracker}", tracker=tracker_id)
-        return tracker
-
-    async def torrent_file(self, tracker_id: str, torrent_id: str) -> bytes:
-        """The .torrent file needed for playback, already downloaded by an earlier search."""
-        data = await self._stored(tracker_id, torrent_id)
-        if data is None:
-            raise NotFound("Ez a torrent már nem érhető el, keresd meg újra.")
-        return data
+    Whoever may run out of time gives a list for it: what is ready gets there even if the rest does not.
+    """
+    found = [] if found is None else found
+    tasks = [asyncio.create_task(read(hit, media)) for hit in _likely(hits, media, whole_season=whole_season)]
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        ready = [task for task in tasks if task.done() and not task.cancelled() and not task.exception()]
+        found.extend(result for task in ready if (result := task.result()) is not None)
+    return found
 
 
 def _likely(hits: list[TrackerHit], media: Media, *, whole_season: bool = False) -> list[TrackerHit]:
@@ -685,5 +518,5 @@ def _likely(hits: list[TrackerHit], media: Media, *, whole_season: bool = False)
     return likely
 
 
-def _key(source: Source) -> tuple[str, str]:
-    return source.tracker_id, source.torrent_id
+def _key(found: Source | TrackerHit) -> tuple[str, str]:
+    return found.tracker_id, found.torrent_id

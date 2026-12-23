@@ -1,16 +1,17 @@
 """What is on the disk."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from hunsource.adapters.language import ShownLanguage
+from hunsource.adapters.language import ShownLanguage, in_language
 from hunsource.adapters.web.access import Access
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import available_trackers
 from hunsource.areas.engine import Engine, TorrentDetails
 from hunsource.areas.retention import KeptTorrent, Retention
+from hunsource.core.clock import with_zone
 from hunsource.core.errors import NotFound
 
 
@@ -59,12 +60,11 @@ def torrents_router(retention: Retention, engine: Engine, accounts: Accounts, ac
 
     @router.get("")
     async def list_torrents(language: ShownLanguage) -> StorageView:
-        problem = await engine.storage_problem()
         names = {user.id: user.name for user in await accounts.all()}
         return StorageView(
             torrents=[_view(kept, names) for kept in await retention.torrents()],
             free_space=engine.free_space(),
-            problem=problem.to(language) if problem else None,
+            problem=in_language(await engine.storage_problem(), language),
         )
 
     @router.post("/cleanup")
@@ -103,13 +103,13 @@ def _view(kept: KeptTorrent, names: dict[str, str]) -> TorrentView:
         name=torrent.name,
         tracker=tracker.name if tracker else None,
         page=tracker.page_of(kept.torrent_id) if tracker and kept.torrent_id else None,
-        watched_at=_utc(kept.watched_at),
+        watched_at=with_zone(kept.watched_at),
         is_kept=kept.is_kept,
         is_whole=torrent.is_whole,
         heeds_owed=kept.heeds_owed,
         is_owed=kept.is_owed,
         time_left=kept.time_left,
-        due_at=_utc(kept.due_at),
+        due_at=with_zone(kept.due_at),
         in_use=torrent.in_use,
         size=torrent.size,
         full_size=torrent.full_size,
@@ -119,7 +119,3 @@ def _view(kept: KeptTorrent, names: dict[str, str]) -> TorrentView:
         upload_rate=torrent.upload_rate,
         started_by=names.get(kept.started_by) if kept.started_by else None,
     )
-
-
-def _utc(time: datetime | None) -> datetime | None:
-    return time.replace(tzinfo=UTC) if time else None

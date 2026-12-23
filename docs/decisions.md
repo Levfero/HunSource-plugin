@@ -27,6 +27,37 @@ The successor of `httpx`. Starlette's test client already reports the old one as
 A rule that is only written down wears off over time. `import-linter` reports an error when an area reaches into another
 one, when a dependency cycle would form, or when a new area has no place in the order.
 
+## What several places need is written once
+
+The same few lines tend to appear wherever they are needed, and then only some of them get the next fix. These have one
+home:
+
+| What | Where |
+| :--- | :--- |
+| starting, ending and repeating work in the background | `core/tasks.py` |
+| anything kept in memory, with its limit | `core/cache.py` |
+| saving or changing a row | `Database.save` and `Database.change` |
+| GiB, and sizes as people read them | `core/sizes.py` |
+| what a user gets for a video, and why not everything | `adapters/results.py`, for every player |
+| fields, forms and questions of the pages; filters of the lists | `web/src/ui.tsx`, `web/src/filters.tsx` |
+
+Some things only look alike, and stay apart:
+
+- **The language tables** of Kodi, Torznab, StremHU Source and the cards. Each belongs to an outside format, and they change
+  for different reasons.
+- **The two lists of language names** in `_names.py` and `_tracks.py`. Two letters may be a word of a title in the name of a
+  torrent, but not on its details page.
+- **The routers with many parameters.** A single object with every area in it would be shorter, but it would hide what a page
+  really uses.
+- **`Engine`**, although it is long. Adding, reading and re-adding a torrent share the same locks, and splitting them up would
+  spread the hardest part of the program over several files.
+
+## Discovery has a front, and parts behind it
+
+Tracker accounts (`_accounts.py`), stored torrents (`_library.py`) and searching (`_service.py`) used to be one class. They
+change for different reasons, so each has its own module. The rest of the program still only knows `Discovery`: who asks
+for a torrent does not have to know which part answers.
+
 ## A torrent is only added to the engine when it is read
 
 Without a wanted piece, libtorrent introduces itself as upload-only, and the seeders disconnect. Because of this, playback
@@ -76,6 +107,11 @@ only if the torrent is about that arc. For anime, the number comes from a catalo
 the seasons is the fallback, because it is sometimes off by one. The first OVA of a series may be S00E07 on IMDb, so for
 anime the number after "OVA" is compared to the one in the catalogue of anime. Torrents found by name must have the
 title in their name. For a series, no other word of a title may follow it there: "Dexter: Original Sin" is not "Dexter".
+
+Remakes have the same title, e.g. the British and the American "The Office", so what a tracker lists under another IMDb
+identifier is left out as well. If no catalogue knows the identifier of what is wanted, there is nothing to compare with. Then
+a viewer only gets torrents without an identifier, and Sonarr and Radarr get all of them: they are told the identifiers, and
+choose by themselves.
 
 ## Loading in advance is an ordinary read
 

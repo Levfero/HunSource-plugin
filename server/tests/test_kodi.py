@@ -5,8 +5,8 @@ from datetime import timedelta
 import pytest
 
 from hunsource.areas.accounts import _pairing
+from tests.browser import Browser
 from tests.swarm import PIECE, Swarm
-from tests.test_web import Browser
 
 SERIES = "tt1234567"
 PASSWORD = "hosszú jelszó"

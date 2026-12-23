@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { api, type Schemas } from "../api";
 import { IS_DEMO } from "../demo";
 import { ago, size } from "../format";
@@ -11,11 +11,14 @@ import {
   ConfirmButton,
   Elsewhere,
   Field,
+  Form,
   Loaded,
   Page,
   Radio,
   Result,
   Select,
+  Submit,
+  TextField,
 } from "../ui";
 import { HttpsCard } from "./https";
 import { CleanUpNow } from "./torrents";
@@ -36,7 +39,7 @@ export function ServerPage() {
             <div>
               <HttpsCard />
               <Backups />
-              <TmdbForm isOn={has_tmdb_key} />
+              <TmdbCard isOn={has_tmdb_key} />
               <TorBoxCard isOn={has_torbox_key} />
               <Restart />
             </div>
@@ -64,8 +67,7 @@ function StorageForm({ saved }: { saved: Policy }) {
   const [hour, setHour] = useState(String(saved.cleanup_hour));
   const save = api.useMutation("put", "/web/settings/retention");
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     const keep_days = { owed: 0, days: Number(days), always: null }[stay];
     save.mutate({
       body: { keep_days, max_storage_gb: isLimited ? Number(limit) : null, cleanup_hour: Number(hour) },
@@ -95,7 +97,7 @@ function StorageForm({ saved }: { saved: Policy }) {
         </Help>
       }
     >
-      <form onSubmit={submit} onChange={() => save.reset()}>
+      <Form onSubmit={submit} onChange={() => save.reset()}>
         <fieldset className="options">
           <legend>{t("Meddig maradjon meg, amit megnéztetek?")}</legend>
           <Radio
@@ -158,11 +160,10 @@ function StorageForm({ saved }: { saved: Policy }) {
         <p className="hint">
           {t("Amit a tracker szerint még seedelni kell, azt a szerver semmiképp nem törli.")}
         </p>
-        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
-        <button type="submit" className="primary" disabled={save.isPending}>
+        <Submit request={save} done={t("Elmentve.")}>
           {t("Mentés")}
-        </button>
-      </form>
+        </Submit>
+      </Form>
       <CleanUpNow />
     </Card>
   );
@@ -270,8 +271,7 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
   const [connections, setConnections] = useState(String(saved.max_connections));
   const save = api.useMutation("put", "/web/settings/limits");
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     save.mutate({
       body: {
         download_mbps: download ? Number(download) : null,
@@ -282,51 +282,38 @@ function LimitsForm({ saved }: { saved: Schemas["Limits"] }) {
   }
 
   return (
-    <form onSubmit={submit} onChange={() => save.reset()}>
+    <Form onSubmit={submit} onChange={() => save.reset()}>
       <div className="row wrap">
-        <Field label={t("Letöltés (Mbit/s)")}>
-          {(field) => (
-            <input
-              {...field}
-              type="number"
-              min={1}
-              max={100000}
-              value={download}
-              onChange={(event) => setDownload(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Feltöltés (Mbit/s)")}>
-          {(field) => (
-            <input
-              {...field}
-              type="number"
-              min={1}
-              max={100000}
-              value={upload}
-              onChange={(event) => setUpload(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Kapcsolatok száma")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              type="number"
-              min={20}
-              max={5000}
-              value={connections}
-              onChange={(event) => setConnections(event.target.value)}
-            />
-          )}
-        </Field>
+        <TextField
+          label={t("Letöltés (Mbit/s)")}
+          type="number"
+          min={1}
+          max={100000}
+          value={download}
+          onChange={setDownload}
+        />
+        <TextField
+          label={t("Feltöltés (Mbit/s)")}
+          type="number"
+          min={1}
+          max={100000}
+          value={upload}
+          onChange={setUpload}
+        />
+        <TextField
+          label={t("Kapcsolatok száma")}
+          required
+          type="number"
+          min={20}
+          max={5000}
+          value={connections}
+          onChange={setConnections}
+        />
       </div>
-      <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
-      <button type="submit" className="primary" disabled={save.isPending}>
+      <Submit request={save} done={t("Elmentve.")}>
         {t("Mentés")}
-      </button>
-    </form>
+      </Submit>
+    </Form>
   );
 }
 
@@ -339,13 +326,12 @@ function ConnectionForm({ saved }: { saved: Schemas["Connection"] }) {
     save.reset();
   }
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     save.mutate({ body: wanted });
   }
 
   return (
-    <form onSubmit={submit}>
+    <Form onSubmit={submit}>
       <p className="hint">
         {t("Alapból a legtöbb hálózaton ez a leggyorsabb. Csak akkor állítsd át, ha tudod, miért kell.")}
       </p>
@@ -395,71 +381,26 @@ function ConnectionForm({ saved }: { saved: Schemas["Connection"] }) {
       <p className="hint">
         {t("Bekapcsolt VPN mellett a port, a UPnP és az uTP nem számít: minden az alagúton megy át.")}
       </p>
-      <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
-      <button type="submit" className="primary" disabled={save.isPending}>
+      <Submit request={save} done={t("Elmentve.")}>
         {t("Mentés")}
-      </button>
-    </form>
+      </Submit>
+    </Form>
   );
 }
 
-function TmdbForm({ isOn }: { isOn: boolean }) {
-  const [key, setKey] = useState("");
-  const save = api.useMutation("put", "/web/settings/tmdb", { onSuccess: () => setKey("") });
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    save.mutate({ body: { api_key: key.trim() } });
-  }
-
+function TmdbCard({ isOn }: { isOn: boolean }) {
   return (
     <Card title="TMDb">
       <p>
         {t("Ingyenes kulccsal több magyar sorozatot talál meg.")}{" "}
         <Elsewhere href="https://www.themoviedb.org/settings/api">{t("Itt kérhetsz egyet.")}</Elsewhere>
       </p>
-      {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
-      <form onSubmit={submit}>
-        <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              type="password"
-              autoComplete="new-password"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-            />
-          )}
-        </Field>
-        <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
-        <div className="row">
-          <button type="submit" className="primary" disabled={save.isPending}>
-            {t("Mentés")}
-          </button>
-          {isOn && (
-            <ConfirmButton
-              label={t("Kikapcsolás")}
-              confirm={t("Kikapcsolás")}
-              question={t("A szerver elfelejti a kulcsot.")}
-              onConfirm={() => save.mutate({ body: { api_key: null } })}
-            />
-          )}
-        </div>
-      </form>
+      <KeyForm isOn={isOn} path="/web/settings/tmdb" />
     </Card>
   );
 }
 
 function TorBoxCard({ isOn }: { isOn: boolean }) {
-  const [key, setKey] = useState("");
-  const save = api.useMutation("put", "/web/settings/torbox", { onSuccess: () => setKey("") });
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    save.mutate({ body: { api_key: key.trim() } });
-  }
-
   return (
     <Card
       title="TorBox"
@@ -481,20 +422,27 @@ function TorBoxCard({ isOn }: { isOn: boolean }) {
           {t("A TorBox oldala (ajánlói link)")}
         </Elsewhere>
       </p>
+      <KeyForm isOn={isOn} path="/web/settings/torbox" />
+    </Card>
+  );
+}
+
+/** The key of another service. The server never gives it back, only tells whether there is one. */
+function KeyForm({ isOn, path }: { isOn: boolean; path: "/web/settings/tmdb" | "/web/settings/torbox" }) {
+  const [key, setKey] = useState("");
+  const save = api.useMutation("put", path, { onSuccess: () => setKey("") });
+  return (
+    <>
       {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
-      <form onSubmit={submit}>
-        <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              type="password"
-              autoComplete="new-password"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-            />
-          )}
-        </Field>
+      <Form onSubmit={() => save.mutate({ body: { api_key: key.trim() } })}>
+        <TextField
+          label={isOn ? t("Másik kulcs") : t("API-kulcs")}
+          required
+          type="password"
+          autoComplete="new-password"
+          value={key}
+          onChange={setKey}
+        />
         <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
         <div className="row">
           <button type="submit" className="primary" disabled={save.isPending}>
@@ -509,8 +457,8 @@ function TorBoxCard({ isOn }: { isOn: boolean }) {
             />
           )}
         </div>
-      </form>
-    </Card>
+      </Form>
+    </>
   );
 }
 

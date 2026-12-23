@@ -1,9 +1,21 @@
-import { type ChangeEvent, type SubmitEvent, useState } from "react";
+import { type ChangeEvent, useState } from "react";
 import { api, type Schemas } from "../api";
 import { ago } from "../format";
 import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Card, ConfirmButton, Fact, Field, Loaded, Page, Result } from "../ui";
+import {
+  Card,
+  ConfirmButton,
+  Fact,
+  Field,
+  Form,
+  Loaded,
+  Page,
+  Result,
+  Submit,
+  TextArea,
+  TextField,
+} from "../ui";
 
 type Vpn = Schemas["VpnView"];
 
@@ -188,8 +200,7 @@ function NewServer() {
     }
   }
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     add.mutate({ body: { name, config } });
   }
 
@@ -201,39 +212,30 @@ function NewServer() {
           { extension: <code>.conf</code> },
         )}
       </p>
-      <form onSubmit={submit}>
+      <Form onSubmit={submit}>
         <Field label={t("Fájl")}>
           {(field) => <input {...field} type="file" accept=".conf" onChange={readFile} />}
         </Field>
-        <Field label={t("Vagy illeszd be a tartalmát")}>
-          {(field) => (
-            <textarea
-              {...field}
-              required
-              rows={6}
-              spellCheck={false}
-              autoComplete="off"
-              value={config}
-              onChange={(event) => setConfig(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("Név")} hint={t("Például: Budapest.")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              maxLength={100}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          )}
-        </Field>
-        <Result error={add.error} done={add.isSuccess && t("Elmentve.")} />
-        <button type="submit" className="primary" disabled={add.isPending}>
+        <TextArea
+          label={t("Vagy illeszd be a tartalmát")}
+          required
+          rows={6}
+          autoComplete="off"
+          value={config}
+          onChange={setConfig}
+        />
+        <TextField
+          label={t("Név")}
+          hint={t("Például: Budapest.")}
+          required
+          maxLength={100}
+          value={name}
+          onChange={setName}
+        />
+        <Submit request={add} done={t("Elmentve.")}>
           {t("Hozzáadás")}
-        </button>
-      </form>
+        </Submit>
+      </Form>
     </Card>
   );
 }

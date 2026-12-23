@@ -1,9 +1,9 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { api, type Schemas } from "../api";
 import { Icon } from "../icons";
 import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Card, Check, ConfirmButton, Elsewhere, Field, Loaded, Page, Result } from "../ui";
+import { Card, Check, ConfirmButton, Elsewhere, Form, Loaded, Page, Result, TextField } from "../ui";
 
 type Tracker = Schemas["TrackerView"];
 
@@ -164,8 +164,7 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
   const [cookie, setCookie] = useState("");
   const save = api.useMutation("put", "/web/trackers/{tracker_id}", { onSuccess: onClose });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function submit() {
     save.mutate({
       params: { path: { tracker_id: tracker.id } },
       body: { username, password, totp_secret: secret || null, cookie: cookie || null },
@@ -173,51 +172,37 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
   }
 
   return (
-    <form onSubmit={submit} autoComplete="off">
-      <Field label={t("Felhasználónév")}>
-        {(field) => (
-          <input
-            {...field}
-            required
-            autoComplete="off"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-          />
-        )}
-      </Field>
+    <Form onSubmit={submit} autoComplete="off">
+      <TextField
+        label={t("Felhasználónév")}
+        required
+        autoComplete="off"
+        value={username}
+        onChange={setUsername}
+      />
       {tracker.needs_cookie ? (
         <CookieField site={tracker.site} value={cookie} onChange={setCookie} />
       ) : (
-        <Field label={t("Jelszó")}>
-          {(field) => (
-            <input
-              {...field}
-              required
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          )}
-        </Field>
+        <TextField
+          label={t("Jelszó")}
+          required
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+        />
       )}
       {tracker.has_two_factor && (
-        <Field
+        <TextField
           label={t("A kétlépcsős azonosítás titkos kulcsa")}
           hint={t(
             "Csak akkor kell, ha be van kapcsolva. Nem a hatjegyű kód, hanem a bekapcsoláskor kapott hosszú kulcs.",
           )}
-        >
-          {(field) => (
-            <input
-              {...field}
-              type="password"
-              autoComplete="new-password"
-              value={secret}
-              onChange={(event) => setSecret(event.target.value)}
-            />
-          )}
-        </Field>
+          type="password"
+          autoComplete="new-password"
+          value={secret}
+          onChange={setSecret}
+        />
       )}
       <Result error={save.error} />
       <div className="row">
@@ -228,7 +213,7 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
           {t("Mégse")}
         </button>
       </div>
-    </form>
+    </Form>
   );
 }
 
@@ -254,23 +239,17 @@ function CookieField(props: { site: string; value: string; onChange: (value: str
           )}
         </li>
       </ol>
-      <Field
+      <TextField
         label={t("Süti (Cookie)")}
         hint={t(
           "Ugyanolyan titok, mint a jelszó. Ha kilépsz az oldalról a böngészőben, ez is érvényét veszti.",
         )}
-      >
-        {(field) => (
-          <input
-            {...field}
-            required
-            type="password"
-            autoComplete="off"
-            value={props.value}
-            onChange={(event) => props.onChange(event.target.value)}
-          />
-        )}
-      </Field>
+        required
+        type="password"
+        autoComplete="off"
+        value={props.value}
+        onChange={props.onChange}
+      />
     </>
   );
 }

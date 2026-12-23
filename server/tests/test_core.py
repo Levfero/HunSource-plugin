@@ -1,18 +1,24 @@
 import asyncio
+import logging
+import operator
+from collections.abc import Callable
 
 import pytest
 from itsdangerous import URLSafeSerializer
 from sqlalchemy import text
 
 from hunsource.areas.accounts import Accounts
+from hunsource.areas.discovery._totp import one_time_code
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.playback import ByteRange
 from hunsource.areas.playback._links import LinkSigner, Target
 from hunsource.areas.playback._ranges import parse_range
-from hunsource.core.cache import Cache
+from hunsource.core.cache import Cache, Latest
 from hunsource.core.config import Config
 from hunsource.core.db import Database
 from hunsource.core.errors import InvalidRequest, NotAllowed
+from hunsource.core.sizes import GIB, gibibytes, shown
+from hunsource.core.tasks import Background, cancel, repeat
 
 
 @pytest.mark.parametrize(
@@ -141,3 +147,87 @@ async def test_waiting_viewer_is_served_after_the_torrent_is_added_again():
     assert after.requested == [7]
     reader.on_read("a", 7, b"adat", 0)
     assert await waiting == b"adat"
+
+
+def test_one_time_code_is_what_an_authenticator_shows():
+    """The examples of RFC 6238, with their last six digits."""
+    secret = "gezd gnbv gy3t qojq gezd gnbv gy3t qojq"
+    codes = {59: "287082", 1111111109: "081804", 2000000000: "279037"}
+    assert {now: one_time_code(secret, now) for now in codes} == codes
+    with pytest.raises(InvalidRequest):
+        one_time_code("nem titok!")
+
+
+def test_only_the_latest_are_remembered():
+    latest = Latest[str, int](2)
+    latest["a"] = 1
+    latest["b"] = 2
+    latest["a"] = 3  # counts as new again
+    latest["c"] = 4
+    assert dict(latest) == {"a": 3, "c": 4}
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda latest, new: latest.update(new),
+        lambda latest, new: latest.update(**new),
+        lambda latest, new: latest.update(new.items()),
+        operator.ior,
+        lambda latest, new: [latest.setdefault(key, value) for key, value in new.items()],
+    ],
+    ids=["update", "keywords", "pairs", "|=", "setdefault"],
+)
+def test_no_way_of_writing_gets_past_the_limit(write: Callable[[Latest[str, int], dict[str, int]], object]):
+    latest = Latest[str, int](2)
+    latest["a"] = 1
+    write(latest, {"b": 2, "c": 3, "d": 4})
+    assert dict(latest) == {"c": 3, "d": 4}
+    assert latest.setdefault("c", 5) == 3
+    write(latest, {"e": 6})
+    assert dict(latest) == {"d": 4, "e": 6}  # only looking at "c" has not made it newer
+
+
+def test_sizes_as_people_read_them():
+    assert (gibibytes(GIB * 3 // 2), gibibytes(GIB // 3, 2)) == ("1.5", "0.33")
+    assert (shown(0), shown(5 * GIB), shown(2048 * GIB)) == ("0.0 GiB", "5.0 GiB", "2.0 TiB")
+
+
+@pytest.mark.anyio
+async def test_repeated_work_survives_a_failure(caplog):
+    done = asyncio.Event()
+    times: list[int] = []
+
+    async def work() -> None:
+        times.append(1)
+        if len(times) == 1:
+            raise OSError("titok")
+        done.set()
+
+    logger = logging.getLogger("hunsource.teszt")
+    task = asyncio.create_task(repeat(work, first=0, every=0, logger=logger, failure="Nem sikerült"))
+    await asyncio.wait_for(done.wait(), 5)
+    await cancel(task, None)
+    assert task.cancelled()
+    assert [record.getMessage() for record in caplog.records] == ["Nem sikerült: OSError"]
+
+
+@pytest.mark.anyio
+async def test_background_tasks_end_with_their_owner():
+    background = Background()
+    ended: list[str] = []
+
+    async def work(name: str, seconds: float) -> str:
+        try:
+            await asyncio.sleep(seconds)
+        finally:
+            ended.append(name)
+        return name
+
+    quick = background.start(work("gyors", 0))
+    await background.finish()
+    assert (await quick, len(background)) == ("gyors", 0)
+    background.start(work("lassú", 60))
+    await asyncio.sleep(0)
+    await background.close()
+    assert ended == ["gyors", "lassú"]

@@ -1,6 +1,6 @@
 // The small pieces that the pages are made of.
 
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
@@ -63,6 +63,85 @@ export function Field(props: {
         </small>
       )}
     </div>
+  );
+}
+
+type FieldProps = Omit<Parameters<typeof Field>[0], "children">;
+type Typed<Element extends "input" | "textarea"> = FieldProps & {
+  value: string;
+  onChange: (value: string) => void;
+} & Omit<ComponentProps<Element>, "id" | "value" | "onChange">;
+
+/** A field to type in. `action` stands next to it, e.g. a button. */
+export function TextField(props: Typed<"input"> & { action?: ReactNode }) {
+  const { label, hint, aside, action, value, onChange, ...rest } = props;
+  return (
+    <Field label={label} hint={hint} aside={aside}>
+      {(field) => {
+        const input = (
+          <input {...field} {...rest} value={value} onChange={(event) => onChange(event.target.value)} />
+        );
+        return action ? (
+          <div className="row">
+            {input}
+            {action}
+          </div>
+        ) : (
+          input
+        );
+      }}
+    </Field>
+  );
+}
+
+/** For a text of several lines that a program has made. */
+export function TextArea({ label, hint, aside, value, onChange, ...rest }: Typed<"textarea">) {
+  return (
+    <Field label={label} hint={hint} aside={aside}>
+      {(field) => (
+        <textarea
+          {...field}
+          {...rest}
+          spellCheck={false}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** Sends what was filled in without leaving the page. */
+export function Form({
+  onSubmit,
+  ...rest
+}: Omit<ComponentProps<"form">, "onSubmit"> & { onSubmit: () => void }) {
+  return (
+    <form
+      {...rest}
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    />
+  );
+}
+
+/** The end of a form: what became of the request, and the button that sends it. */
+export function Submit(props: {
+  request: { error: unknown; isPending: boolean; isSuccess: boolean };
+  done?: string;
+  isPlain?: boolean; // not the main thing to do on the page
+  children: ReactNode;
+}) {
+  const { request, done, isPlain, children } = props;
+  return (
+    <>
+      <Result error={request.error} done={request.isSuccess && done} />
+      <button type="submit" className={isPlain ? undefined : "primary"} disabled={request.isPending}>
+        {children}
+      </button>
+    </>
   );
 }
 
@@ -254,25 +333,37 @@ export function ConfirmButton(props: {
       >
         {props.label}
       </button>
-      <dialog ref={dialog}>
+      <Question dialog={dialog} confirm={props.confirm} onConfirm={props.onConfirm}>
         <p>{props.question}</p>
-        <div className="row end">
-          <button type="button" onClick={() => dialog.current?.close()}>
-            {t("Mégse")}
-          </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              dialog.current?.close();
-              props.onConfirm();
-            }}
-          >
-            {props.confirm}
-          </button>
-        </div>
-      </dialog>
+      </Question>
     </>
+  );
+}
+
+/** A dialog with a question. Whoever has the reference opens it. */
+export function Question(props: {
+  dialog: RefObject<HTMLDialogElement | null>;
+  confirm: string;
+  onConfirm: () => void;
+  onCancel?: () => void;
+  children: ReactNode;
+}) {
+  const close = (then?: () => void) => () => {
+    props.dialog.current?.close();
+    then?.();
+  };
+  return (
+    <dialog ref={props.dialog} onCancel={props.onCancel}>
+      {props.children}
+      <div className="row end">
+        <button type="button" onClick={close(props.onCancel)}>
+          {t("Mégse")}
+        </button>
+        <button type="button" className="danger" onClick={close(props.onConfirm)}>
+          {props.confirm}
+        </button>
+      </div>
+    </dialog>
   );
 }
 

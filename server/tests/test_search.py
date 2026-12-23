@@ -55,6 +55,38 @@ def test_torrents_without_an_imdb_identifier_are_found_by_name(run_server, ncore
         assert names(server.streams("series", f"{SHOW}:1:2")) == ["a.visszavago.s01e02.mkv"]
 
 
+def test_without_a_known_identifier_only_unlisted_torrents_are_shown(run_server, ncore, catalogs):
+    """What is listed under an identifier could be anything with this title, and a viewer could not tell."""
+    catalogs.answers["api.tvmaze.com/lookup/shows?thetvdb=7"] = {
+        "name": "Sorozat",
+        "externals": {"imdb": None},
+    }
+    ncore.add("1", torrent_file("Sorozat.S01.720p", ["masik.s01e02.mkv"]), imdb_id="tt7654321")
+    ncore.add("2", torrent_file("Sorozat.S01.1080p", ["sorozat.s01e02.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("series", "tvdb:7:1:2")) == ["sorozat.s01e02.mkv"]
+        assert ncore.downloads == ["2"]
+
+
+def test_next_title_is_searched_if_nothing_fits(run_server, ncore, catalogs):
+    catalogs.cinemeta(SHOW, "The Office", seasons={1: 6})
+    ncore.add("1", torrent_file("The.Office.Girls.S01", ["the.office.girls.s01e01.mkv"]), imdb_id=None)
+    ncore.add("2", torrent_file("The.Office.Season.1", ["the.office.s01e01.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("series", f"{SHOW}:1:1")) == ["the.office.s01e01.mkv"]
+        assert ncore.names == ["office s01", "the office"]
+        assert ncore.downloads == ["1", "2"]
+
+
+def test_what_is_found_by_name_in_time_is_shown(run_server, ncore, catalogs, late):
+    late.append("2")
+    catalogs.cinemeta(SHOW, "Film")
+    for number in range(1, 5):
+        ncore.add(str(number), torrent_file(f"Film.{number}", [f"film.{number}.mkv"]), imdb_id=None)
+    with run_server() as server:
+        assert names(server.streams("movie", SHOW)) == ["film.1.mkv", "film.3.mkv", "film.4.mkv"]
+
+
 def test_name_search_is_not_needed_if_there_are_results(run_server, ncore, catalogs):
     catalogs.cinemeta(SHOW, "Film")
     ncore.add("1", torrent_file("Film.2024", ["film.mkv"]), imdb_id=SHOW)

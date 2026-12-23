@@ -1,6 +1,6 @@
 """Who is watching what, and what they have watched."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from hunsource.adapters.web.access import Access
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.playback import Playback
+from hunsource.core.clock import with_zone
 
 
 class PlayingView(BaseModel):
@@ -42,7 +43,7 @@ def playbacks_router(playback: Playback, accounts: Accounts, access: Access) -> 
                     user=names.get(item.user_id, "?"),
                     file=item.file_name,
                     torrent=item.torrent_name,
-                    started_at=item.started_at.replace(tzinfo=UTC),
+                    started_at=with_zone(item.started_at),
                     progress=item.progress,
                 )
                 for item in playback.playing()
@@ -52,7 +53,7 @@ def playbacks_router(playback: Playback, accounts: Accounts, access: Access) -> 
                     user=names[item.user_id],
                     file=item.file_name,
                     torrent=item.torrent_name,
-                    watched_at=item.watched_at.replace(tzinfo=UTC),
+                    watched_at=with_zone(item.watched_at),
                 )
                 for item in await playback.watched()
                 if item.user_id in names  # deleted users are not shown

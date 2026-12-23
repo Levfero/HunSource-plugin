@@ -2,7 +2,8 @@
 
 import asyncio
 import time
-from collections.abc import Collection
+from collections.abc import Collection, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from hunsource.areas.engine import Torrent, TorrentFile
 from hunsource.areas.playback._store import WatchedRow
+from hunsource.core.cache import Latest
 from hunsource.core.clock import utc_now
 from hunsource.core.db import Database
 
@@ -67,39 +69,51 @@ class History:
     def __init__(self, db: Database) -> None:
         self._db = db
         # The one that was asked for last is at the end.
-        self._viewings: dict[Viewing, _Progress] = {}
+        self._viewings: Latest[Viewing, _Progress] = Latest(_MAX_REMEMBERED)
         self._changed = asyncio.Condition()
 
     async def started(self, viewing: Viewing, torrent: Torrent, file: TorrentFile) -> None:
         now = time.monotonic()
-        progress = self._viewings.pop(viewing, None)
+        progress = self._viewings.get(viewing)
         if progress is None or now - progress.asked_at > _PLAYING_SECONDS:
             # The player may have kept its connections while it was paused, and it will close them.
             still_open = progress.connections if progress else 0
             progress = _Progress(file, torrent.name, utc_now(), now, connections=still_open)
         progress.asked_at = now
         self._viewings[viewing] = progress
-        while len(self._viewings) > _MAX_REMEMBERED:
-            del self._viewings[next(iter(self._viewings))]
         async with self._changed:
             self._changed.notify_all()
         if now - progress.noted_at >= _NOTE_SECONDS:
             progress.noted_at = now
             await self._save(viewing, progress)
 
-    def read(self, viewing: Viewing, position: int, count: int) -> int:
-        """The player has got this much, up to this position. Returns how much it has got in all."""
-        if (progress := self._viewings.get(viewing)) is None:
-            return count
-        progress.asked_at = time.monotonic()
-        progress.position = position
-        progress.read_bytes += count
-        return progress.read_bytes
+    def read(self, viewing: Viewing, position: int, count: int) -> None:
+        """The player has got this much, up to this position."""
+        if progress := self._viewings.get(viewing):
+            progress.asked_at = time.monotonic()
+            progress.position = position
+            progress.read_bytes += count
+
+    def read_bytes(self, viewing: Viewing) -> int:
+        """How much the player has got in all, over every connection."""
+        progress = self._viewings.get(viewing)
+        return progress.read_bytes if progress else 0
 
     def connected(self, viewing: Viewing, change: int) -> None:
         """Counts the open connections of the player: call it with 1, and at the end with -1."""
         if progress := self._viewings.get(viewing):
             progress.connections += change
+
+    @contextmanager
+    def connection(self, viewing: Viewing | None) -> Generator[None]:
+        """The player has one open for this long. Only counts if somebody is watching."""
+        if viewing:
+            self.connected(viewing, 1)
+        try:
+            yield
+        finally:
+            if viewing:
+                self.connected(viewing, -1)
 
     def others_open(self, viewing: Viewing) -> int:
         """How many other files the same user is reading now. The one just left does not count any more."""

@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
@@ -7,7 +8,9 @@ import httpx2 as httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from hunsource.areas.accounts import Rights, User
 from hunsource.areas.discovery import Credentials
+from hunsource.areas.discovery.trackers.base import Tracker
 from hunsource.areas.preferences import Preferences
 from hunsource.core.config import Config
 from hunsource.startup import Services, create_app
@@ -45,6 +48,22 @@ def port() -> int:
     return int(listen_address().partition(":")[2])
 
 
+@pytest.fixture
+def late(monkeypatch) -> list[str]:
+    """The .torrent files of these torrents do not arrive while there is time to search by name: a second."""
+    torrents: list[str] = []
+    download = Tracker.download
+
+    async def slow(tracker: Tracker, url: str) -> bytes:
+        if url.endswith(tuple(f"={torrent_id}" for torrent_id in torrents)):
+            await asyncio.sleep(60)
+        return await download(tracker, url)
+
+    monkeypatch.setattr(Tracker, "download", slow)
+    monkeypatch.setattr("hunsource.areas.discovery._service._NAME_SEARCH_TIMEOUT_SECONDS", 1)
+    return torrents
+
+
 class Server:
     """The running program as a player sees it."""
 
@@ -78,6 +97,10 @@ class Server:
         """Saves the preferences of the current user."""
         user = self.call(self.services.accounts.by_api_key, self.api_key)
         self.call(self.services.preferences.save, user.id, Preferences(**preferences))
+
+    def limit_storage(self, user: User, gigabytes: int) -> None:
+        """Takes every other limit and right away."""
+        self.call(self.services.accounts.change, user.id, user.name, Rights(max_storage_gb=gigabytes))
 
     def path(self, stream: dict) -> str:
         assert stream["url"].startswith(f"{BASE_URL}/api/{self.api_key}/stream/")

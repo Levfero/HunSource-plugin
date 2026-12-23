@@ -1,7 +1,6 @@
 """The encrypted entrance, with real connections and certificates made for the test."""
 
 import socket
-from typing import Any
 
 import httpx2 as httpx
 import pytest
@@ -13,27 +12,11 @@ from cryptography.hazmat.primitives.serialization import (
 )
 
 from hunsource.adapters.https import HttpsServer
-from tests.authority import NAME, pem
+from tests.authority import NAME, SERVICE, pem
+from tests.browser import PASSWORD, Admin
 from tests.swarm import torrent_file
 
 MOVIE = "tt1234567"
-SERVICE = "local-ip.medicmobile.org/keys"
-PASSWORD = "hosszú jelszó"
-
-
-class Admin:
-    def __init__(self, server) -> None:
-        self._client = server.client
-        login = {"name": "anna", "password": PASSWORD}
-        if self("GET", "/session")["needs_setup"]:
-            self("POST", "/session/setup", 204, login)
-        else:
-            self("POST", "/session", 204, login)
-
-    def __call__(self, method: str, path: str, status: int = 200, body: Any = None) -> Any:
-        response = self._client.request(method, f"/web{path}", json=body, headers={"X-HunSource": "1"})
-        assert response.status_code == status, response.text
-        return response.json() if response.content else None
 
 
 def test_everything_works_on_the_encrypted_address(run_server, catalogs, ncore, authority, port):

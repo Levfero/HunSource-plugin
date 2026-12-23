@@ -4,8 +4,8 @@ import pytest
 
 from hunsource.areas.accounts import AgeLimit, Rights
 from hunsource.areas.metadata._ages import age_of
+from tests.browser import PASSWORD, Browser
 from tests.swarm import torrent_file
-from tests.test_web import PASSWORD, Browser
 
 FAMILY, HORROR, UNRATED, ADULT, SHOW = (f"tt000000{number}" for number in range(1, 6))
 

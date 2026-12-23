@@ -9,6 +9,7 @@ from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_attribute,
     find_imdb_id,
+    find_url_parameter,
     link_text,
     number,
     path_part,
@@ -68,14 +69,11 @@ class HunTorrent(Tracker):
             # Without this the page is only an empty frame, and the browser loads the results.
             "server_search": "1",
         }
-        content = LexborHTMLParser((await self._get(_LIST, params=params)).text)
+        content = await self._get_page(_LIST, params=params)
         # The account's settings decide which of the two layouts is used.
         hits = self._read_rows(content.css("tr.torrent-row"), self._read_row)
         hits += self._read_rows(content.css("div.poster-item"), self._read_poster)
-        pages = [
-            httpx.URL(link.attributes.get("href") or "").params.get("page", "")
-            for link in content.css("a.ht-pager-btn")
-        ]
+        pages = [find_url_parameter(link, "page") for link in content.css("a.ht-pager-btn")]
         return hits, any(other.isdigit() and int(other) > page for other in pages)
 
     def _read_row(self, row: LexborNode) -> TrackerHit:
@@ -136,20 +134,24 @@ class HunTorrent(Tracker):
         return found
 
 
+def _unreadable() -> Unavailable:
+    return Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+
+
 def _activity_pages(page: LexborHTMLParser) -> int:
     pager = page.css_first("nav.list-pagination")
     raw = pager.attributes.get("data-pages") if pager else None
     if raw is None:
         return 1
     if not raw.isdigit() or not (1 <= int(raw) <= _MAX_ACTIVITY_PAGES):
-        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+        raise _unreadable()
     return int(raw)
 
 
 def _activity_rows(page: LexborHTMLParser) -> dict[str, str | None]:
     table = page.css_first("table.seed-obligations-table")
     if table is None:
-        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+        raise _unreadable()
     found: dict[str, str | None] = {}
     for row in table.css("tbody tr"):
         if not row.css_first("td"):
@@ -161,7 +163,7 @@ def _activity_rows(page: LexborHTMLParser) -> dict[str, str | None]:
 def _activity_id(row: LexborNode) -> str:
     link = row.css_first(_LINKS)
     if link is None:
-        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+        raise _unreadable()
     address = httpx.URL(link.attributes.get("href") or "")
     torrent_id = address.params.get("id")
     if not torrent_id:
@@ -170,7 +172,7 @@ def _activity_id(row: LexborNode) -> str:
                 torrent_id = path_part(address.path, prefix)
                 break
     if not torrent_id or not torrent_id.isdigit():
-        raise Unavailable("A HunTorrent seedkötelezettség-listája nem olvasható.")
+        raise _unreadable()
     return torrent_id
 
 

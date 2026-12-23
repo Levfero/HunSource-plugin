@@ -37,12 +37,7 @@ class SettingsStore:
         return parse_or_default(model, value)
 
     async def save(self, settings: BaseModel) -> None:
-        row = SettingsRow(name=type(settings).__name__, value=settings.model_dump_json())
-
-        def work(session: Session) -> None:
-            session.merge(row)
-
-        await self._db.run(work)
+        await self._db.save(SettingsRow(name=type(settings).__name__, value=settings.model_dump_json()))
 
 
 def parse_or_default[M: BaseModel](model: type[M], value: str | None) -> M:

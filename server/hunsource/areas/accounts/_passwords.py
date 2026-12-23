@@ -5,6 +5,7 @@ import hmac
 import secrets
 import time
 
+from hunsource.core.cache import Latest
 from hunsource.core.errors import InvalidRequest, NotAllowed
 
 _MIN_LENGTH = 8
@@ -40,7 +41,7 @@ class Guesses:
     """After a few wrong passwords the same name has to wait a little."""
 
     def __init__(self) -> None:
-        self._failures: dict[str, tuple[int, float]] = {}
+        self._failures: Latest[str, tuple[int, float]] = Latest(_MAX_REMEMBERED)
 
     def check(self, name: str) -> None:
         count, last = self._failures.get(name, (0, 0.0))
@@ -48,10 +49,8 @@ class Guesses:
             raise NotAllowed("Túl sok hibás próbálkozás, várj fél percet.")
 
     def failed(self, name: str) -> None:
-        count, _ = self._failures.pop(name, (0, 0.0))
+        count, _ = self._failures.get(name, (0, 0.0))
         self._failures[name] = (count + 1, time.monotonic())
-        while len(self._failures) > _MAX_REMEMBERED:
-            del self._failures[next(iter(self._failures))]
 
     def succeeded(self, name: str) -> None:
         self._failures.pop(name, None)

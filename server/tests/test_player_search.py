@@ -6,8 +6,8 @@ import pytest
 
 from hunsource.areas.accounts import Rights
 from hunsource.areas.discovery._picking import list_episodes
+from tests.builders import torrent
 from tests.swarm import PIECE, Swarm, torrent_file
-from tests.test_episode_picking import torrent
 
 
 def search(server, kind: str, text: str) -> list[dict]:

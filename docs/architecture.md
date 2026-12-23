@@ -57,12 +57,16 @@ are at the end of `server/pyproject.toml`.
 3. `Discovery.find` searches every tracker at once, while `Metadata.add_numbers` looks up the other numbers of the episode.
    A failing or slow tracker only loses its own results; its error is shown at the end of the list.
 4. For each result: download the `.torrent` file (once, then it comes from the database) → `pick_file` → `describe`.
-5. If nothing was found, the same again by name. These torrents must also have the title in their name.
+5. If nothing was found, the same again by name, one title after the other until something fits. These torrents must also have
+   the title in their name, and must not be listed under the IMDb identifier of something else. This takes at most 20 seconds;
+   whatever was found until then is shown. `Discovery.releases` does the same for Prowlarr, Sonarr and Radarr.
 6. `merge_duplicates` → a first order, with the actual languages from the trackers' details pages where they are known. The best
    results without them are looked up for at most 2 seconds; the rest arrives in the background.
-7. `Playback.in_cloud` asks which ones TorBox has. `arrange` leaves out what this user does not want to see, and sorts the rest by their preferences. Before this step the result
-   is the same for everybody, so it can be shared.
-8. `Playback.choices` puts downloaded torrents first, then the one this user watched last.
+7. So far the result is the same for everybody, so it can be shared. From here `adapters/results.py` goes on, for Stremio, Nuvio
+   and Kodi alike: `Playback.in_cloud` asks which ones TorBox has, and `arrange` leaves out what this user does not want to
+   see, and sorts the rest by their preferences.
+8. `Playback.choices` puts downloaded torrents first, then the one this user watched last. What does not fit in the user's
+   storage limit is left out, with an explanation.
 9. `Playback.token` gives every result a signed link.
 
 **Search** – `GET /api/{key}/stremio/catalog/{type}/search/search={text}.json`
@@ -98,7 +102,8 @@ to the API, so there is still a single process and a single address.
   is only sent to `/web`; players use the key in their address under `/api`, and never the cookie.
 - `web/openapi.json` describes this API. The server writes it (`scripts/update_api.py`), and the TypeScript types are
   generated from it. If the two sides do not match, the check fails.
-- `src/app.tsx` lists the pages, `src/ui.tsx` contains the shared pieces, and `src/api.ts` the connection.
+- `src/app.tsx` lists the pages, `src/ui.tsx` contains the shared pieces, `src/filters.tsx` the filters of the lists, and
+  `src/api.ts` the connection.
 
 ## The network
 
@@ -144,4 +149,6 @@ the hour set under *Szerver*; if the server was not running then, it is made up 
 ## Tests
 
 `tests/swarm.py` starts a real, local torrent network, and `tests/fake_ncore.py` stands in for the tracker. Together they
-make it possible to check the whole path byte by byte, without internet access.
+make it possible to check the whole path byte by byte, without internet access. `tests/tracker_sites.py` has the pages of the
+other trackers, `tests/browser.py` is a visitor of the pages,
+and `tests/builders.py` makes torrents for tests that only look at names.

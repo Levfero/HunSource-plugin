@@ -1,9 +1,8 @@
 """iNSANE. Knowledge of the site comes from StremHU Source (author: Sappi, GPL-3.0)."""
 
-import httpx2 as httpx
-from selectolax.lexbor import LexborHTMLParser, LexborNode
+from selectolax.lexbor import LexborNode
 
-from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
+from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
@@ -26,10 +25,6 @@ class Insane(Tracker):
     base_url = "https://newinsane.info"
     page = "/details.php?id={id}"
 
-    async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        data = {"username": credentials.username, "password": credentials.password}
-        return await http.post("/login.php", data=data)
-
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
             "search": query.text,
@@ -39,7 +34,7 @@ class Insane(Tracker):
             "sort": "7",
             "type": "desc",
         }
-        content = LexborHTMLParser((await self._get("/browse.php", params=params)).text)
+        content = await self._get_page("/browse.php", params=params)
         hits = self._read_rows(content.css(".torrenttable tbody .torrentrow"), self._read_row)
         return hits, content.css_first(".top.pager.center a.pagernextlink") is not None
 

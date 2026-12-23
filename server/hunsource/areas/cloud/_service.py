@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from hunsource.areas.cloud._torbox import StoredFile, TorBox, TorBoxError
 from hunsource.areas.engine import Torrent, TorrentFile
-from hunsource.core.cache import Cache
+from hunsource.core.cache import Cache, Latest
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
@@ -60,7 +60,7 @@ class Cloud:
         )
         self._files: Cache[str, list[StoredFile]] = Cache(max_entries=500, ttl_seconds=3600)
         self._links: Cache[StoredFile, str] = Cache(max_entries=500, ttl_seconds=2 * 3600)
-        self._lacking: dict[str, float] = {}  # until when it is believed
+        self._lacking: Latest[str, float] = Latest(_MAX_REMEMBERED)  # until when it is believed
 
     async def start(self) -> None:
         self._use(await self._settings.load(CloudSettings))
@@ -158,10 +158,7 @@ class Cloud:
     def _note_lacking(self, hashes: Collection[str]) -> None:
         until = time.monotonic() + _KNOWN_SECONDS
         for info_hash in hashes:
-            self._lacking.pop(info_hash, None)  # the oldest has to stay at the beginning
             self._lacking[info_hash] = until
-        while len(self._lacking) > _MAX_REMEMBERED:
-            del self._lacking[next(iter(self._lacking))]
 
     async def _read_once(self, stored: StoredFile, start: int, end: int) -> AsyncGenerator[bytes]:
         service = self._service

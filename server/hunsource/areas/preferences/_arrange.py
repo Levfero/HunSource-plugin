@@ -7,6 +7,7 @@ from dataclasses import replace
 from hunsource.areas.discovery import Findings, Source
 from hunsource.areas.playback import Choice
 from hunsource.areas.preferences._model import Criterion, Preferences
+from hunsource.core.sizes import GIB
 from hunsource.core.texts import Text
 
 # What is in the cloud starts at once, so it counts as if nothing had more seeders.
@@ -56,7 +57,7 @@ def _is_wanted(source: Source, preferences: Preferences, is_in_cloud: bool) -> b
         and not (quality.hdr and preferences.hide_hdr)
         and not (quality.is_3d and preferences.hide_3d)
         and (is_in_cloud or source.seeders >= preferences.min_seeders)
-        and (preferences.max_size_gb is None or source.file.size <= preferences.max_size_gb * 1024**3)
+        and (preferences.max_size_gb is None or source.file.size <= preferences.max_size_gb * GIB)
     )
 
 

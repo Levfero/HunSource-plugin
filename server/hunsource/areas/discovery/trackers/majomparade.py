@@ -1,9 +1,9 @@
 """Majomparádé. Knowledge of the site comes from StremHU Source (author: Sappi, GPL-3.0)."""
 
 import httpx2 as httpx
-from selectolax.lexbor import LexborHTMLParser, LexborNode
+from selectolax.lexbor import LexborNode
 
-from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
+from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
@@ -26,14 +26,11 @@ class Majomparade(Tracker):
     base_url = "https://majomparade.eu"
     page = "/torrent/{id}"
     login_page = "/login"
+    login_action = "/login/do"
     needs_whole_torrent = True
 
-    async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        data = {"username": credentials.username, "password": credentials.password}
-        return await http.post("/login/do", data=data)
-
     def _is_logged_out(self, response: httpx.Response) -> bool:
-        if response.url.path != "/login/do":
+        if response.url.path != self.login_action:
             return response.url.path.startswith(self.login_page)
         try:  # the login answers with JSON
             return response.json().get("success") is False
@@ -48,7 +45,7 @@ class Majomparade(Tracker):
             "order_by": "0",
             "page": str(page - 1),
         }
-        content = LexborHTMLParser((await self._get("/torrents/", params=params)).text)
+        content = await self._get_page("/torrents/", params=params)
         hits = self._read_rows(content.css("article.torrent-card"), self._read_card)
         pagination = content.css_first(".pagination")
         links = [node for node in pagination.iter() if node.tag in ("a", "span", "li")] if pagination else []

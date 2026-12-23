@@ -1,6 +1,6 @@
 """How players reach the server, and how the server reaches the torrents."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from ipaddress import IPv4Address
 from typing import Literal
 
@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from hunsource.adapters.https import HttpsServer, Source
-from hunsource.adapters.language import ShownLanguage
+from hunsource.adapters.language import ShownLanguage, in_language
 from hunsource.adapters.web.access import Access
 from hunsource.areas.vpn import Probe, ServerState, Vpn
+from hunsource.core.clock import with_zone
 
 
 class HttpsView(BaseModel):
@@ -62,7 +63,7 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
         return HttpsView(
             source=state.source,
             port=state.port,
-            problem=state.problem.to(language) if state.problem else None,
+            problem=in_language(state.problem, language),
             is_waiting=state.is_waiting,
             address=https.address(request.url.hostname),
         )
@@ -83,11 +84,10 @@ def network_router(https: HttpsServer, vpn: Vpn, access: Access) -> APIRouter:
     @router.get("/vpn")
     async def read_vpn(language: ShownLanguage) -> VpnView:
         state = vpn.state
-        since = state.connected_since
         return VpnView(
             is_on=state.is_on,
-            connected_since=since.replace(tzinfo=UTC) if since else None,
-            problem=state.problem.to(language) if state.problem else None,
+            connected_since=with_zone(state.connected_since),
+            problem=in_language(state.problem, language),
             servers=list(state.servers),
         )
 

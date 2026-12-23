@@ -12,8 +12,8 @@ from hunsource.areas.engine import TorrentFile
 from hunsource.areas.metadata import Media
 from hunsource.areas.subtitles._ass import TooLargeError, ass_to_vtt
 from hunsource.areas.subtitles._offers import offers
+from tests.builders import episode, torrent
 from tests.swarm import PIECE, Swarm
-from tests.test_episode_picking import episode, torrent
 
 MOVIE = "tt1234567"
 NUVIO = {"User-Agent": "Nuvio/1.2 (Android)"}
@@ -302,6 +302,44 @@ def movie(tmp_path, ncore):
     with Swarm(tmp_path / "seed", "Film.2024.1080p", files) as swarm:
         ncore.add("100", swarm.torrent, imdb_id=MOVIE, category="hd_hun")
         yield swarm
+
+
+CUE = "1\n00:00:01,000 --> 00:00:02,000\nÁrvíztűrő\n\n2\n00:00:03,000 --> 00:00:04,000\n"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1250", "utf-16"])
+def test_text_arrives_as_utf_8(run_server, ncore, tmp_path, encoding):
+    text = "1\n00:00:01,000 --> 00:00:02,000\nÁrvíztűrő\n"
+    files = {VIDEO: PIECE, "Film.2024.1080p.hun.srt": text.encode(encoding)}
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", files) as swarm:
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        with run_server() as server:
+            (stream,) = server.streams("movie", MOVIE)
+            assert server.client.get(server.local(stream["subtitles"][0]["url"])).content == text.encode()
+
+
+@pytest.mark.parametrize("encoding", ["utf-16-le", "utf-16-be"])
+@pytest.mark.parametrize(
+    ("damage", "expected"),
+    [
+        (lambda rest, _: rest[:-1], f"{CUE}Tükörfúrógé\ufffd"),
+        (lambda rest, half: half + rest, f"{CUE}\ufffdTükörfúrógép"),
+        (lambda rest, _: rest[1:], CUE),
+    ],
+    ids=["cut off", "half of a pair", "lost byte"],
+)
+def test_damaged_utf_16_stays_readable(run_server, ncore, tmp_path, encoding, damage, expected):
+    """At least up to the damage: after a lost byte the rest means something else."""
+    half = "\ud83c".encode(encoding, "surrogatepass")  # two of these stand for one character
+    content = f"\ufeff{CUE}".encode(encoding) + damage("Tükörfúrógép".encode(encoding), half)
+    files = {VIDEO: PIECE, "Film.2024.1080p.hun.srt": content}
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", files) as swarm:
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        with run_server() as server:
+            (stream,) = server.streams("movie", MOVIE)
+            text = server.client.get(server.local(stream["subtitles"][0]["url"])).content.decode()
+            assert text.startswith(expected)
+            assert "\x00" not in text  # what every second byte would be in the wrong encoding
 
 
 def test_subtitles_can_be_played(run_server, movie):

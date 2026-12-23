@@ -53,7 +53,7 @@ Prowlarr nélkül közvetlenül is felveheted őket:
 ## Mire érdemes figyelni?
 
 - **Korhatáros fiókkal nem működik:** olyan felhasználó kulcsát használd, akinek nincs [korhatár](../family/) beállítva, mert a Torznab-keresésnél nem szűrhető megbízhatóan a korhatár.
-- **Keresés azonosítóval és névvel:** a HunSource támogatja a `search`, `tvsearch` és `movie` lekérdezéseket (`q`, `imdbid`, `tmdbid`, `tvdbid`, `season`, `ep` paraméterekkel).
+- **Keresés azonosítóval és névvel:** a HunSource támogatja a `search`, `tvsearch` és `movie` lekérdezéseket (`q`, `imdbid`, `tmdbid`, `tvdbid`, `season`, `ep` paraméterekkel). Ha az azonosítóval egyik trackeren sincs találat, cím szerint is keres, legfeljebb 20 másodpercig. Amit a tracker egy másik film vagy sorozat IMDb-azonosítójával tart nyilván, az kimarad.
 - **Üres RSS-lista:** a keresőszó vagy azonosító nélküli, „legújabb feltöltések” (RSS) lekérdezés üres választ ad, mert a trackerek egységes friss listája itt nincs meg. Az automatikus és kézi keresés (cím vagy azonosító alapján) működik.
 - **Ugyanazon a hálózaton (Dockerben):** ha a Prowlarr/Sonarr/Radarr is Dockerben fut, a `localhost` nem a HunSource-ra mutat: add meg a szerver hálózati IP-címét, vagy tedd őket közös Docker-hálózatba.
 

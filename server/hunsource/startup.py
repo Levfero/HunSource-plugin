@@ -102,7 +102,7 @@ class Services:
 
 def create_app(config: Config, services: Services, restart: Callable[[], None] = lambda: None) -> FastAPI:
     """`restart` stops the server in an orderly way, and starts it again."""
-    https = HttpsServer(services.settings, config.data_dir / "tls", config.https_port, services.transport)
+    https = HttpsServer(services.settings, config.certificates_dir, config.https_port, services.transport)
     addresses = Addresses(config.base_url)
 
     @asynccontextmanager

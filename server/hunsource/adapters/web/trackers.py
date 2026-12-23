@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from hunsource.adapters.language import ShownLanguage
+from hunsource.adapters.language import ShownLanguage, in_language
 from hunsource.adapters.web.access import Access
 from hunsource.areas.discovery import Credentials, Discovery
 
@@ -63,7 +63,7 @@ def trackers_router(discovery: Discovery, access: Access) -> APIRouter:
                 name=state.name,
                 has_two_factor=state.has_two_factor,
                 username=state.username,
-                problem=state.problem.to(language) if state.problem else None,
+                problem=in_language(state.problem, language),
                 whole_torrents=state.whole_torrents,
                 must_be_whole=state.must_be_whole,
                 heeds_owed=state.heeds_owed,

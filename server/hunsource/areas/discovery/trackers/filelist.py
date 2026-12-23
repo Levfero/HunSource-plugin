@@ -1,15 +1,16 @@
 """FileList. Knowledge of the site comes from StremHU Source (GPL-3.0)."""
 
 import re
-import unicodedata
 
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
+from hunsource.areas.discovery._words import without_accents
 from hunsource.areas.discovery.trackers._pages import (
     attribute,
     find_imdb_id,
+    find_url_parameter,
     link_text,
     number,
     url_parameter,
@@ -74,11 +75,10 @@ class FileList(Tracker):
             "page": str(page - 1),
             **{f"cats[{index}]": category for index, category in enumerate(_RESOLUTIONS)},
         }
-        content = LexborHTMLParser((await self._get("/browse.php", params=params)).text)
+        content = await self._get_page("/browse.php", params=params)
         hits = self._read_rows(content.css(".torrentrow"), lambda row: self._read_row(row, query.text))
         has_next = any(
-            httpx.URL(link.attributes.get("href") or "").params.get("page") == str(page)
-            for link in content.css('a[href*="page="]')
+            find_url_parameter(link, "page") == str(page) for link in content.css('a[href*="page="]')
         )
         return hits, has_next
 
@@ -128,6 +128,5 @@ def _seeding_state(row: LexborNode) -> str:
 
 
 def _plain(text: str) -> str:
-    """Lower case, without accents, with single spaces."""
-    letters = [letter for letter in unicodedata.normalize("NFD", text) if not unicodedata.combining(letter)]
-    return re.sub(r"[\s_-]+", " ", "".join(letters).lower())
+    """Lower case, without accents, with single spaces. The punctuation stays: "h&r"."""
+    return re.sub(r"[\s_-]+", " ", without_accents(text))

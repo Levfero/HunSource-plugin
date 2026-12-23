@@ -25,6 +25,7 @@ from hunsource.adapters.ddns import DynamicName
 from hunsource.core.errors import AppError, InvalidRequest, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.tasks import cancel
 from hunsource.core.texts import Text
 
 logger = logging.getLogger(__name__)
@@ -170,9 +171,7 @@ class HttpsServer:
         self._refreshing = asyncio.create_task(self._keep_fresh(is_fresh), name="https")
 
     async def _stop_refreshing(self) -> None:
-        if self._refreshing:
-            self._refreshing.cancel()
-            await asyncio.gather(self._refreshing, return_exceptions=True)
+        await cancel(self._refreshing)
 
     async def _keep_fresh(self, is_fresh: bool) -> None:
         """Looks for a newer certificate from time to time."""

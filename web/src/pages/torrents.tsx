@@ -1,8 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, type Schemas } from "../api";
+import { FoundCount, matcher, useUserFilter } from "../filters";
 import { ago, duration, percent, size, until } from "../format";
 import { locale, t } from "../language";
-import { Card, Check, ConfirmButton, Elsewhere, Fact, Field, Loaded, Page, Result, Select } from "../ui";
+import {
+  Card,
+  Check,
+  ConfirmButton,
+  Elsewhere,
+  Fact,
+  Field,
+  Loaded,
+  Page,
+  Question,
+  Result,
+  Select,
+  TextField,
+} from "../ui";
 
 type Torrent = Schemas["TorrentView"];
 
@@ -65,62 +79,40 @@ export function TorrentsPage() {
 function TorrentList({ torrents }: { torrents: Torrent[] }) {
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState<Shown>("all");
-  const [user, setUser] = useState("");
   const [order, setOrder] = useState<Order>("watched");
   const [count, setCount] = useState(PART);
 
-  const users = [
-    ...new Set(torrents.map((torrent) => torrent.started_by).filter((name): name is string => Boolean(name))),
-  ].sort((one, other) => one.localeCompare(other, locale));
-  const activeUser = users.includes(user) ? user : "";
-  const userOptions = [
-    { value: "", label: t("Mindegyik") },
-    ...users.map((name) => ({ value: name, label: name })),
-  ];
-
-  const words = search.toLocaleLowerCase(locale).split(/[\s.]+/);
+  const user = useUserFilter(torrents.map((torrent) => torrent.started_by));
+  const matches = matcher(search);
   const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
   const found = torrents
     .filter((torrent) => {
-      if (activeUser && torrent.started_by !== activeUser) {
+      if (user.chosen && torrent.started_by !== user.chosen) {
         return false;
       }
-      const name = `${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`.toLocaleLowerCase(locale);
-      return holds(torrent) && words.every((word) => name.includes(word));
+      return holds(torrent) && matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`);
     })
     .sort(ORDERS.find(({ value }) => value === order)?.compare);
 
   return (
     <Card>
       <div className="inputs">
-        <Field label={t("Keresés")}>
-          {(field) => (
-            <input
-              {...field}
-              type="search"
-              placeholder={t("név, tracker vagy felhasználó")}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          )}
-        </Field>
+        <TextField
+          label={t("Keresés")}
+          type="search"
+          placeholder={t("név, tracker vagy felhasználó")}
+          value={search}
+          onChange={setSearch}
+        />
         <Field label={t("Melyek látszanak")}>
           {(field) => <Select {...field} options={SHOWN} value={shown} onChange={setShown} />}
         </Field>
-        {users.length > 0 && (
-          <Field label={t("Felhasználó")}>
-            {(field) => <Select {...field} options={userOptions} value={activeUser} onChange={setUser} />}
-          </Field>
-        )}
+        {user.field}
         <Field label={t("Sorrend")}>
           {(field) => <Select {...field} options={ORDERS} value={order} onChange={setOrder} />}
         </Field>
       </div>
-      {found.length < torrents.length && (
-        <p className="hint" role="status">
-          {t("{count} találat", { count: found.length })}
-        </p>
-      )}
+      <FoundCount count={found.length} all={torrents.length} />
       <ul className="torrents">
         {found.slice(0, count).map((torrent) => (
           <TorrentRow key={torrent.info_hash} torrent={torrent} />
@@ -364,33 +356,17 @@ function DeleteTorrent({ torrent }: { torrent: Torrent }) {
         onConfirm={() => send(false)}
       />
       {!doubt && <Result error={remove.error} />}
-      <dialog ref={warning} onCancel={() => remove.reset()}>
+      <Question
+        dialog={warning}
+        confirm={t("Törlés mégis")}
+        onConfirm={() => send(true)}
+        onCancel={() => remove.reset()}
+      >
         <p>
           <strong>{doubt}</strong>
         </p>
         <p>{t("Ha most törlöd, a tracker hit and runként számíthatja.")}</p>
-        <div className="row end">
-          <button
-            type="button"
-            onClick={() => {
-              warning.current?.close();
-              remove.reset();
-            }}
-          >
-            {t("Mégse")}
-          </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              warning.current?.close();
-              send(true);
-            }}
-          >
-            {t("Törlés mégis")}
-          </button>
-        </div>
-      </dialog>
+      </Question>
     </>
   );
 }

@@ -906,6 +906,59 @@ test("the age limit of a user is saved at once", async () => {
   );
 });
 
+test("the limits and the password of a user are saved one by one", async () => {
+  const bela = { ...USER, id: "2", name: "bela", max_streams: 3 as number | null };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/users"] = () => ({ body: [bela] });
+  answers["GET /web/trackers"] = () => ({ body: [] });
+  answers["PUT /web/users/2"] = (body) => ({ body });
+  answers["PUT /web/users/2/password"] = () => ({});
+  open("/felhasznalok");
+
+  async function send(label: string, value: string) {
+    const field = await screen.findByLabelText(label);
+    fireEvent.change(field, { target: { value } });
+    const count = requests.length;
+    fireEvent.click(within(field.closest("form") as HTMLElement).getByRole("button", { name: "Beállítás" }));
+    await waitFor(() => expect(requests.length).toBe(count + 1));
+    return requests[count];
+  }
+
+  expect(await send("Egyszerre legfeljebb ennyi lejátszás", "")).toEqual({
+    what: "PUT /web/users/2",
+    body: { ...bela, max_streams: null },
+  });
+  expect(await send("Tárhelykeret (GiB)", "50")).toEqual({
+    what: "PUT /web/users/2",
+    body: { ...bela, max_storage_gb: 50 },
+  });
+  expect(await send("Új jelszó", "hosszú jelszó")).toEqual({
+    what: "PUT /web/users/2/password",
+    body: { new: "hosszú jelszó" },
+  });
+});
+
+test("the limits of the traffic and the key of TMDb are saved from their forms", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({ body: { ...SERVER_SETTINGS, has_tmdb_key: true } });
+  answers["PUT /web/settings/limits"] = () => ({});
+  answers["PUT /web/settings/tmdb"] = () => ({});
+  open("/szerver");
+  const upload = await screen.findByLabelText("Feltöltés (Mbit/s)");
+  fireEvent.change(upload, { target: { value: "80" } });
+  fireEvent.click(within(upload.closest("form") as HTMLElement).getByRole("button", { name: "Mentés" }));
+  await waitFor(() => expect(requests.length).toBe(1));
+  expect(requests[0]).toEqual({
+    what: "PUT /web/settings/limits",
+    body: { ...SERVER_SETTINGS.limits, upload_mbps: 80 },
+  });
+  const card = within(screen.getByRole("heading", { name: "TMDb" }).closest("section") as HTMLElement);
+  fireEvent.click(card.getByRole("button", { name: "Kikapcsolás" }));
+  fireEvent.click(card.getAllByRole("button", { name: "Kikapcsolás", hidden: true }).at(-1) as HTMLElement);
+  await waitFor(() => expect(requests.length).toBe(2));
+  expect(requests[1]).toEqual({ what: "PUT /web/settings/tmdb", body: { api_key: null } });
+});
+
 test("storage usage is shown on the player page even without a limit", async () => {
   answers["GET /web/session"] = () =>
     session({ ...USER, used_storage_bytes: 12 * 1024 ** 3, max_storage_gb: null });

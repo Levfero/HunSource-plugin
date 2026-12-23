@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 from fastapi import APIRouter, Request, Response
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.results import NOT_YOUR_TRACKER
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.metadata import MediaId
@@ -82,7 +83,7 @@ def torznab_router(accounts: Accounts, discovery: Discovery, addresses: Addresse
         if user.max_age is not None:
             raise Forbidden("Korhatárral ez nem érhető el.")
         if not user.allows_tracker(tracker_id):
-            raise Forbidden("Ez a tracker nálad nem érhető el.")
+            raise Forbidden(NOT_YOUR_TRACKER)
         data = await discovery.torrent_file(tracker_id, torrent_id)
         return Response(data, media_type="application/x-bittorrent", headers={"Cache-Control": "no-store"})
 

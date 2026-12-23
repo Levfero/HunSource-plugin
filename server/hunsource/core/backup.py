@@ -12,10 +12,11 @@ from itertools import chain, count
 from pathlib import Path
 
 from hunsource.core.clock import to_local, utc_now
+from hunsource.core.config import CERTIFICATES, DATABASE, SIGNING_KEY
 from hunsource.core.db import Database
 from hunsource.core.errors import InvalidRequest, NotFound
-from hunsource.core.log import describe
 from hunsource.core.migrations import MIGRATIONS
+from hunsource.core.tasks import cancel, repeat
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +25,8 @@ _FIRST_LOOK_SECONDS = 5 * 60
 _LOOK_SECONDS = 3600
 _EVERY = timedelta(hours=23)  # a little less than a day, so that it does not get later and later
 _NAME = re.compile(r"hunsource-[\d-]+\.zip")
-_DATABASE = "hunsource.db"
-_EXTRAS = ("signing.key", "tls")  # files and folders of the data folder
+_FOLDER = "backups"
+_EXTRAS = (SIGNING_KEY, CERTIFICATES)  # files and folders of the data folder
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,15 +40,21 @@ class Backups:
     def __init__(self, db: Database, data_dir: Path) -> None:
         self._db = db
         self._data_dir = data_dir
-        self._folder = data_dir / "backups"
+        self._folder = data_dir / _FOLDER
         self._making = asyncio.Lock()
 
     def start(self) -> None:
-        self._task = asyncio.create_task(self._make_daily(), name="backups")
+        work = repeat(
+            self._make_if_time,
+            first=_FIRST_LOOK_SECONDS,
+            every=_LOOK_SECONDS,
+            logger=logger,
+            failure="Sikertelen biztonsági mentés",
+        )
+        self._task = asyncio.create_task(work, name="backups")
 
     async def close(self) -> None:
-        self._task.cancel()
-        await asyncio.gather(self._task, return_exceptions=True)
+        await cancel(self._task)
 
     def all(self) -> list[Backup]:
         """The newest first."""
@@ -76,31 +83,28 @@ class Backups:
             n for n in chain([f"{stem}.zip"], (f"{stem}-{i}.zip" for i in count(2))) if n not in taken
         )
         with tempfile.TemporaryDirectory(dir=self._folder) as folder:  # readable only for us
-            copy, archive = Path(folder) / _DATABASE, Path(folder) / name
+            copy, archive = Path(folder) / DATABASE, Path(folder) / name
             self._db.copy_to(copy)
             with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as target:
-                target.write(copy, _DATABASE)
+                target.write(copy, DATABASE)
                 for extra in _EXTRAS:
-                    path = self._data_dir / extra
-                    for file in [path] if path.is_file() else sorted(path.rglob("*")):
-                        if file.is_file():
-                            target.write(file, file.relative_to(self._data_dir).as_posix())
+                    for file in _files_in(self._data_dir / extra):
+                        target.write(file, file.relative_to(self._data_dir).as_posix())
             archive.chmod(0o600)  # it contains the passwords of the trackers
             archive.replace(self._folder / name)
         for backup in _superfluous(self.all(), to_local(utc_now()).date()):
             (self._folder / backup.name).unlink(missing_ok=True)
         return next(backup for backup in self.all() if backup.name == name)
 
-    async def _make_daily(self) -> None:
-        await asyncio.sleep(_FIRST_LOOK_SECONDS)
-        while True:
-            try:
-                latest = next(iter(self.all()), None)
-                if latest is None or datetime.now(UTC) - latest.at >= _EVERY:
-                    await self.make()
-            except Exception as error:
-                logger.error("Sikertelen biztonsági mentés: %s", describe(error))
-            await asyncio.sleep(_LOOK_SECONDS)
+    async def _make_if_time(self) -> None:
+        latest = next(iter(self.all()), None)
+        if latest is None or datetime.now(UTC) - latest.at >= _EVERY:
+            await self.make()
+
+
+def _files_in(path: Path) -> list[Path]:
+    """The file itself, or everything in the folder; nothing if it does not exist."""
+    return [path] if path.is_file() else sorted(file for file in path.rglob("*") if file.is_file())
 
 
 def _superfluous(backups: list[Backup], today: date) -> list[Backup]:
@@ -120,12 +124,14 @@ def _superfluous(backups: list[Backup], today: date) -> list[Backup]:
 
 
 def restore(file: Path, data_dir: Path) -> None:
-    """Puts back the contents of a backup. Only while the server is not running."""
-    database = data_dir / _DATABASE
+    """Puts back the contents of a backup, which may be given by its name. The server must not be running."""
+    if not file.is_file():
+        file = data_dir / _FOLDER / file.name
+    database = data_dir / DATABASE
     with tempfile.TemporaryDirectory(dir=data_dir) as folder:
         unpacked = Path(folder)
         _unpack(file, unpacked)
-        _check(unpacked / _DATABASE)
+        _check(unpacked / DATABASE)
         if database.is_file():
             _make_sure_nobody_uses(database)
             db = Database(database)
@@ -135,21 +141,18 @@ def restore(file: Path, data_dir: Path) -> None:
                 db.close()
             _make_sure_nobody_uses(database)  # also puts everything into the one file
         for extra in _EXTRAS:
-            for source in (
-                [unpacked / extra] if (unpacked / extra).is_file() else (unpacked / extra).rglob("*")
-            ):
-                if source.is_file():
-                    target = data_dir / source.relative_to(unpacked)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    source.replace(target)
-        (unpacked / _DATABASE).replace(database)
+            for source in _files_in(unpacked / extra):
+                target = data_dir / source.relative_to(unpacked)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source.replace(target)
+        (unpacked / DATABASE).replace(database)
 
 
 def _unpack(file: Path, folder: Path) -> None:
     try:
         with zipfile.ZipFile(file) as archive:
-            names = [name for name in archive.namelist() if name.partition("/")[0] in (_DATABASE, *_EXTRAS)]
-            if _DATABASE not in names:
+            names = [name for name in archive.namelist() if name.partition("/")[0] in (DATABASE, *_EXTRAS)]
+            if DATABASE not in names:
                 raise InvalidRequest("Ez nem a HunSource mentése.")
             archive.extractall(folder, names)  # it does not leave the folder, whatever the names are
     except FileNotFoundError:

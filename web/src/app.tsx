@@ -98,6 +98,12 @@ function Layout({ user, version }: { user: User; version: string }) {
   if (!current) {
     return null;
   }
+  const guide = (
+    <>
+      <Icon name="book" size={16} />
+      {t("Útmutató és tippek")}
+    </>
+  );
   return (
     <div className={IS_DEMO ? "demo-shell" : undefined}>
       {IS_DEMO && (
@@ -132,17 +138,7 @@ function Layout({ user, version }: { user: User; version: string }) {
             ))}
           </nav>
           <div className="links">
-            {IS_DEMO ? (
-              <a href={guideHref()}>
-                <Icon name="book" size={16} />
-                {t("Útmutató és tippek")}
-              </a>
-            ) : (
-              <Elsewhere href={guideHref()}>
-                <Icon name="book" size={16} />
-                {t("Útmutató és tippek")}
-              </Elsewhere>
-            )}
+            {IS_DEMO ? <a href={guideHref()}>{guide}</a> : <Elsewhere href={guideHref()}>{guide}</Elsewhere>}
             <Elsewhere href="https://github.com/Levfero/HunSource-plugin">
               <Icon name="star" size={16} />
               {t("Tetszik? Dobj csillagot!")}

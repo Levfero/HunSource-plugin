@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from hunsource.areas.accounts import Rights
 from hunsource.areas.engine import read_torrent
+from hunsource.areas.retention._quota import Quota
 from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at, next_cleanup
 from hunsource.core.clock import to_local, to_utc
 from hunsource.core.texts import Text
@@ -17,10 +18,6 @@ NOW = datetime(2026, 1, 31)
 
 def later(days: float) -> datetime:
     return datetime.now(UTC).replace(tzinfo=None) + timedelta(days=days)
-
-
-def limit_storage(server, user, gigabytes: int) -> None:
-    server.call(server.services.accounts.change, user.id, user.name, Rights(max_storage_gb=gigabytes))
 
 
 def test_quota_limited_user_torrents_do_not_wait_for_keep_days():
@@ -84,7 +81,7 @@ def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, 
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
 
-            limit_storage(server, bela, 1)
+            server.limit_storage(bela, 1)
             assert retention.used_bytes(bela.id) == 0
 
             # Bela watches only 1 piece of movie1 (partial download): used_bytes reflects downloaded bytes.
@@ -228,7 +225,7 @@ def test_per_user_allowed_trackers_and_tracker_health_indicator(run_server, ncor
             assert server.client.get(f"/api/{bela.api_key}/torrent/ncore/10.torrent").status_code == 403
 
             # A failing tracker turns red (🔴) on the status card for anna.
-            server.services.discovery._problems["ncore"] = Text("A(z) nCore most nem érhető el.")
+            server.services.discovery._accounts._problems["ncore"] = Text("A(z) nCore most nem érhető el.")
             anna_full = server.streams("movie", MOVIE, include_storage=True)
             assert "🔴 nCore" in anna_full[-1]["description"]
 
@@ -260,7 +257,7 @@ def test_quota_looks_at_the_disk_once_for_a_whole_list(run_server, ncore, monkey
         ncore.add(str(number), torrent_file(name, [f"{name}.mkv"]), imdb_id=MOVIE)
     with run_server() as server:
         anna = server.call(server.services.accounts.by_api_key, server.api_key)
-        limit_storage(server, anna, 1)
+        server.limit_storage(anna, 1)
         engine, listings = server.services.engine, []
         torrents = engine.torrents
         monkeypatch.setattr(engine, "torrents", lambda: listings.append(1) or torrents())
@@ -276,7 +273,7 @@ def test_subtitle_does_not_start_a_whole_torrent_over_the_quota(run_server, ncor
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             (stream,) = server.streams("movie", MOVIE)
             subtitle, video = server.local(stream["subtitles"][0]["url"]), server.path(stream)
-            limit_storage(server, anna, 1)
+            server.limit_storage(anna, 1)
             monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
             with monkeypatch.context() as whole:
                 whole.setattr(server.services.discovery, "needs_whole_torrent", lambda _: True)
@@ -304,7 +301,7 @@ def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, 
         with run_server() as server:
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
-            limit_storage(server, anna, 1)
+            server.limit_storage(anna, 1)
             retention, engine = server.services.retention, server.services.engine
             path = server.path(server.streams("movie", MOVIE)[0])
             server.client.get(path)
@@ -328,3 +325,38 @@ def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, 
                 torrent.last_read -= 20 * 60
             assert server.call(retention.clean_up_if_time, at(60)) == []
             assert server.call(retention.clean_up_if_time, at(24 * 60 + 1)) == ["Film.Ketto.2024.1080p"]
+
+
+def test_card_counts_with_the_limit_of_the_server(run_server, ncore):
+    ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        server.call(server.services.retention.set_policy, Policy(max_storage_gb=2048))
+        card = server.streams("movie", MOVIE, include_storage=True)[-1]
+        assert card["name"] == "💾 HunSource"
+        bar, used, trackers = card["description"].split("\n")
+        assert bar == "░░░░░░░░░░ 0%"
+        assert used.startswith("📦 0.0 GiB / 2.0 TiB · 🟢 ")
+        assert used.endswith(" szabad")
+        assert trackers == "🟢 nCore"
+
+
+def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
+    """The VPN, then the disk, then the user's own limit; Kodi gets all but the first."""
+    ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        anna = server.call(server.services.accounts.by_api_key, server.api_key)
+        server.limit_storage(anna, 1)
+        monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
+        monkeypatch.setattr(type(server.services.vpn), "blocks_traffic", True)
+
+        async def problem() -> Text:
+            return Text("Betelt a lemez.")
+
+        monkeypatch.setattr(server.services.engine, "storage_problem", problem)
+        kodi = server.client.get(f"/api/{server.api_key}/kodi/imdb/{MOVIE}/streams").json()
+        monkeypatch.setattr(Quota, "fits", lambda *_: False)
+        shown = [stream["description"] for stream in server.streams("movie", MOVIE)]
+        assert [text.split(" ")[:2] for text in shown] == [["A", "VPN"], ["Betelt", "a"], ["Betelt", "a"]]
+        assert shown[1] == "Betelt a lemez."
+        assert "tárhelykereted" in shown[2]
+        assert kodi == {"streams": [], "errors": shown[1:]}

@@ -1,8 +1,8 @@
 """Searching by title: what to search for, and whether a torrent is really about that title."""
 
 import re
-import unicodedata
 
+from hunsource.areas.discovery._words import words
 from hunsource.areas.metadata import Media
 
 _ARTICLE = re.compile(r"^(?:a|az|the) (?=.)")
@@ -21,10 +21,8 @@ _AFTER_TITLE = re.compile(
 
 
 def plain(text: str) -> str:
-    """Lower case words without accents and punctuation, separated by single spaces."""
-    letters = unicodedata.normalize("NFD", re.sub(r"['\u2019`]", "", text.lower()))
-    kept = "".join(letter for letter in letters if not unicodedata.combining(letter))
-    return " ".join(re.findall(r"[^\W_]+", kept))
+    """The words of a title. An apostrophe does not split one, because names often leave it out."""
+    return words(re.sub(r"['\u2019`]", "", text))
 
 
 def queries(media: Media) -> list[str]:
