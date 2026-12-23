@@ -646,7 +646,7 @@ export const ENGLISH = {
   Streamingszolgáltató: "Streaming service",
   "Különleges változat": "Edition",
   "Letöltve, vagy a TorBoxon megvan": "Downloaded, or TorBox has it",
-  "A TorBox oldala": "The site of TorBox",
+  "A TorBox oldala (ajánlói link)": "The site of TorBox (referral link)",
   "Mire jó a TorBox?": "What is TorBox good for?",
   "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.":
     "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",

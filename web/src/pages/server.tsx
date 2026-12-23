@@ -482,7 +482,9 @@ function TorBoxCard({ isOn, kept }: { isOn: boolean; kept: string[] }) {
         {t(
           "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.",
         )}{" "}
-        <Elsewhere href="https://torbox.app">{t("A TorBox oldala")}</Elsewhere>
+        <Elsewhere href="https://torbox.app/subscription?referral=db76d5fe-e18b-4393-9a81-c7412acf23d0">
+          {t("A TorBox oldala (ajánlói link)")}
+        </Elsewhere>
       </p>
       <p>
         {t(
