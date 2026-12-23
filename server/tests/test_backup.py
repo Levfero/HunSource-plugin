@@ -165,5 +165,5 @@ def test_unused_torrent_files_are_forgotten(run_server, ncore, monkeypatch):
         day = timedelta(days=1)
         later = datetime.now(UTC).replace(tzinfo=None) + day
         server.call(retention.clean_up_if_time, later + day)
-        left = {n for n in ("1", "2", "3") if server.call(discovery._stored, "ncore", n)}
+        left = {n for n in ("1", "2", "3") if server.call(discovery._library.find, ("ncore", n))}
         assert left == {"1", "2"}

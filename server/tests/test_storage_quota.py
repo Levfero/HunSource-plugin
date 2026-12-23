@@ -229,7 +229,7 @@ def test_per_user_allowed_trackers_and_tracker_health_indicator(run_server, ncor
             assert server.client.get(f"/api/{bela.api_key}/torrent/ncore/10.torrent").status_code == 403
 
             # A failing tracker turns red (🔴) on the status card for anna.
-            server.services.discovery._problems["ncore"] = Text("A(z) nCore most nem érhető el.")
+            server.services.discovery._accounts._problems["ncore"] = Text("A(z) nCore most nem érhető el.")
             anna_full = server.streams("movie", MOVIE, include_storage=True)
             assert "🔴 nCore" in anna_full[-1]["description"]
 
