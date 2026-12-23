@@ -15,8 +15,8 @@ from hunsource.areas.discovery._store import TorrentFileRow
 from hunsource.core.backup import Backup, _superfluous, restore
 from hunsource.core.errors import InvalidRequest, NotFound
 from hunsource.core.migrations import MIGRATIONS
+from tests.browser import PASSWORD, Browser
 from tests.swarm import torrent_file
-from tests.test_web import PASSWORD, Browser
 
 MOVIE = "tt1234567"
 

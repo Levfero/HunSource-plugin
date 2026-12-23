@@ -12,8 +12,8 @@ from hunsource.areas.engine import TorrentFile
 from hunsource.areas.metadata import Media
 from hunsource.areas.subtitles._ass import TooLargeError, ass_to_vtt
 from hunsource.areas.subtitles._offers import offers
+from tests.builders import episode, torrent
 from tests.swarm import PIECE, Swarm
-from tests.test_episode_picking import episode, torrent
 
 MOVIE = "tt1234567"
 NUVIO = {"User-Agent": "Nuvio/1.2 (Android)"}

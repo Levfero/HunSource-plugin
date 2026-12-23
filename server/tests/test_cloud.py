@@ -5,10 +5,9 @@ import time
 import pytest
 
 from hunsource.areas.engine import read_torrent
+from tests.browser import Admin
 from tests.fake_torbox import KEY, FakeTorBox
 from tests.swarm import PIECE, Swarm
-from tests.test_https import Admin
-from tests.test_storage_quota import limit_storage
 
 MOVIE = "tt1234567"
 
@@ -105,7 +104,7 @@ def test_full_storage_does_not_matter_for_torbox(run_server, torbox, movie):
     with run_server() as server:
         turn_on(server)
         user = server.call(server.services.accounts.by_api_key, server.api_key)
-        limit_storage(server, user, 0)
+        server.limit_storage(user, 0)
         (stream,) = [s for s in server.streams("movie", MOVIE) if "url" in s]
         assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
 

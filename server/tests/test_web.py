@@ -16,39 +16,16 @@ from hunsource.areas.retention import Policy
 from hunsource.core.db import Database
 from hunsource.core.migrations import MIGRATIONS
 from hunsource.core.settings import SettingsStore
+from tests.browser import PASSWORD, Admin, Browser
 from tests.swarm import PIECE, Swarm, torrent_file
 from tests.test_tracker_pages import HT_BROWSER, HT_COOKIE, huntorrent
 
 MOVIE = "tt1234567"
-PASSWORD = "hosszú jelszó"
 
 
 @pytest.fixture(autouse=True)
 def quick_passwords(monkeypatch):
     monkeypatch.setattr(_passwords, "_COST", 2**4)
-
-
-class Browser:
-    """A browser with its own cookies, on the same server as `server.client`."""
-
-    def __init__(self, server) -> None:
-        self._http = server.client
-        self._cookies = httpx.Cookies()
-
-    def __call__(self, method: str, path: str, status: int = 200, body=None) -> Any:
-        self._http.cookies = self._cookies
-        response = self._http.request(method, f"/web{path}", json=body, headers={"X-HunSource": "1"})
-        assert response.status_code == status, response.text
-        self._cookies = self._http.cookies
-        self._http.cookies = httpx.Cookies()
-        return response.json() if response.content else None
-
-    def log_in(self, name: str, password: str = PASSWORD, status: int = 204) -> Any:
-        return self("POST", "/session", status, {"name": name, "password": password})
-
-    @property
-    def user(self) -> Any:
-        return self("GET", "/session")["user"]
 
 
 @pytest.fixture
@@ -60,9 +37,7 @@ def server(run_server):
 @pytest.fixture
 def admin(server) -> Browser:
     """Anna, who already had an add-on, sets up the server."""
-    browser = Browser(server)
-    browser("POST", "/session/setup", 204, {"name": "anna", "password": PASSWORD})
-    return browser
+    return Admin(server)
 
 
 @pytest.fixture

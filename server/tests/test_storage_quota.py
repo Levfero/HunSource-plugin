@@ -20,10 +20,6 @@ def later(days: float) -> datetime:
     return datetime.now(UTC).replace(tzinfo=None) + timedelta(days=days)
 
 
-def limit_storage(server, user, gigabytes: int) -> None:
-    server.call(server.services.accounts.change, user.id, user.name, Rights(max_storage_gb=gigabytes))
-
-
 def test_quota_limited_user_torrents_do_not_wait_for_keep_days():
     old = Candidate(
         "a", "a", 10 * GIB, "ncore", "1", NOW - timedelta(days=2), was_listed=True, has_user_quota=True
@@ -85,7 +81,7 @@ def test_storage_quota_partial_and_whole_and_shared_download(run_server, ncore, 
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
 
-            limit_storage(server, bela, 1)
+            server.limit_storage(bela, 1)
             assert retention.used_bytes(bela.id) == 0
 
             # Bela watches only 1 piece of movie1 (partial download): used_bytes reflects downloaded bytes.
@@ -261,7 +257,7 @@ def test_quota_looks_at_the_disk_once_for_a_whole_list(run_server, ncore, monkey
         ncore.add(str(number), torrent_file(name, [f"{name}.mkv"]), imdb_id=MOVIE)
     with run_server() as server:
         anna = server.call(server.services.accounts.by_api_key, server.api_key)
-        limit_storage(server, anna, 1)
+        server.limit_storage(anna, 1)
         engine, listings = server.services.engine, []
         torrents = engine.torrents
         monkeypatch.setattr(engine, "torrents", lambda: listings.append(1) or torrents())
@@ -277,7 +273,7 @@ def test_subtitle_does_not_start_a_whole_torrent_over_the_quota(run_server, ncor
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             (stream,) = server.streams("movie", MOVIE)
             subtitle, video = server.local(stream["subtitles"][0]["url"]), server.path(stream)
-            limit_storage(server, anna, 1)
+            server.limit_storage(anna, 1)
             monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
             with monkeypatch.context() as whole:
                 whole.setattr(server.services.discovery, "needs_whole_torrent", lambda _: True)
@@ -305,7 +301,7 @@ def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, 
         with run_server() as server:
             anna = server.call(server.services.accounts.by_api_key, server.api_key)
             bela = server.call(server.services.accounts.create, "bela")
-            limit_storage(server, anna, 1)
+            server.limit_storage(anna, 1)
             retention, engine = server.services.retention, server.services.engine
             path = server.path(server.streams("movie", MOVIE)[0])
             server.client.get(path)
@@ -349,7 +345,7 @@ def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
     ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
     with run_server() as server:
         anna = server.call(server.services.accounts.by_api_key, server.api_key)
-        limit_storage(server, anna, 1)
+        server.limit_storage(anna, 1)
         monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
         monkeypatch.setattr(type(server.services.vpn), "blocks_traffic", True)
 

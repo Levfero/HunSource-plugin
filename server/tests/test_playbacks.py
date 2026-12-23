@@ -13,8 +13,8 @@ from hunsource.areas.playback import Choice, Playback
 from hunsource.areas.playback._history import History, Viewing
 from hunsource.areas.preferences import Preferences, arrange, best_few
 from hunsource.core.db import Database
+from tests.browser import Admin
 from tests.swarm import PIECE, Swarm, torrent_file
-from tests.test_https import Admin
 
 SERIES = "tt1234567"
 

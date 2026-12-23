@@ -7,8 +7,9 @@ import httpx2 as httpx
 import pytest
 
 from hunsource.adapters import ddns
+from tests.authority import SERVICE
+from tests.browser import Admin
 from tests.fake_acme import TOKEN, FakeAcme
-from tests.test_https import SERVICE, Admin
 
 HOST = "filmek.duckdns.org"
 

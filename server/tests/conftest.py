@@ -7,6 +7,7 @@ import httpx2 as httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from hunsource.areas.accounts import Rights, User
 from hunsource.areas.discovery import Credentials
 from hunsource.areas.preferences import Preferences
 from hunsource.core.config import Config
@@ -78,6 +79,10 @@ class Server:
         """Saves the preferences of the current user."""
         user = self.call(self.services.accounts.by_api_key, self.api_key)
         self.call(self.services.preferences.save, user.id, Preferences(**preferences))
+
+    def limit_storage(self, user: User, gigabytes: int) -> None:
+        """Takes every other limit and right away."""
+        self.call(self.services.accounts.change, user.id, user.name, Rights(max_storage_gb=gigabytes))
 
     def path(self, stream: dict) -> str:
         assert stream["url"].startswith(f"{BASE_URL}/api/{self.api_key}/stream/")
