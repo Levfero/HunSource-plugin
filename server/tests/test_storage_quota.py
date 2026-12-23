@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from hunsource.areas.accounts import Rights
 from hunsource.areas.engine import read_torrent
 from hunsource.areas.retention._rules import Candidate, Policy, choose, due_at, next_cleanup
+from hunsource.areas.retention._service import Quota
 from hunsource.core.clock import to_local, to_utc
 from hunsource.core.texts import Text
 from tests.swarm import PIECE, Swarm, torrent_file
@@ -328,3 +329,38 @@ def test_torrent_over_its_time_waits_for_whoever_is_watching(run_server, ncore, 
                 torrent.last_read -= 20 * 60
             assert server.call(retention.clean_up_if_time, at(60)) == []
             assert server.call(retention.clean_up_if_time, at(24 * 60 + 1)) == ["Film.Ketto.2024.1080p"]
+
+
+def test_card_counts_with_the_limit_of_the_server(run_server, ncore):
+    ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        server.call(server.services.retention.set_policy, Policy(max_storage_gb=2048))
+        card = server.streams("movie", MOVIE, include_storage=True)[-1]
+        assert card["name"] == "💾 HunSource"
+        bar, used, trackers = card["description"].split("\n")
+        assert bar == "░░░░░░░░░░ 0%"
+        assert used.startswith("📦 0.0 GiB / 2.0 TiB · 🟢 ")
+        assert used.endswith(" szabad")
+        assert trackers == "🟢 nCore"
+
+
+def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):
+    """The VPN, then the disk, then the user's own limit; Kodi gets the same texts."""
+    ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        anna = server.call(server.services.accounts.by_api_key, server.api_key)
+        limit_storage(server, anna, 1)
+        monkeypatch.setattr(server.services.retention, "used_bytes", lambda _: GIB)
+        monkeypatch.setattr(type(server.services.vpn), "blocks_traffic", True)
+
+        async def problem() -> Text:
+            return Text("Betelt a lemez.")
+
+        monkeypatch.setattr(server.services.engine, "storage_problem", problem)
+        kodi = server.client.get(f"/api/{server.api_key}/kodi/imdb/{MOVIE}/streams").json()
+        monkeypatch.setattr(server.services.retention, "quota", lambda *_: Quota(0, lambda *_: 1))
+        shown = [stream["description"] for stream in server.streams("movie", MOVIE)]
+        assert [text.split(" ")[:2] for text in shown] == [["A", "VPN"], ["Betelt", "a"], ["Betelt", "a"]]
+        assert shown[1] == "Betelt a lemez."
+        assert "tárhelykereted" in shown[2]
+        assert "Betelt a lemez." in kodi["errors"]

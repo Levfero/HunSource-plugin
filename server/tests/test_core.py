@@ -5,6 +5,7 @@ from itsdangerous import URLSafeSerializer
 from sqlalchemy import text
 
 from hunsource.areas.accounts import Accounts
+from hunsource.areas.discovery._totp import one_time_code
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.playback import ByteRange
 from hunsource.areas.playback._links import LinkSigner, Target
@@ -141,3 +142,12 @@ async def test_waiting_viewer_is_served_after_the_torrent_is_added_again():
     assert after.requested == [7]
     reader.on_read("a", 7, b"adat", 0)
     assert await waiting == b"adat"
+
+
+def test_one_time_code_is_what_an_authenticator_shows():
+    """The examples of RFC 6238, with their last six digits."""
+    secret = "gezd gnbv gy3t qojq gezd gnbv gy3t qojq"
+    codes = {59: "287082", 1111111109: "081804", 2000000000: "279037"}
+    assert {now: one_time_code(secret, now) for now in codes} == codes
+    with pytest.raises(InvalidRequest):
+        one_time_code("nem titok!")

@@ -304,6 +304,17 @@ def movie(tmp_path, ncore):
         yield swarm
 
 
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1250", "utf-16"])
+def test_text_arrives_as_utf_8(run_server, ncore, tmp_path, encoding):
+    text = "1\n00:00:01,000 --> 00:00:02,000\nÁrvíztűrő\n"
+    files = {VIDEO: PIECE, "Film.2024.1080p.hun.srt": text.encode(encoding)}
+    with Swarm(tmp_path / "seed", "Film.2024.1080p", files) as swarm:
+        ncore.add("100", swarm.torrent, imdb_id=MOVIE)
+        with run_server() as server:
+            (stream,) = server.streams("movie", MOVIE)
+            assert server.client.get(server.local(stream["subtitles"][0]["url"])).content == text.encode()
+
+
 def test_subtitles_can_be_played(run_server, movie):
     with run_server() as server:
         (stream,) = server.streams("movie", MOVIE)
