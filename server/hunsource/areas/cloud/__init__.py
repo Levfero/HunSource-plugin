@@ -1,4 +1,4 @@
-"""Cloud: videos from a service that has already downloaded them, and new torrents for it."""
+"""Cloud: videos from a service that has already downloaded them."""
 
 from hunsource.areas.cloud._service import Cloud, CloudFile, CloudSettings
 

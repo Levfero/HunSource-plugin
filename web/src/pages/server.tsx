@@ -27,7 +27,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, torbox_uploads }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -37,7 +37,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbForm isOn={has_tmdb_key} />
-              <TorBoxCard isOn={has_torbox_key} uploads={torbox_uploads} />
+              <TorBoxCard isOn={has_torbox_key} />
               <Restart />
             </div>
           </div>
@@ -451,7 +451,7 @@ function TmdbForm({ isOn }: { isOn: boolean }) {
   );
 }
 
-function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
+function TorBoxCard({ isOn }: { isOn: boolean }) {
   const [key, setKey] = useState("");
   const save = api.useMutation("put", "/web/settings/torbox", { onSuccess: () => setKey("") });
 
@@ -470,11 +470,6 @@ function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
               "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.",
             )}
           </p>
-          <p>
-            {t(
-              "Ha egy trackernél bekapcsolod a feltöltést, a szerver átadja a TorBoxnak, amit onnan elindítasz és náluk még nincs meg. Így legközelebb már onnan indulhat, neked és másnak is.",
-            )}
-          </p>
         </Help>
       }
     >
@@ -486,13 +481,7 @@ function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
           {t("A TorBox oldala (ajánlói link)")}
         </Elsewhere>
       </p>
-      <p>
-        {t(
-          "A szerver fel is töltheti azt, amit elindítasz és náluk még nincs meg. Ez trackerenként kapcsolható be; érdemes utánajárni, hogy az adott tracker megengedi-e.",
-        )}
-      </p>
       {isOn ? <Badge>{t("Aktív")}</Badge> : <p className="hint">{t("Nincs bekapcsolva.")}</p>}
-      {isOn && <TorBoxUploads chosen={uploads} />}
       <form onSubmit={submit}>
         <Field label={isOn ? t("Másik kulcs") : t("API-kulcs")}>
           {(field) => (
@@ -522,33 +511,6 @@ function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
         </div>
       </form>
     </Card>
-  );
-}
-
-function TorBoxUploads({ chosen }: { chosen: string[] }) {
-  const trackers = api.useQuery("get", "/web/tracker-names");
-  const save = api.useMutation("put", "/web/settings/torbox/uploads");
-  return (
-    <Loaded query={trackers}>
-      {(list) => (
-        <fieldset className="options" disabled={save.isPending}>
-          <legend>{t("Honnan töltsön fel a TorBoxra?")}</legend>
-          {list.map(({ id, name }) => (
-            <Check
-              key={id}
-              label={name}
-              checked={chosen.includes(id)}
-              onChange={(on) =>
-                save.mutate({
-                  body: { trackers: on ? [...chosen, id] : chosen.filter((other) => other !== id) },
-                })
-              }
-            />
-          ))}
-          <Result error={save.error} done={false} />
-        </fieldset>
-      )}
-    </Loaded>
   );
 }
 

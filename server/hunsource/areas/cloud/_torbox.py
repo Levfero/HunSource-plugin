@@ -74,24 +74,6 @@ class TorBox:
         query = {"token": self._key, "torrent_id": str(file.torrent_id), "file_id": str(file.file_id)}
         return str(await self._call("GET", "/torrents/requestdl", params=query))
 
-    async def upload(self, data: bytes) -> None:
-        """Gives a .torrent file to TorBox to download. If every slot is taken, it waits in a queue there."""
-        try:
-            await self._add(data, as_queued=False)
-        except TorBoxError as error:
-            if error.code != "ACTIVE_LIMIT":
-                raise
-            await self._add(data, as_queued=True)
-
-    async def _add(self, data: bytes, *, as_queued: bool) -> None:
-        # Whether it seeds is left to the settings of the account.
-        await self._call(
-            "POST",
-            "/torrents/createtorrent",
-            data={"allow_zip": "false", "as_queued": str(as_queued).lower()},
-            files={"file": ("file.torrent", data, "application/x-bittorrent")},
-        )
-
     async def _call(self, method: str, path: str, **request: Any) -> Any:
         response = await self._http.request(
             method, _API + path, headers={"Authorization": f"Bearer {self._key}"}, **request

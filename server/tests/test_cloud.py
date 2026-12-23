@@ -1,4 +1,4 @@
-"""Playing from TorBox, and giving new torrents to it."""
+"""Playing from TorBox."""
 
 import time
 
@@ -65,7 +65,6 @@ def test_what_torbox_has_is_played_from_there(run_server, torbox, movie):
         assert not server.services.engine.has_torrent(info_hash(movie))
         assert [item["file"] for item in Admin(server)("GET", "/playbacks")["watched"]] == ["film.mkv"]
     assert movie.client_events == []  # the tracker counts nothing
-    assert torbox.uploads == []
 
 
 def test_the_list_asks_torbox_only_once(run_server, torbox, movie):
@@ -98,7 +97,7 @@ def test_everything_works_while_torbox_is_down(run_server, torbox, movie):
         (stream,) = server.streams("movie", MOVIE)
         assert "TorBox" not in stream["name"]
         assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
-        assert torbox.calls.count("/torrents/checkcached") <= 2  # one for the list, one for the upload
+        assert torbox.calls.count("/torrents/checkcached") == 1
 
 
 def test_full_storage_does_not_matter_for_torbox(run_server, torbox, movie):
@@ -109,36 +108,6 @@ def test_full_storage_does_not_matter_for_torbox(run_server, torbox, movie):
         limit_storage(server, user, 0)
         (stream,) = [s for s in server.streams("movie", MOVIE) if "url" in s]
         assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
-
-
-@pytest.mark.parametrize("is_full", [False, True])
-def test_what_torbox_lacks_is_uploaded_once(run_server, torbox, movie, is_full):
-    torbox.is_full = is_full
-    with run_server() as server:
-        turn_on(server)
-        server.call(server.services.cloud.use_uploads, ["ncore"])
-        (stream,) = server.streams("movie", MOVIE)
-        for _ in range(2):
-            assert server.client.get(server.path(stream)).content == movie.contents["film.mkv"]
-        wait_for(lambda: torbox.uploads)
-        assert len(torbox.uploads) == 1
-        assert movie.torrent in torbox.uploads[0]
-
-
-def test_nothing_is_uploaded_until_it_is_turned_on_for_the_tracker(run_server, torbox, movie):
-    with run_server() as server:
-        turn_on(server)
-        (stream,) = server.streams("movie", MOVIE)
-        assert server.client.get(server.path(stream)).status_code == 200
-        assert not server.services.cloud._uploads
-        admin = Admin(server)
-        assert admin("GET", "/settings")["torbox_uploads"] == []
-        admin("PUT", "/settings/torbox/uploads", 204, {"trackers": ["ncore"]})
-        assert admin("GET", "/settings")["torbox_uploads"] == ["ncore"]
-    assert torbox.uploads == []
-    with run_server() as server:  # remembered after a restart
-        assert server.services.cloud.upload_from == {"ncore"}
-        assert server.services.cloud.is_on
 
 
 def test_what_the_list_did_not_find_starts_without_asking_again(run_server, torbox, movie):

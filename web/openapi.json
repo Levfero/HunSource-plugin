@@ -1061,13 +1061,6 @@
           },
           "retention": {
             "$ref": "#/components/schemas/Policy"
-          },
-          "torbox_uploads": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Torbox Uploads",
-            "type": "array"
           }
         },
         "required": [
@@ -1075,8 +1068,7 @@
           "limits",
           "connection",
           "has_tmdb_key",
-          "has_torbox_key",
-          "torbox_uploads"
+          "has_torbox_key"
         ],
         "title": "SettingsView",
         "type": "object"
@@ -1187,23 +1179,6 @@
           "api_key"
         ],
         "title": "TorBoxKey",
-        "type": "object"
-      },
-      "TorBoxUploads": {
-        "properties": {
-          "trackers": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Trackers",
-            "type": "array"
-          }
-        },
-        "required": [
-          "trackers"
-        ],
-        "title": "TorBoxUploads",
         "type": "object"
       },
       "TorrentDetails": {
@@ -2539,37 +2514,6 @@
           }
         },
         "summary": "Set Torbox Key"
-      }
-    },
-    "/web/settings/torbox/uploads": {
-      "put": {
-        "operationId": "set_torbox_uploads_web_settings_torbox_uploads_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TorBoxUploads"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Set Torbox Uploads"
       }
     },
     "/web/torrents": {

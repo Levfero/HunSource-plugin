@@ -13,10 +13,8 @@ class FakeTorBox:
     def __init__(self) -> None:
         self.stored: dict[str, Mapping[str, bytes]] = {}  # the contents of the files, by info hash
         self.calls: list[str] = []
-        self.uploads: list[bytes] = []
         self.plan = 1
         self.is_down = False
-        self.is_full = False
         self.breaks_after: int | None = None  # the download gives only this many bytes
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -43,11 +41,6 @@ class FakeTorBox:
         return httpx.Response(404)
 
     def _create(self, form: bytes) -> httpx.Response:
-        if b"application/x-bittorrent" in form:
-            if self.is_full and b'name="as_queued"\r\n\r\ntrue' not in form:
-                return _refuse("ACTIVE_LIMIT", 400)
-            self.uploads.append(form)
-            return _answer({"torrent_id": 99})
         found = re.search(rb"btih%3A([0-9a-f]{40})", form)
         assert found
         assert b"add_only_if_cached=true" in form

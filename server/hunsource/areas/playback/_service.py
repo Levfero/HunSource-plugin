@@ -271,8 +271,6 @@ class Playback:
                     if viewing and position == 0:
                         logger.info("Lejátszás: %s, első adat %.1f s", file.name, time.monotonic() - started)
                         self._preloader.load_end(torrent, file)
-                    if viewing and position == first:
-                        self._cloud.offer(target.tracker_id, torrent)
                     position += len(chunk)
                     if viewing:
                         total = self._history.read(viewing, position, len(chunk))

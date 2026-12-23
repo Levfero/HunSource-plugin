@@ -653,13 +653,8 @@ export const ENGLISH = {
   "Mire jó a TorBox?": "What is TorBox good for?",
   "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.":
     "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
-  "Ha egy trackernél bekapcsolod a feltöltést, a szerver átadja a TorBoxnak, amit onnan elindítasz és náluk még nincs meg. Így legközelebb már onnan indulhat, neked és másnak is.":
-    "If you turn on the upload for a tracker, the server hands over to TorBox what you start from there and they do not have yet. So next time it may start from there, for you and for others.",
   "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.":
     "If you have a TorBox subscription, videos that they already have start at once, and take no space on your server.",
-  "A szerver fel is töltheti azt, amit elindítasz és náluk még nincs meg. Ez trackerenként kapcsolható be; érdemes utánajárni, hogy az adott tracker megengedi-e.":
-    "The server can also upload what you start and they do not have yet. This can be turned on for each tracker; it is worth finding out whether the tracker allows it.",
-  "Honnan töltsön fel a TorBoxra?": "From where should it upload to TorBox?",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",
   "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",

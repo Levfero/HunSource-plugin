@@ -43,7 +43,7 @@ are at the end of `server/pyproject.toml`.
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
 | `areas/vpn` | the tunnel for the torrent traffic, and the next server if one does not answer | torrents, trackers |
-| `areas/cloud` | what TorBox has, reading it from there, and giving new torrents to it | who is watching, storage |
+| `areas/cloud` | what TorBox has, and reading it from there | who is watching, storage |
 | `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
 | `areas/accounts` | users, passwords, logging in, API keys | everything else |
 | `core` | settings, database, cache, errors, logging | any of the areas |

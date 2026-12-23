@@ -184,7 +184,6 @@ ADMIN_ONLY = [
     ("PUT", "/settings/retention"),
     ("PUT", "/settings/tmdb"),
     ("PUT", "/settings/torbox"),
-    ("PUT", "/settings/torbox/uploads"),
     ("GET", "/log"),
     ("GET", "/backups"),
     ("POST", "/backups"),
@@ -497,7 +496,6 @@ def test_settings_survive_a_restart(run_server, catalogs):
             "connection": {"port": None, "forwards_port": False, "encryption": "allowed", "utp": True},
             "has_tmdb_key": False,
             "has_torbox_key": False,
-            "torbox_uploads": [],
         }
         browser("PUT", "/settings/retention", 422, {"keep_days": -1, "max_storage_gb": None})
         browser("PUT", "/settings/retention", 204, {"keep_days": None, "max_storage_gb": None})
