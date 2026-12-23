@@ -31,8 +31,13 @@ A change is done when `python scripts/check.py` passes.
 | :--- | :--- |
 | New tracker | one new file: `server/hunsource/areas/discovery/trackers/<name>.py`, modelled on `ncore.py` |
 | Searching, filtering, ranking | a new step in `discovery/_steps.py`, called from `find` in `_service.py` |
+| Tracker accounts: adding, saving, their settings | `discovery/_accounts.py` |
+| Stored `.torrent` files, and languages from the details pages | `discovery/_library.py` |
 | Season and episode numbers in names | `discovery/_numbering.py`, with a row for each case in `test_episode_picking.py` |
 | Which file of a torrent to play | `discovery/_picking.py`, with the real torrent as a case in `test_episode_picking.py` |
+| What a player gets for a video, in which order, and why not everything | `adapters/results.py`, for every player; `areas/preferences/_arrange.py` |
+| The storage card at the end of the stream list | `adapters/storage_card.py` |
+| The storage limit of a user | `areas/retention/_quota.py` |
 | Which subtitle files belong to a video | `discovery/_subtitles.py` |
 | Labels and formats of subtitles | `areas/subtitles` |
 | Languages from a tracker's details page | `details` in the tracker's file, and `discovery/_tracks.py` |
@@ -53,6 +58,7 @@ A change is done when `python scripts/check.py` passes.
 | Who is watching what | `playback/_history.py` |
 | New player or API | a new adapter in `server/hunsource/adapters`, connected in `startup.py` |
 | New page | `web/src/pages/<name>.tsx`, and a line in `GROUPS` in `web/src/app.tsx`, with an icon from `icons.tsx` |
+| A field, a form or a question on a page | `web/src/ui.tsx`; searching in a list: `web/src/filters.tsx` |
 | Longer explanation of a setting | a `Help` (`web/src/puli.tsx`) as the `aside` of its `Card` |
 | API of the pages | `adapters/web`; a new address also has to be listed in `test_web.py`, with who may use it, and new `GET` endpoints or response fields added to `web/src/demo.ts` |
 | Interactive demo of the admin UI | `web/src/demo.ts` (built from `web/` into `site/dist/demo` during `site` build) |
@@ -74,11 +80,13 @@ A change is done when `python scripts/check.py` passes.
 - No module-level state. Every object is created in `startup.py` and passed to its users as a parameter.
 - Areas know nothing about HTTP: they raise the errors in `core/errors.py`, and `adapters/errors.py` picks the status
   code.
-- Every wait on the network has a time limit, and every cache has a size limit.
+- Every wait on the network has a time limit, and every cache has a size limit: use `Cache` or `Latest` from `core/cache.py`.
+- Background work goes through `core/tasks.py`, so that it always has an owner that ends it.
+- Before writing a helper, look at the table under *What several places need is written once* in `docs/decisions.md`.
 - Passwords, cookies, keys, tokens and download addresses must never appear in logs, error messages or a `repr`.
 - A bug fix starts with a failing test. Test playback with a real torrent (`tests/swarm.py`), not with a stand-in for
   libtorrent.
-- Tests must not call a live tracker.
+- Tests must not call a live tracker. What several test files need is in a module without `test_`, e.g. `tests/browser.py`.
 - Documentation, comments, docstrings and commit messages are in English. The description of a pull request is in
   Hungarian.
 - What the program shows is written in Hungarian in the code, and its English translation is in `core/english.py` or
