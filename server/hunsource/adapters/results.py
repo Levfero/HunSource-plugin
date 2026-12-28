@@ -13,7 +13,6 @@ from hunsource.core.texts import Text
 
 # A torrent found by its name can be anything, so it is not for users with an age limit.
 NO_AGE_RATING = Text("Ennek nem ismert a korhatára, ezért nálad nem játszható le.")
-NOT_YOUR_TRACKER = Text("Ez a tracker nálad nem érhető el.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,10 +37,10 @@ async def results_for(
     `is_chosen`: they picked this very torrent, whatever their preferences say. `notes` are the problems that
     only the caller knows about.
     """
-    in_cloud = await playback.in_cloud(found.sources)
+    in_cloud = await playback.in_cloud(user, found.sources)
     findings = found if is_chosen else arrange(found, wanted, in_cloud)
     problems = findings.problems + notes
-    if storage_problem := await retention.storage_problem():
+    if user.may_download and (storage_problem := await retention.storage_problem()):
         problems += (storage_problem,)
     choices = await playback.choices(user.id, findings.sources, in_cloud)
     fitting = _within_quota(choices, user, retention)

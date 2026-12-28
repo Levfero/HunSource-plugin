@@ -18,6 +18,7 @@ const USER = {
   max_storage_gb: null as number | null,
   used_storage_bytes: 0,
   allowed_trackers: null as string[] | null,
+  uses_cloud: true,
   addon_url: "http://szerver/api/kulcs/stremio/manifest.json",
 };
 const PREFERENCES = {
@@ -903,6 +904,21 @@ test("the age limit of a user is saved at once", async () => {
   fireEvent.click(screen.getByLabelText(/^Minden beállított tracker/));
   await waitFor(() =>
     expect(requests.at(-1)?.body).toMatchObject({ name: "bela", allowed_trackers: ["ncore"] }),
+  );
+});
+
+test("a user without trackers can still have TorBox", async () => {
+  const bela = { ...USER, id: "2", name: "bela", allowed_trackers: [] };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/users"] = () => ({ body: [bela] });
+  answers["GET /web/trackers"] = () => ({ body: [] });
+  answers["GET /web/settings"] = () => ({ body: { has_torbox_key: true } });
+  answers["PUT /web/users/2"] = (body) => ({ body });
+  open("/felhasznalok");
+  expect(await screen.findByText(/Most csak azt kapja, ami a TorBoxon megvan/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText(/^Használhatja a TorBoxot/));
+  await waitFor(() =>
+    expect(requests.at(-1)?.body).toMatchObject({ allowed_trackers: [], uses_cloud: false }),
   );
 });
 

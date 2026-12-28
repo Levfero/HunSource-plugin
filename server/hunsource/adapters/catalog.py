@@ -8,9 +8,11 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Request
 
 from hunsource.adapters.address import Addresses
-from hunsource.adapters.results import NO_AGE_RATING, NOT_YOUR_TRACKER
+from hunsource.adapters.reach import NOT_YOUR_TRACKER, reaches, search_for
+from hunsource.adapters.results import NO_AGE_RATING
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.discovery import Discovery, Listing
+from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import PreferenceStore
 from hunsource.areas.retention import Retention
 from hunsource.core.cache import Cache
@@ -71,6 +73,7 @@ def catalog_router(
     accounts: Accounts,
     preferences: PreferenceStore,
     discovery: Discovery,
+    playback: Playback,
     retention: Retention,
     addresses: Addresses,
 ) -> APIRouter:
@@ -97,7 +100,7 @@ def catalog_router(
         text = extra_of(request).get("search", "").strip() if extra else ""
         if catalog_id != _SEARCH or not text or user.max_age is not None or not wanted.player_search:
             return {"metas": []}
-        found = await discovery.search(text, series=kind == "series", allowed_trackers=user.allowed_trackers)
+        found = await search_for(user, text, discovery, playback, series=kind == "series")
         return {"metas": [_card(listing, addresses.of(request)) for listing in found]}
 
     @router.get("/meta/{kind}/{meta_id}.json")
@@ -107,9 +110,9 @@ def catalog_router(
             raise Forbidden(NO_AGE_RATING)
         if (parsed := parse_torrent_id(meta_id)) is None:
             raise InvalidRequest("Ismeretlen azonosító.")
-        if not user.allows_tracker(parsed[0]):
-            raise Forbidden(NOT_YOUR_TRACKER)
         listing = await discovery.listing(parsed[0], parsed[1])
+        if not await reaches(user, listing, playback):
+            raise Forbidden(NOT_YOUR_TRACKER)
         return {"meta": _page(listing, addresses.of(request))}
 
     return router

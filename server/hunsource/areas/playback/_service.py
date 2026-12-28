@@ -5,8 +5,9 @@ from contextlib import aclosing
 from dataclasses import dataclass
 from functools import partial
 
+from hunsource.areas.accounts import User
 from hunsource.areas.cloud import Cloud, CloudFile
-from hunsource.areas.discovery import Discovery, Source
+from hunsource.areas.discovery import Discovery, Listing, Source
 from hunsource.areas.engine import Engine, Torrent, TorrentFile, read_torrent
 from hunsource.areas.playback._history import History, Playing, Viewing, Watched
 from hunsource.areas.playback._links import LinkSigner, Target
@@ -54,6 +55,7 @@ class _Opened:
     file: TorrentFile
     requested: ByteRange
     viewing: Viewing | None  # if this is the video that the user is watching
+    may_download: bool  # if not, it can only come from the cloud
     owner: str | None  # whose torrent it is going to be if it is a new one
     max_storage_gb: int | None
     preload_next: bool
@@ -89,10 +91,19 @@ class Playback:
         played = await self._history.now_playing(viewer, sources, _WAIT_FOR_START_SECONDS)
         return sources[played] if played else None
 
-    async def in_cloud(self, sources: Collection[Source]) -> frozenset[str]:
-        """The info hashes of those that would be played from the cloud."""
+    def may_use_cloud(self, user: User) -> bool:
+        return user.uses_cloud and self._cloud.is_on
+
+    async def in_cloud(self, user: User, found: Collection[Source | Listing]) -> frozenset[str]:
+        """The info hashes of those that this user would play from the cloud."""
+        if not self.may_use_cloud(user):
+            return frozenset()
         return await self._cloud.known(
-            {source.info_hash for source in sources if not self._engine.has_torrent(source.info_hash)}
+            {
+                item.info_hash
+                for item in found
+                if not (user.allows_tracker(item.tracker_id) and self._engine.has_torrent(item.info_hash))
+            }
         )
 
     async def choices(
@@ -102,7 +113,9 @@ class Playback:
         last_used = await self._history.last_used(viewer, {source.info_hash for source in sources})
         choices: list[Choice] = []
         for source in sources:
-            done = self._engine.file_done(source.info_hash, source.file.index)
+            is_in_cloud = source.info_hash in in_cloud
+            # It may be on the disk too, but not for a user who may not use its tracker.
+            done = 0 if is_in_cloud else self._engine.file_done(source.info_hash, source.file.index)
             percent = _downloaded_percent(done, source.file.size)
             choices.append(
                 Choice(
@@ -110,7 +123,7 @@ class Playback:
                     downloaded=percent == 100,
                     last_used=source.info_hash == last_used,
                     downloaded_percent=percent,
-                    in_cloud=source.info_hash in in_cloud,
+                    in_cloud=is_in_cloud,
                 )
             )
         return sorted(
@@ -150,15 +163,20 @@ class Playback:
         max_streams: int | None = None,
         max_storage_gb: int | None = None,
         allowed_trackers: Collection[str] | None = None,
+        uses_cloud: bool = True,
         preload_next: bool = True,
     ) -> Media:
         """The file behind the link. `viewer` is the user if this is the video they are watching.
 
         For anything else, `started_by` tells whose torrent it is going to be if it is a new one. Its size
         is only checked if the whole torrent has to be downloaded for it: a subtitle alone is tiny.
+
+        What is on a tracker that is not allowed can only come from the cloud, even if it is on the disk.
         """
         target = self._links.read(token)
-        if allowed_trackers is not None and target.tracker_id not in allowed_trackers:
+        may_download = allowed_trackers is None or target.tracker_id in allowed_trackers
+        uses_cloud = uses_cloud and self._cloud.is_on
+        if not may_download and not uses_cloud:
             raise Forbidden("Ez a tracker nálad nem érhető el.")
         torrent = await self._torrent(target)
         if not 0 <= target.file_index < len(torrent.files):
@@ -174,15 +192,16 @@ class Playback:
             file,
             requested,
             viewing,
+            may_download=may_download,
             owner=viewer or started_by,
             max_storage_gb=max_storage_gb,
             preload_next=preload_next,
         )
         # What is on the server stays there: its tracker counts it as ours.
-        is_here = self._engine.has_torrent(torrent.info_hash)
-        in_cloud = None if is_here else await self._cloud.find(torrent, file)
+        is_here = may_download and self._engine.has_torrent(torrent.info_hash)
+        in_cloud = await self._cloud.find(torrent, file) if uses_cloud and not is_here else None
         if in_cloud is None:
-            await self._check_space(opened)
+            await self._check_download(opened)
         if viewing:
             await self._history.started(viewing, torrent, file)
         read = (
@@ -195,8 +214,10 @@ class Playback:
     async def _torrent(self, target: Target) -> Torrent:
         return read_torrent(await self._discovery.torrent_file(target.tracker_id, target.torrent_id))
 
-    async def _check_space(self, opened: _Opened) -> None:
-        """Raises an error if this file may not be downloaded to the server."""
+    async def _check_download(self, opened: _Opened) -> None:
+        """Raises an error if this file may not come from the torrent."""
+        if not opened.may_download:
+            raise Forbidden("Ez most nem játszható le a TorBoxról, a trackere pedig nálad nem érhető el.")
         info_hash, tracker_id, file = opened.torrent.info_hash, opened.target.tracker_id, opened.file
         if not self._engine.has_file(info_hash, file.index, file.size) and (
             problem := await self._engine.storage_problem()
@@ -226,7 +247,7 @@ class Playback:
                         yield chunk
                 return
             except Unavailable:
-                await self._check_space(opened)
+                await self._check_download(opened)
             async with aclosing(self._read(opened, position)) as chunks:
                 async for chunk in chunks:
                     yield chunk

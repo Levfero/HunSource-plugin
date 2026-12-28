@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from hunsource.adapters.address import Addresses
+from hunsource.adapters.reach import find_for
 from hunsource.adapters.results import results_for
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Quality, Source
@@ -66,7 +67,7 @@ def kodi_router(
         if season is not None and episode is not None:
             media_id = MediaId("imdb", imdb_id, season, episode)
         wanted = await preferences.of(user.id)
-        found = await discovery.find(media_id, max_age=user.max_age, allowed_trackers=user.allowed_trackers)
+        found = await find_for(user, media_id, discovery, playback)
         results = await results_for(user, wanted, found, playback, retention)
         address = f"{addresses.of(request)}/api/{user.api_key}/stream"
         return {

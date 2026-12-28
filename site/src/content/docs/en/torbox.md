@@ -25,7 +25,20 @@ What starts from TorBox is marked with **⚡ TorBox** in the stream list. When s
 2. Copy your API key from the settings of TorBox.
 3. Paste it into **Server → TorBox**, and save it.
 
-The key is for the whole server, and every user uses it.
+The key is for the whole server, and every user uses it by default.
+
+## Users without a tracker
+
+On the **Users** page you can choose for everybody whether they may use TorBox. It works together with the [allowed trackers](../family/#allowed-trackers):
+
+| Tracker | TorBox | What does the user get? |
+| :--- | :--- | :--- |
+| allowed | on | everything, and what TorBox has starts from there |
+| allowed | off | everything, but always from the tracker |
+| not allowed | on | only what TorBox has |
+| not allowed | off | nothing |
+
+**Example:** if you allow no tracker for a friend, only TorBox, your server still looks for the movie on the trackers, but only shows them the results that TorBox already has. Nothing they do can start a download or seeding.
 
 ## What to expect
 

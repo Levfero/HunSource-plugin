@@ -28,6 +28,13 @@ ENGLISH: dict[str, str] = {
     "Nincs beállított tracker.": "No tracker is set up.",
     "Nincs engedélyezett tracker a fiókodhoz.": "No tracker is allowed for your account.",
     "Ez a tracker nálad nem érhető el.": "This tracker is not available for your account.",
+    "Amit találtam, az most nem játszható le a TorBoxról, a trackere pedig nálad nem érhető el.": (
+        "What was found cannot be played from TorBox right now, "
+        "and its tracker is not available for your account."
+    ),
+    "Ez most nem játszható le a TorBoxról, a trackere pedig nálad nem érhető el.": (
+        "This cannot be played from TorBox right now, and its tracker is not available for your account."
+    ),
     "Ismeretlen tracker: {tracker}": "Unknown tracker: {tracker}",
     "Nincs beállított fiók: {tracker}": "No account is set up: {tracker}",
     "A(z) {tracker} most nem érhető el.": "{tracker} is not available right now.",

@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 from fastapi import APIRouter, Request, Response
 
 from hunsource.adapters.address import Addresses
-from hunsource.adapters.results import NOT_YOUR_TRACKER
+from hunsource.adapters.reach import NOT_YOUR_TRACKER
 from hunsource.areas.accounts import Accounts
 from hunsource.areas.discovery import Discovery, Listing
 from hunsource.areas.metadata import MediaId

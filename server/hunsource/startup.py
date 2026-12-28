@@ -141,7 +141,12 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
     )
     app.include_router(
         catalog_router(
-            services.accounts, services.preferences, services.discovery, services.retention, addresses
+            services.accounts,
+            services.preferences,
+            services.discovery,
+            services.playback,
+            services.retention,
+            addresses,
         )
     )
     app.include_router(

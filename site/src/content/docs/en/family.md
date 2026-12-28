@@ -54,3 +54,5 @@ The **Users** and **Player** pages always show how much space each user's torren
 By default every user can use all configured trackers (**All configured trackers**). When turned off, you can pick individually which trackers that user may search and download from.
 
 **Example:** if you want to keep a tracker with strict ratio or seeding rules for yourself, simply uncheck it on other family members' cards. The restriction applies everywhere (Stremio, Nuvio, Kodi, catalogues, playback, subtitles and Torznab), and disallowed trackers are omitted from the status card at the bottom of their stream list as well.
+
+If the server has [TorBox](../torbox/#users-without-a-tracker), they still get what TorBox already has of the results of disallowed trackers. These start no download, and it can be turned off for each user.

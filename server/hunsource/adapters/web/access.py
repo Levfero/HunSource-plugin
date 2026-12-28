@@ -20,6 +20,7 @@ class UserView(BaseModel):
     max_storage_gb: int | None
     used_storage_bytes: int
     allowed_trackers: list[str] | None
+    uses_cloud: bool
     addon_url: str  # contains the user's key
 
 
@@ -34,6 +35,7 @@ def view(user: User, address: str, *, used_storage_bytes: int = 0) -> UserView:
         max_storage_gb=user.max_storage_gb,
         used_storage_bytes=used_storage_bytes,
         allowed_trackers=list(user.allowed_trackers) if user.allowed_trackers is not None else None,
+        uses_cloud=user.uses_cloud,
         addon_url=f"{address}/api/{user.api_key}/stremio/manifest.json",
     )
 

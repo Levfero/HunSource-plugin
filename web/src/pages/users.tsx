@@ -28,6 +28,8 @@ const AGES = [
 export function UsersPage({ user: me }: PageProps) {
   const users = api.useQuery("get", "/web/users");
   const trackers = api.useQuery("get", "/web/trackers");
+  const settings = api.useQuery("get", "/web/settings");
+  const hasTorBox = settings.data?.has_torbox_key ?? false;
   const configured = (trackers.data ?? []).filter((tracker) => tracker.username !== null);
   return (
     <Page
@@ -37,7 +39,13 @@ export function UsersPage({ user: me }: PageProps) {
       <Loaded query={users}>
         {(list) =>
           list.map((user) => (
-            <UserCard key={user.id} user={user} isMe={user.id === me.id} trackers={configured} />
+            <UserCard
+              key={user.id}
+              user={user}
+              isMe={user.id === me.id}
+              trackers={configured}
+              hasTorBox={hasTorBox}
+            />
           ))
         }
       </Loaded>
@@ -50,10 +58,12 @@ function UserCard({
   user,
   isMe,
   trackers,
+  hasTorBox,
 }: {
   user: User;
   isMe: boolean;
   trackers: Schemas["TrackerView"][];
+  hasTorBox: boolean;
 }) {
   const params = { path: { user_id: user.id } };
   const [showsPreferences, setShowsPreferences] = useState(false);
@@ -78,6 +88,7 @@ function UserCard({
           <StreamLimit user={user} />
           <StorageLimit user={user} />
           <TrackerAccess user={user} trackers={trackers} />
+          {hasTorBox && <TorBoxAccess user={user} />}
           <Result error={change.error} />
           <NewPassword user={user} />
           <details onToggle={(event) => setShowsPreferences(event.currentTarget.open)}>
@@ -292,6 +303,41 @@ function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["Trac
             />
           ))
         ))}
+      <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
+    </fieldset>
+  );
+}
+
+/** With no tracker allowed, this decides whether the user gets anything at all. */
+function TorBoxAccess({ user }: { user: User }) {
+  const { change, set } = useChange(user);
+  const onlyTorBox = user.uses_cloud && user.allowed_trackers?.length === 0;
+  return (
+    <fieldset className="options">
+      <div className="label-head">
+        <legend>TorBox</legend>
+        <Help about={t("Mit kap a felhasználó a TorBoxról?")}>
+          <p>
+            {t(
+              "Bekapcsolva azt is megkapja, ami csak a neki nem engedélyezett trackereken van fent, de csak akkor, ha a TorBoxon már megvan. Ezeket a szerver onnan játssza le: letöltés és seedelés nem indul miattuk.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Ha egyetlen trackert sem engedélyezel neki, akkor csak a TorBoxon meglévő videókat látja, és semmit sem tölthet le.",
+            )}
+          </p>
+        </Help>
+      </div>
+      <Check
+        label={t("Használhatja a TorBoxot")}
+        hint={t("Kikapcsolva minden a neki engedélyezett trackerekről indul.")}
+        checked={user.uses_cloud}
+        onChange={(uses_cloud) => set({ uses_cloud })}
+      />
+      {onlyTorBox && (
+        <p className="hint">{t("Most csak azt kapja, ami a TorBoxon megvan. Letöltést nem indíthat.")}</p>
+      )}
       <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
     </fieldset>
   );

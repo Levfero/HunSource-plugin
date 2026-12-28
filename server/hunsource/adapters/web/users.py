@@ -27,6 +27,7 @@ class UserChange(BaseModel):
     max_age: AgeLimit | None  # without a default, so that it cannot be lifted by accident
     max_storage_gb: int | None = Field(default=None, ge=1, le=1_000_000)
     allowed_trackers: list[str] | None = Field(default=None, max_length=50)  # none: all configured trackers
+    uses_cloud: bool = True  # also for what is only on the trackers that are not allowed
 
 
 class PasswordChange(BaseModel):
@@ -70,6 +71,7 @@ def users_router(
             max_age=change.max_age,
             max_storage_gb=change.max_storage_gb,
             allowed_trackers=change.allowed_trackers,
+            uses_cloud=change.uses_cloud,
         )
         return view(
             await accounts.change(user_id, change.name, rights),
