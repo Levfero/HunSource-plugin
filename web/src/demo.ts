@@ -26,6 +26,7 @@ const ANNA: Schemas["UserView"] = {
   max_storage_gb: null,
   used_storage_bytes: Math.round(35.8 * GB),
   allowed_trackers: null,
+  uses_cloud: true,
   addon_url: `${DEMO_HOST}/api/demo-anna-key/stremio/manifest.json`,
 };
 
@@ -39,6 +40,7 @@ const BENCE: Schemas["UserView"] = {
   max_storage_gb: 50,
   used_storage_bytes: Math.round(18.4 * GB),
   allowed_trackers: ["ncore"],
+  uses_cloud: true,
   addon_url: `${DEMO_HOST}/api/demo-bence-key/stremio/manifest.json`,
 };
 

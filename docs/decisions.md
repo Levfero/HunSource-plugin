@@ -330,6 +330,12 @@ not hide it. Users who care more about something else can put that first, or use
 The video goes through the server instead of redirecting the player. Only so can the torrent take over, and the history and the
 limits work for it as for everything else. The price is that watching from outside still uses the upload of the home network.
 
+A tracker that is not allowed for a user means that nothing may be downloaded or seeded there because of them. Playing from
+TorBox does neither, so such trackers are searched for them too, and what TorBox has is shown. This is a right of its own
+(`uses_cloud`), on by default. The rule is in two places on purpose: `adapters/reach.py` decides what is shown, and
+`Playback.open` what is served, because players keep old links. For these users even a torrent on the disk is read from TorBox,
+otherwise their playback would upload under the account of a tracker that they may not use.
+
 Nothing is uploaded there. It would need the `.torrent` file, with the key of the user's tracker account in it.
 
 There is one key for the server, given by the administrator, like the tracker accounts.

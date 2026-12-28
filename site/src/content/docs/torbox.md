@@ -25,7 +25,20 @@ Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. A seed
 2. A TorBox beállításai között másold ki az API-kulcsodat.
 3. Illeszd be a **Szerver → TorBox** mezőbe, és mentsd el.
 
-A kulcs az egész szerverre szól, minden felhasználó ezt használja.
+A kulcs az egész szerverre szól, alapból minden felhasználó ezt használja.
+
+## Felhasználó tracker nélkül
+
+A **Felhasználók** oldalon mindenkinél külön beállíthatod, hogy használhatja-e a TorBoxot. Ez az [engedélyezett trackerekkel](../family/#engedélyezett-trackerek) együtt dönt:
+
+| Tracker | TorBox | Mit kap a felhasználó? |
+| :--- | :--- | :--- |
+| engedélyezett | be | mindent, és ami a TorBoxon megvan, onnan indul |
+| engedélyezett | ki | mindent, de mindig a trackerről |
+| nem engedélyezett | be | csak azt, ami a TorBoxon megvan |
+| nem engedélyezett | ki | semmit |
+
+**Példa:** ha egy barátodnak egyetlen trackert sem engedélyezel, de a TorBoxot igen, akkor a szervered ugyanúgy megkeresi neki a filmet a trackereken, de csak a TorBoxon már meglévő találatokat mutatja meg. Letöltést és seedelést semmivel sem tud elindítani.
 
 ## Mire számíts?
 

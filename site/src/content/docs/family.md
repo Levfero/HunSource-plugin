@@ -54,3 +54,5 @@ A **Felhasználók** és a **Lejátszó** oldalon mindig látszik, mennyi tárhe
 Alapból minden felhasználó az összes beállított trackert használja (**Minden beállított tracker**). Ha kikapcsolod, egyenként kijelölheted, mely trackerekről kereshet és tölthet le az adott felhasználó.
 
 **Példa:** ha egy különösen szigorú arány- vagy seed-szabályzatú trackert csak magadnak szeretnél megtartani, a többi családtagnál egyszerűen vedd ki mellőle a pipát. A tiltás minden felületre érvényes (Stremio, Nuvio, Kodi, katalógus, lejátszás, feliratok és Torznab is), és a forráslista alján lévő állapotkártyán sem jelenik meg nekik a letiltott tracker.
+
+Ha van [TorBox](../torbox/#felhasználó-tracker-nélkül) a szerveren, a letiltott trackerek találataiból is megkapja azt, ami a TorBoxon már megvan. Ezekhez nem indul letöltés, és felhasználónként kikapcsolható.

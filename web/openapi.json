@@ -1625,6 +1625,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "uses_cloud": {
+            "default": true,
+            "title": "Uses Cloud",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1706,6 +1711,10 @@
           "used_storage_bytes": {
             "title": "Used Storage Bytes",
             "type": "integer"
+          },
+          "uses_cloud": {
+            "title": "Uses Cloud",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1718,6 +1727,7 @@
           "max_storage_gb",
           "used_storage_bytes",
           "allowed_trackers",
+          "uses_cloud",
           "addon_url"
         ],
         "title": "UserView",

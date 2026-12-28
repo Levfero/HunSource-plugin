@@ -577,7 +577,7 @@ async def test_database_of_the_previous_version_is_kept(tmp_path):
         (Policy(keep_days=30, max_storage_gb=500), Policy(keep_days=30, max_storage_gb=500)),
     ],
 )
-async def test_update_does_not_shorten_the_stay_of_the_torrents(tmp_path, chosen, expected):
+async def test_update_does_not_shorten_the_stay_of_the_torrents(tmp_path, monkeypatch, chosen, expected):
     """14 days were the default until this step, and only stored once somebody had saved the settings."""
     before = next(
         i for i, step in enumerate(MIGRATIONS) if any("'Policy'" in statement for statement in step)
@@ -592,9 +592,30 @@ async def test_update_does_not_shorten_the_stay_of_the_torrents(tmp_path, chosen
     old = sqlite3.connect(path)
     old.execute(f"PRAGMA user_version = {before}")
     old.close()
+    monkeypatch.setattr("hunsource.core.db.MIGRATIONS", MIGRATIONS[: before + 1])  # the later ones are done
     db = Database(path)
     db.prepare()
     assert await SettingsStore(db).load(Policy) == expected
+    db.close()
+
+
+@pytest.mark.anyio
+async def test_update_lets_everybody_go_on_using_the_cloud(tmp_path):
+    before = next(i for i, step in enumerate(MIGRATIONS) if "uses_cloud" in step[0])
+    path = tmp_path / "hunsource.db"
+    db = Database(path)
+    db.prepare()
+    anna = await Accounts(db).create("anna")
+    db.close()
+    old = sqlite3.connect(path)
+    old.execute("ALTER TABLE users DROP COLUMN uses_cloud")
+    old.execute(f"PRAGMA user_version = {before}")
+    old.commit()
+    old.close()
+    db = Database(path)
+    db.prepare()
+    assert await Accounts(db).get(anna.id) == anna
+    assert anna.uses_cloud
     db.close()
 
 

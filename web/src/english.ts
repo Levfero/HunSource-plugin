@@ -316,6 +316,16 @@ export const ENGLISH = {
   "Üresen nincs korlát. Teljes letöltésű trackernél az egész torrent, egyébként a letöltött rész számít bele.":
     "No limit if empty. Whole-download trackers count the entire torrent; otherwise what has been downloaded counts.",
   "Engedélyezett trackerek": "Allowed trackers",
+  "Mit kap a felhasználó a TorBoxról?": "What does the user get from TorBox?",
+  "Bekapcsolva azt is megkapja, ami csak a neki nem engedélyezett trackereken van fent, de csak akkor, ha a TorBoxon már megvan. Ezeket a szerver onnan játssza le: letöltés és seedelés nem indul miattuk.":
+    "When turned on, they also get what is only on the trackers not allowed for them, but only if TorBox already has it. The server plays these from there: they start no download and no seeding.",
+  "Ha egyetlen trackert sem engedélyezel neki, akkor csak a TorBoxon meglévő videókat látja, és semmit sem tölthet le.":
+    "If you allow no tracker at all, they only see the videos that TorBox has, and cannot download anything.",
+  "Használhatja a TorBoxot": "May use TorBox",
+  "Kikapcsolva minden a neki engedélyezett trackerekről indul.":
+    "When turned off, everything starts from the trackers allowed for them.",
+  "Most csak azt kapja, ami a TorBoxon megvan. Letöltést nem indíthat.":
+    "Now they only get what TorBox has. They cannot start a download.",
   "Minden beállított tracker": "All configured trackers",
   "Kikapcsolva megadhatod, mely trackerekről kereshet és tölthet le.":
     "When turned off, you can choose which trackers this user may search and download from.",

@@ -17,7 +17,8 @@ from hunsource.adapters.catalog import (
     extra_of,
     parse_torrent_id,
 )
-from hunsource.adapters.results import NO_AGE_RATING, NOT_YOUR_TRACKER, results_for
+from hunsource.adapters.reach import find_chosen, find_for
+from hunsource.adapters.results import NO_AGE_RATING, results_for
 from hunsource.adapters.storage_card import describe_storage
 from hunsource.areas.accounts import Accounts, User
 from hunsource.areas.cards import draw
@@ -118,10 +119,10 @@ def stremio_router(
         user = await accounts.by_api_key(api_key)
         base_url = addresses.of(request)
         wanted = await preferences.of(user.id)
-        everything = await _find_for_user(discovery, user, media_id)
+        everything = await _find(discovery, playback, user, media_id)
         notes = (
             (Text("A VPN most nem kapcsolódik: új letöltés nem indul, csak az megy, ami már megvan."),)
-            if vpn.blocks_traffic
+            if vpn.blocks_traffic and user.may_download
             else ()
         )
         # What was chosen by name is wanted, whatever the preferences say.
@@ -135,7 +136,7 @@ def stremio_router(
             for choice in results.choices
         ]
         shown += [_note("⚠️", problem.to(wanted.text_language), base_url) for problem in results.problems]
-        if results.choices and wanted.show_storage and not results.has_hidden:
+        if results.choices and wanted.show_storage and user.may_download and not results.has_hidden:
             storage = await describe_storage(user, retention, discovery, wanted.text_language)
             shown.append(_note("💾", storage, base_url))
         return {"streams": shown}
@@ -146,7 +147,7 @@ def stremio_router(
         request: Request, api_key: str, media_type: MediaType, media_id: str, extra: str = ""
     ) -> dict[str, list[dict[str, str]]]:
         user = await accounts.by_api_key(api_key)
-        findings = await _find_for_user(discovery, user, media_id)
+        findings = await _find(discovery, playback, user, media_id)
         # Subtitles of a different release would be out of sync, so nothing is better than a guess.
         played = _find_played(findings.sources, request) or await playback.now_playing(
             user.id, findings.sources
@@ -200,16 +201,12 @@ def _parse_media_id(text: str) -> MediaId:
     raise InvalidRequest("Ismeretlen médiaazonosító.")
 
 
-async def _find_for_user(discovery: Discovery, user: User, media_id: str) -> Findings:
+async def _find(discovery: Discovery, playback: Playback, user: User, media_id: str) -> Findings:
     if chosen := parse_torrent_id(media_id):
         if user.max_age is not None:
             return Findings((), (NO_AGE_RATING,))
-        if not user.allows_tracker(chosen[0]):
-            return Findings((), (NOT_YOUR_TRACKER,))
-        return await discovery.find_listed(*chosen)
-    return await discovery.find(
-        _parse_media_id(media_id), max_age=user.max_age, allowed_trackers=user.allowed_trackers
-    )
+        return await find_chosen(user, chosen, discovery, playback)
+    return await find_for(user, _parse_media_id(media_id), discovery, playback)
 
 
 def _token(playback: Playback, source: Source) -> str:

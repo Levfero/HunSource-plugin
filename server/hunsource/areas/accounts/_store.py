@@ -18,6 +18,7 @@ class UserRow(Table):
     max_age: Mapped[int | None] = mapped_column(default=None)
     max_storage_gb: Mapped[int | None] = mapped_column(default=None)
     allowed_trackers: Mapped[str | None] = mapped_column(default=None)  # comma-separated IDs; none: all
+    uses_cloud: Mapped[bool] = mapped_column(default=True)
 
 
 class SessionRow(Table):

@@ -39,6 +39,7 @@ def media_router(
             max_streams=user.max_streams,
             max_storage_gb=user.max_storage_gb,
             allowed_trackers=user.allowed_trackers,
+            uses_cloud=user.uses_cloud,
             preload_next=wanted.preload_next,
         )
         return _serve(request, media, has_range=range_header is not None)
@@ -53,7 +54,9 @@ def media_router(
     ) -> Response:
         user = await accounts.by_api_key(api_key)
         if request.method == "HEAD":  # must not start a download
-            await playback.open(token, None, allowed_trackers=user.allowed_trackers)
+            await playback.open(
+                token, None, allowed_trackers=user.allowed_trackers, uses_cloud=user.uses_cloud
+            )
             return Response(media_type=_content_type(file_name))
         content = await subtitles.open(
             token,
@@ -63,6 +66,7 @@ def media_router(
             may_borrow=(await preferences.of(user.id)).borrow_subtitles,
             max_storage_gb=user.max_storage_gb,
             allowed_trackers=user.allowed_trackers,
+            uses_cloud=user.uses_cloud,
         )
         if not isinstance(content, bytes):
             return _serve(request, content, has_range=range_header is not None)

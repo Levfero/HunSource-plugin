@@ -60,4 +60,5 @@ MIGRATIONS: list[list[str]] = [
         SELECT 'Policy', '{"keep_days":14,"max_storage_gb":null,"cleanup_hour":4}'
         WHERE EXISTS (SELECT 1 FROM users)""",
     ],
+    ["ALTER TABLE users ADD COLUMN uses_cloud BOOLEAN NOT NULL DEFAULT 1"],
 ]

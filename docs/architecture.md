@@ -64,7 +64,8 @@ are at the end of `server/pyproject.toml`.
    results without them are looked up for at most 2 seconds; the rest arrives in the background.
 7. So far the result is the same for everybody, so it can be shared. From here `adapters/results.py` goes on, for Stremio, Nuvio
    and Kodi alike: `Playback.in_cloud` asks which ones TorBox has, and `arrange` leaves out what this user does not want to
-   see, and sorts the rest by their preferences.
+   see, and sorts the rest by their preferences. For a user with fewer trackers, `adapters/reach.py` has searched the others
+   as well, and kept what TorBox has.
 8. `Playback.choices` puts downloaded torrents first, then the one this user watched last. What does not fit in the user's
    storage limit is left out, with an explanation.
 9. `Playback.token` gives every result a signed link.

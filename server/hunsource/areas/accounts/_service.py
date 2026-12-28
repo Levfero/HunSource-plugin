@@ -34,6 +34,11 @@ class User:
     max_age: AgeLimit | None = None  # only gets what is known to be meant for this age too
     max_storage_gb: int | None = None  # maximum space their torrents may take on the disk
     allowed_trackers: tuple[str, ...] | None = None  # none: every configured tracker
+    uses_cloud: bool = True  # also gets from the cloud what only the other trackers have
+
+    @property
+    def may_download(self) -> bool:
+        return self.allowed_trackers is None or bool(self.allowed_trackers)
 
     def allows_tracker(self, tracker_id: str) -> bool:
         return self.allowed_trackers is None or tracker_id in self.allowed_trackers
@@ -48,6 +53,7 @@ class Rights:
     max_age: AgeLimit | None = None
     max_storage_gb: int | None = None
     allowed_trackers: Sequence[str] | None = None
+    uses_cloud: bool = True
 
 
 class Accounts:
@@ -102,6 +108,7 @@ class Accounts:
             row.max_age = rights.max_age
             row.max_storage_gb = rights.max_storage_gb
             row.allowed_trackers = _join_trackers(rights.allowed_trackers)
+            row.uses_cloud = rights.uses_cloud
 
         return await self._change(user_id, change)
 
@@ -237,6 +244,7 @@ def _user(row: UserRow) -> User:
         max_age=cast("AgeLimit | None", row.max_age),
         max_storage_gb=row.max_storage_gb,
         allowed_trackers=_parse_trackers(row.allowed_trackers),
+        uses_cloud=row.uses_cloud,
     )
 
 
