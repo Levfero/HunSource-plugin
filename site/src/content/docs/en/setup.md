@@ -9,7 +9,7 @@ The page starts in Hungarian. You can switch to English on the login page, or at
 
 ## 1. Tracker accounts
 
-On the **Trackers** page choose the tracker from the **Add a tracker** list, then enter your name and password. The server logs in at once, and only saves them if that worked. Your passwords stay on your own server.
+On the **Trackers** page choose the tracker from the list of the **New tracker** card, then enter your name and password. The server logs in at once, and only saves them if that worked. Your passwords stay on your own server.
 
 Below it are only the trackers that you have already set up. You can change or remove the account there.
 

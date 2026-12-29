@@ -357,7 +357,7 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
   answers["PUT /web/trackers/ncore"] = () => ({ status: 401, body: { detail: "Az nCore nem fogadta el." } });
   open("/trackerek");
   // Until it is chosen, there is nothing about it but its name in the list.
-  const list = await screen.findByLabelText("Új tracker felvétele");
+  const list = await screen.findByLabelText("Melyik trackeren van fiókod?");
   expect(screen.queryByRole("link", { name: "nCore" })).toBeNull();
   fireEvent.change(list, { target: { value: "ncore" } });
   const siteLink = screen.getByRole("link", { name: "nCore" });
@@ -395,7 +395,7 @@ test("a new tracker gets its card when its account is saved", async () => {
     return {};
   };
   open("/trackerek");
-  const list = await screen.findByLabelText<HTMLSelectElement>("Új tracker felvétele");
+  const list = await screen.findByLabelText<HTMLSelectElement>("Melyik trackeren van fiókod?");
   expect([...list.options].map((option) => option.text)).toEqual(["Válassz a listából…", "iNSANE"]);
   expect(screen.getAllByText(/^Fiók: /)).toHaveLength(1);
 
@@ -407,7 +407,7 @@ test("a new tracker gets its card when its account is saved", async () => {
   fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "titok" } });
   click("Belépés és mentés");
   expect(await screen.findByText("Fiók: bela")).toBeTruthy();
-  expect(screen.queryByLabelText("Új tracker felvétele")).toBeNull(); // no other is left
+  expect(screen.queryByLabelText("Melyik trackeren van fiókod?")).toBeNull(); // no other is left
 });
 
 test("where only a person can log in, the cookie of the browser is asked for", async () => {

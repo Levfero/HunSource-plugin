@@ -237,7 +237,8 @@ export const ENGLISH = {
   "Ugyanolyan titok, mint a jelszó. Ha kilépsz az oldalról a böngészőben, ez is érvényét veszti.":
     "It is a secret like the password. If you log out of the site in the browser, it becomes invalid too.",
   "Fiók módosítása": "Change account",
-  "Új tracker felvétele": "Add a tracker",
+  "Új tracker": "New tracker",
+  "Melyik trackeren van fiókod?": "Which tracker do you have an account on?",
   "Válassz a listából…": "Choose from the list…",
   Eltávolítás: "Remove",
   "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.":

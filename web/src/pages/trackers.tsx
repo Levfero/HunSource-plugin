@@ -53,22 +53,20 @@ function NewTracker({ trackers }: { trackers: Tracker[] }) {
     return null;
   }
   return (
-    <Card>
-      <div className="row">
-        <Field label={t("Új tracker felvétele")}>
-          {(field) => (
-            <Select
-              {...field}
-              options={[
-                { value: "", label: t("Válassz a listából…") },
-                ...trackers.map((tracker) => ({ value: tracker.id, label: tracker.name })),
-              ]}
-              value={chosen?.id ?? ""}
-              onChange={setId}
-            />
-          )}
-        </Field>
-      </div>
+    <Card title={t("Új tracker")}>
+      <Field label={t("Melyik trackeren van fiókod?")}>
+        {(field) => (
+          <Select
+            {...field}
+            options={[
+              { value: "", label: t("Válassz a listából…") },
+              ...trackers.map((tracker) => ({ value: tracker.id, label: tracker.name })),
+            ]}
+            value={chosen?.id ?? ""}
+            onChange={setId}
+          />
+        )}
+      </Field>
       {chosen && (
         <>
           <SiteLink tracker={chosen} />

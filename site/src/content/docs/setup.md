@@ -7,7 +7,7 @@ A HunSource kezelőoldalán dolgozol végig, például: `http://192.168.1.10:707
 
 ## 1. Trackerfiókok
 
-A **Trackerek** oldalon az **Új tracker felvétele** listából válaszd ki a trackert, majd írd be a neved és a jelszavad. A szerver rögtön belép, és csak akkor menti el, ha sikerült. A jelszavaid a saját szervereden maradnak.
+A **Trackerek** oldalon az **Új tracker** kártyán válaszd ki a listából a trackert, majd írd be a neved és a jelszavad. A szerver rögtön belép, és csak akkor menti el, ha sikerült. A jelszavaid a saját szervereden maradnak.
 
 Alatta csak azok a trackerek látszanak, amelyeket már beállítottál. Itt módosíthatod vagy távolíthatod el a fiókot.
 
