@@ -82,7 +82,7 @@ def test_what_is_found_by_name_in_time_is_shown(run_server, ncore, catalogs, lat
     late.append("2")
     catalogs.cinemeta(SHOW, "Film")
     for number in range(1, 5):
-        ncore.add(str(number), torrent_file(f"Film.{number}", [f"film.{number}.mkv"]), imdb_id=None)
+        ncore.add(str(number), torrent_file(f"Film.CD{number}", [f"film.{number}.mkv"]), imdb_id=None)
     with run_server() as server:
         assert names(server.streams("movie", SHOW)) == ["film.1.mkv", "film.3.mkv", "film.4.mkv"]
 
@@ -181,7 +181,45 @@ def test_queries(media, expected):
         ("Avengers.Endgame.2019", Media((), ("Avengers: Endgame",), year=2019), True),
         ("Bosszuallok.2019.HUN", Media((), ("Bosszúállók: Végjáték",), year=2019), True),
         ("Dunes.of.Mars.2021", Media((), ("Dune",), year=2021), False),
-        ("A.Dune.utan", Media((), ("Dune",)), True),
+        ("A.Dune.1080p", Media((), ("Dune",)), True),
+        ("A.Dune.utan", Media((), ("Dune",)), False),
+        # Without a year, a short title has to stand on its own.
+        ("Ultraman - S01E08 - The Lawless Monster Zone 1080p", Media((), ("The Lawless",), year=1950), False),
+        ("The.Lawless.1950.1080p.WEB-DL", Media((), ("The Lawless",), year=1950), True),
+        ("Freaks.and.Geeks.720p", Media((), ("Freaks",), year=1932), False),
+        ("Horror.of.Dracula.720p", Media((), ("Dracula",), year=1931), False),
+        ("Dracula.720p.BluRay", Media((), ("Dracula",), year=1931), True),
+        ("It.Follows.720p", Media((), ("It",), year=2017), False),
+        ("A hajsza 720p", Media((), ("A hajsza",), year=2012), True),
+        ("Hajsza.mkv", Media((), ("A hajsza",), year=2012), True),
+        ("Hajsza a gyémántokért", Media((), ("A hajsza",), year=2012), False),
+        ("The Chase - A hajsza 1080p", Media((), ("A hajsza",), year=2012), True),
+        ("Visszavágó [rendezői változat] 1080p", Media((), ("Visszavágó",), year=1987), True),
+        ("The.Wild.Robot.2160p.UHD", Media((), ("The Wild Robot",), year=2024), True),
+        ("Bud.Spencer.Piedone.A.Zsaru.XviD.Hun", Media((), ("Piedone, a zsaru",), year=1973), True),
+        ("Bud.Spencer.Piedone.Egyiptomban.XviD", Media((), ("Piedone Egyiptomban",), year=1980), True),
+        ("Hajszál híján szeretem", Media((), ("Hajszál híján",), year=1999), False),
+        ("Dracula.Blu-Ray.1080p", Media((), ("Dracula",), year=1931), True),
+        # Another part is another movie, but the wanted one may have a number too.
+        ("Shrek.2.DVDRip.Hun", Media((), ("Shrek",), year=2001), False),
+        ("Shrek2.720p.BluRay", Media((), ("Shrek 2",), year=2004), True),
+        ("Dune.Part.Two.1080p", Media((), ("Dune",), year=2021), False),
+        ("How.to.Train.Your.Dragon.2.720p", Media((), ("How to Train Your Dragon",), year=2010), False),
+        # This is not the season of a series.
+        ("Open.Season.2.2008.1080p", Media((), ("Open Season 2",), year=2008), True),
+        ("10x10.2018.1080p", Media((), ("10x10",), year=2018), True),
+        ("21.Jump.Street.2012.1080p", Media((), ("21 Jump Street",), year=2012), True),
+        ("12.Angry.Men.720p", Media((), ("12 Angry Men",), year=1957), True),
+        # A number of the title is not the year of the release.
+        ("Blade.Runner.2049.1080p", Media((), ("Blade Runner 2049",), year=2017), True),
+        ("1917.1080p.BluRay", Media((), ("1917",), year=2019), True),
+        # The original is older than the remake.
+        ("DuckTales.1987.S01.DVDRip", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), False),
+        ("DuckTales (1987) S01 DVDRip", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), False),
+        ("The.War.S01E01.1858-1961.1080p", Media((), ("The War",), (Episode(1, 1),), year=2017), True),
+        ("DuckTales.2017.S01.720p", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), True),
+        ("DuckTales.2020.S03.720p", Media((), ("DuckTales",), (Episode(3, 1),), year=2017), True),
+        ("1923.S01.1080p", Media((), ("1923",), (Episode(1, 1),), year=2022), True),
         ("The.Office.US.S02", Media((), ("The Office",), (Episode(2, 1),), year=2005), True),
         # The rest of the name belongs to the title: this is another series.
         ("Dexter.Original.Sin.S01.1080p.WEB-DL", Media((), ("Dexter",), (Episode(1, 1),)), False),
