@@ -224,7 +224,8 @@ test("a torrent that has to be seeded is only deleted after a second question", 
   };
   open("/torrentek");
   await openTorrent();
-  expect(screen.getByText("1 GiB / 2 GiB (50%)")).toBeTruthy();
+  expect(screen.getByText("1 GiB / 2 GiB")).toBeTruthy();
+  expect(screen.getByText("50%")).toBeTruthy();
   click("Törlés");
   expect(requests).toEqual([]);
   fireEvent.click(screen.getAllByRole("button", { name: "Törlés" }).at(-1) as HTMLElement);
@@ -257,7 +258,8 @@ test.each([
     body: { torrents: [{ ...TORRENT, due_at, ...change }], free_space: 1 },
   });
   open("/torrentek");
-  expect(await screen.findByText(expected)).toBeTruthy();
+  const name = await screen.findByText(TORRENT.name);
+  expect(name.closest("summary")?.textContent).toContain(expected);
   await openTorrent();
   expect(screen.getByRole("link", { name: "Megnyitás a trackeren" }).getAttribute("href")).toBe(TORRENT.page);
 });
@@ -1032,13 +1034,40 @@ test("hundreds of torrents can be looked through", async () => {
   ]);
   expect(screen.getByText("6 találat")).toBeTruthy();
   choose("Keresés", "");
-  choose("Melyek látszanak", "active");
+  click("Éppen forgalmaz 1");
   expect(names()).toEqual(["Film.005.1080p"]);
-  choose("Melyek látszanak", "kept");
+  expect(screen.queryByText("1 találat")).toBeNull(); // only for what was typed or chosen
+  click("Megtartom 1");
   expect(names()).toEqual(["Film.007.1080p"]);
-  choose("Melyek látszanak", "all");
+  click("Mindegyik 120");
   choose("Felhasználó", "Bence");
   expect(names()).toEqual(["Film.009.1080p"]);
+  expect(screen.getByRole("button", { name: "Megtartom 0" })).toBeTruthy();
+});
+
+test("every torrent counts in one group, and the disk is divided by them", async () => {
+  const GIB = 1024 ** 3;
+  const torrents = [
+    { is_owed: true, size: 10 * GIB },
+    { is_owed: true, is_kept: true, size: 20 * GIB },
+    { is_owed: null, size: 5 * GIB },
+    { is_owed: false, size: 3 * GIB },
+    { is_owed: null, heeds_owed: false, size: 2 * GIB },
+  ].map((change, number) => ({ ...TORRENT, ...change, info_hash: String(number) }));
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 60 * GIB } });
+  open("/torrentek");
+  for (const [group, count, size, width] of [
+    ["Még seedelni kell", 1, "10 GiB", "10%"],
+    ["Még nem tudni", 1, "5 GiB", "5%"],
+    ["Már nem kell seedelni", 2, "5 GiB", "5%"],
+    ["Megtartom", 1, "20 GiB", "20%"],
+  ]) {
+    expect(await screen.findByRole("button", { name: `${group} ${count}` })).toBeTruthy();
+    const part = screen.getAllByRole("listitem").find((item) => item.textContent === `${group} ${size}`);
+    const name = part?.querySelector(".dot")?.classList[1];
+    expect(document.querySelector<HTMLElement>(`.disk-bar .${name}`)?.style.width).toBe(width);
+  }
 });
 
 test("the log can be searched, and tells the place of an unexpected error", async () => {

@@ -193,9 +193,6 @@ ENGLISH: dict[str, str] = {
         "A tárhelykeretedből {left} GiB maradt ({used} / {limit} GiB), "
         "ezért a nagyobb találatok rejtve vannak."
     ): "{left} GiB of your storage limit is left ({used} / {limit} GiB), so larger results are hidden.",
-    "🟢 {free} szabad a szerveren\n📦 {used} letöltött torrent": (
-        "🟢 {free} free on the server\n📦 {used} downloaded torrents"
-    ),
     "{bar} {pct}%\n📦 {used} / {limit} · {dot} {left} szabad": (
         "{bar} {pct}%\n📦 {used} / {limit} · {dot} {left} free"
     ),

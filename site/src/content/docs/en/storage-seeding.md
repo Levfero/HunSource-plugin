@@ -46,9 +46,22 @@ You do not have to wait until 04:00: clicking **Clean up now** (available both u
 
 ## Managing the Torrents page
 
-At the top of the **Torrents** page you see the summary (number of torrents, used space, free space, live download and upload rates). Below it you can search by **name, tracker or user**, filter, and sort.
+At the top of the **Torrents** page you see the summary: used and free space, live download and upload rates, and a coloured bar that shows what takes up the disk.
 
-![The Torrents page with search and the Clean up now button](../../../images/en/torrents.webp)
+The tabs above the list filter it. Each tells how many torrents belong there:
+
+| Tab | What is in it? |
+| :--- | :--- |
+| **All of them** | Every torrent. |
+| **Active now** | What is being watched, downloaded or uploaded right now. |
+| **Still has to be seeded** | What the tracker still requires. |
+| **Not known yet** | What the tracker has not told about yet. |
+| **No longer has to be seeded** | What the cleanup may delete once its retention time is over. If you have turned off **Hit and run** for a tracker, its torrents are here too. |
+| **Keep it** | What you have excluded from automatic deletion. |
+
+Below the tabs you can search by **name, tracker or user**, and sort. The ring at the start of each row shows how much of it is downloaded, and the right side tells how long it has to be seeded and when it is deleted.
+
+![The Torrents page with the disk bar, the tabs and search](../../../images/en/torrents.webp)
 
 Opening a torrent reveals its controls and details:
 - **Keep it:** excludes the torrent from automatic deletion permanently.

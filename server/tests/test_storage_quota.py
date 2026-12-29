@@ -55,7 +55,7 @@ def test_partial_progress_and_shared_downloaded_marker(run_server, ncore, tmp_pa
                 ]
                 assert "⚡ Letöltve" in listed[0]["name"]
                 assert listed[-1]["name"] == "💾 HunSource"
-                assert "szabad a szerveren" in listed[-1]["description"]
+                assert "░ 0%\n📦 0.0 GiB / " in listed[-1]["description"]
                 assert "🟢 nCore" in listed[-1]["description"]
                 assert "BitHUmen" not in listed[-1]["description"]
 
@@ -338,6 +338,17 @@ def test_card_counts_with_the_limit_of_the_server(run_server, ncore):
         assert used.startswith("📦 0.0 GiB / 2.0 TiB · 🟢 ")
         assert used.endswith(" szabad")
         assert trackers == "🟢 nCore"
+
+
+def test_card_counts_with_the_disk_if_nothing_is_limited(run_server, ncore, monkeypatch):
+    ncore.add("1", torrent_file("Film.2024.1080p", ["film.mkv"]), imdb_id=MOVIE)
+    with run_server() as server:
+        monkeypatch.setattr(server.services.retention, "total_used_bytes", lambda: 30 * GIB)
+        monkeypatch.setattr(server.services.retention, "free_space", lambda: 70 * GIB)
+        card = server.streams("movie", MOVIE, include_storage=True)[-1]
+        assert card["description"] == (
+            "▓▓▓░░░░░░░ 30%\n📦 30.0 GiB / 100.0 GiB · 🟢 70.0 GiB szabad\n🟢 nCore"
+        )
 
 
 def test_every_reason_is_told_in_the_same_order(run_server, ncore, monkeypatch):

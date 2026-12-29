@@ -22,13 +22,20 @@ type Torrent = Schemas["TorrentView"];
 
 const PART = 50; // how many are shown at once
 
-type Shown = "all" | "active" | "owed" | "due" | "kept";
+// Every torrent is in exactly one of these, so their sizes add up. Each has a colour in the style sheet.
+type Group = "owed" | "unknown" | "settled" | "kept";
+const GROUPS: { value: Group; label: string }[] = [
+  { value: "owed", label: t("Még seedelni kell") },
+  { value: "unknown", label: t("Még nem tudni") },
+  { value: "settled", label: t("Már nem kell seedelni") },
+  { value: "kept", label: t("Megtartom") },
+];
+
+type Shown = "all" | "active" | Group;
 const SHOWN: { value: Shown; label: string; holds: (torrent: Torrent) => boolean }[] = [
   { value: "all", label: t("Mindegyik"), holds: () => true },
   { value: "active", label: t("Éppen forgalmaz"), holds: isActive },
-  { value: "owed", label: t("Még seedelni kell"), holds: ({ is_owed }) => is_owed === true },
-  { value: "due", label: t("Magától törlődik"), holds: ({ is_kept, due_at }) => !is_kept && due_at !== null },
-  { value: "kept", label: t("Megtartom"), holds: ({ is_kept }) => is_kept },
+  ...GROUPS.map((group) => ({ ...group, holds: (torrent: Torrent) => groupOf(torrent) === group.value })),
 ];
 
 type Order = "watched" | "name" | "size" | "uploaded" | "due";
@@ -54,25 +61,56 @@ export function TorrentsPage() {
         {({ torrents, free_space, problem }) => (
           <>
             {problem && <Result error={new Error(problem)} />}
-            <dl className="numbers">
-              <Fact label={t("Torrentek száma")} value={torrents.length} />
-              <Fact label={t("A lemezen")} value={size(sum(torrents, "size"))} />
-              <Fact label={t("Szabad hely")} value={size(free_space)} />
-              <Fact label={t("Letöltés")} value={speed(sum(torrents, "download_rate"))} />
-              <Fact label={t("Feltöltés")} value={speed(sum(torrents, "upload_rate"))} />
-            </dl>
-            {torrents.length === 0 ? (
-              <p className="hint">{t("Még nincs letöltött torrent.")}</p>
-            ) : (
-              <>
-                <CleanUpNow />
-                <TorrentList torrents={torrents} />
-              </>
-            )}
+            <Card>
+              <dl className="numbers">
+                <Fact label={t("A lemezen")} value={size(sum(torrents, "size"))} />
+                <Fact label={t("Szabad hely")} value={size(free_space)} />
+                <Fact label={t("Letöltés")} value={speed(sum(torrents, "download_rate"))} />
+                <Fact label={t("Feltöltés")} value={speed(sum(torrents, "upload_rate"))} />
+              </dl>
+              {torrents.length === 0 ? (
+                <p className="hint">{t("Még nincs letöltött torrent.")}</p>
+              ) : (
+                <>
+                  <DiskUse torrents={torrents} free={free_space} />
+                  <CleanUpNow />
+                </>
+              )}
+            </Card>
+            {torrents.length > 0 && <TorrentList torrents={torrents} />}
           </>
         )}
       </Loaded>
     </Page>
+  );
+}
+
+/** What the torrents take from the space that they could have, by group. */
+function DiskUse({ torrents, free }: { torrents: Torrent[]; free: number }) {
+  const all = sum(torrents, "size") + free;
+  const parts = GROUPS.map((group) => ({
+    ...group,
+    size: sum(
+      torrents.filter((torrent) => groupOf(torrent) === group.value),
+      "size",
+    ),
+  })).filter((part) => part.size > 0);
+  return (
+    <div className="disk">
+      <div className="disk-bar" aria-hidden="true">
+        {parts.map((part) => (
+          <span key={part.value} className={part.value} style={{ width: `${(part.size / all) * 100}%` }} />
+        ))}
+      </div>
+      <ul className="facts">
+        {parts.map((part) => (
+          <li key={part.value}>
+            <span className={`dot ${part.value}`} />
+            {part.label} <strong>{size(part.size)}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -85,17 +123,23 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
   const user = useUserFilter(torrents.map((torrent) => torrent.started_by));
   const matches = matcher(search);
   const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
-  const found = torrents
-    .filter((torrent) => {
-      if (user.chosen && torrent.started_by !== user.chosen) {
-        return false;
-      }
-      return holds(torrent) && matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`);
-    })
-    .sort(ORDERS.find(({ value }) => value === order)?.compare);
+  const searched = torrents.filter(
+    (torrent) =>
+      (!user.chosen || torrent.started_by === user.chosen) &&
+      matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`),
+  );
+  const found = searched.filter(holds).sort(ORDERS.find(({ value }) => value === order)?.compare);
 
   return (
     <Card>
+      <fieldset className="tabs" aria-label={t("Melyek látszanak")}>
+        {SHOWN.map(({ value, label, holds }) => (
+          <button key={value} type="button" aria-pressed={value === shown} onClick={() => setShown(value)}>
+            {value !== "all" && <span className={`dot ${value}`} />}
+            {label} <small>{searched.filter(holds).length}</small>
+          </button>
+        ))}
+      </fieldset>
       <div className="inputs">
         <TextField
           label={t("Keresés")}
@@ -104,15 +148,12 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
           value={search}
           onChange={setSearch}
         />
-        <Field label={t("Melyek látszanak")}>
-          {(field) => <Select {...field} options={SHOWN} value={shown} onChange={setShown} />}
-        </Field>
         {user.field}
         <Field label={t("Sorrend")}>
           {(field) => <Select {...field} options={ORDERS} value={order} onChange={setOrder} />}
         </Field>
       </div>
-      <FoundCount count={found.length} all={torrents.length} />
+      <FoundCount count={found.length} all={torrents.filter(holds).length} />
       <ul className="torrents">
         {found.slice(0, count).map((torrent) => (
           <TorrentRow key={torrent.info_hash} torrent={torrent} />
@@ -129,6 +170,16 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
 
 function isActive({ in_use, download_rate, upload_rate }: Torrent): boolean {
   return in_use || download_rate + upload_rate > 0;
+}
+
+function groupOf({ is_kept, heeds_owed, is_owed }: Torrent): Group {
+  if (is_kept) {
+    return "kept";
+  }
+  if (!heeds_owed || is_owed === false) {
+    return "settled";
+  }
+  return is_owed ? "owed" : "unknown";
 }
 
 function dueTime({ is_kept, due_at }: Torrent): number {
@@ -170,30 +221,47 @@ function TorrentRow({ torrent }: { torrent: Torrent }) {
         onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
       >
         <summary>
-          <strong>{torrent.name}</strong>
-          <span className="facts">
-            <span>
-              {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`} (
-              {percent(torrent.size, torrent.full_size)})
+          <Ring done={torrent.size} size={torrent.full_size} />
+          <span className="what">
+            <strong>{torrent.name}</strong>
+            <span className="facts">
+              <span>
+                {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`}
+              </span>
+              <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
+              {torrent.tracker && <span>{torrent.tracker}</span>}
+              {torrent.started_by && <span>{torrent.started_by}</span>}
+              <span>
+                {torrent.in_use
+                  ? t("most nézik")
+                  : torrent.watched_at && t("nézve {when}", { when: ago(torrent.watched_at) })}
+              </span>
+              {torrent.download_rate > 0 && <span className="moving">↓ {speed(torrent.download_rate)}</span>}
+              {torrent.upload_rate > 0 && <span className="moving">↑ {speed(torrent.upload_rate)}</span>}
             </span>
-            <span>{t("feltöltve {size}", { size: size(torrent.uploaded) })}</span>
-            {torrent.tracker && <span>{torrent.tracker}</span>}
-            {torrent.started_by && <span>{torrent.started_by}</span>}
-            <span>
-              {torrent.in_use
-                ? t("most nézik")
-                : torrent.watched_at && t("nézve {when}", { when: ago(torrent.watched_at) })}
-            </span>
-            {torrent.download_rate > 0 && <span className="moving">↓ {speed(torrent.download_rate)}</span>}
-            {torrent.upload_rate > 0 && <span className="moving">↑ {speed(torrent.upload_rate)}</span>}
           </span>
-          <small className="hint">
-            {seeding(torrent)} {deletion(torrent)}
-          </small>
+          <span className="state">
+            <span className={`dot ${groupOf(torrent)}`} />
+            {seeding(torrent)} <small className="hint">{deletion(torrent)}</small>
+          </span>
         </summary>
         {isOpen && <OpenTorrent torrent={torrent} />}
       </details>
     </li>
+  );
+}
+
+/** How much of it is downloaded. */
+function Ring({ done, size }: { done: number; size: number }) {
+  const part = size > 0 ? Math.min(done / size, 1) : 1;
+  return (
+    <span className={part < 1 ? "ring" : "ring whole"}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="16" />
+        <circle cx="18" cy="18" r="16" pathLength="1" strokeDasharray={`${part} 1`} />
+      </svg>
+      {percent(done, size)}
+    </span>
   );
 }
 

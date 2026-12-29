@@ -25,9 +25,7 @@ async def _space(user: User, retention: Retention) -> Text:
     if (max_storage_gb := (await retention.policy()).max_storage_gb) is not None:
         limit = max_storage_gb * GIB
         return _limited(used, limit, left=min(free, limit - used))
-    return Text(
-        "🟢 {free} szabad a szerveren\n📦 {used} letöltött torrent", free=shown(free), used=shown(used)
-    )
+    return _limited(used, used + free, left=free)
 
 
 def _limited(used: int, limit: int, *, left: int) -> Text:

@@ -452,7 +452,9 @@ function DownloadedCard({ wanted, set }: Part) {
       />
       <Check
         label={t("Tárhely kijelzése a forráslistában")}
-        hint={t("A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).")}
+        hint={t(
+          "A találatok alján mutatja, mennyi tárhely telt meg, és mennyi szabad (vagy mennyi maradt a keretedből).",
+        )}
         aside={
           <Help about={t("Hogyan néz ki a tárhely kijelzése?")}>
             <p>
@@ -462,9 +464,9 @@ function DownloadedCard({ wanted, set }: Part) {
             </p>
             <dl className="examples">
               <dt>{t("Korlát nélkül")}</dt>
-              <dd>{t("💾 423.5 GiB szabad · 🟢 nCore · 🟢 HunTorrent")}</dd>
+              <dd>{t("▓░░░░░░░░░ 14% · 📦 72.7 GiB / 496.2 GiB · 🟢 423.5 GiB szabad")}</dd>
               <dt>{t("Tárhelykerettel")}</dt>
-              <dd>{t("💾 31.6 GiB szabad / 50 GiB · 🟢 nCore")}</dd>
+              <dd>{t("▓▓▓▓░░░░░░ 36% · 📦 18.4 GiB / 50.0 GiB · 🟢 31.6 GiB szabad")}</dd>
             </dl>
           </Help>
         }

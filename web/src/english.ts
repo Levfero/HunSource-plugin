@@ -137,9 +137,11 @@ export const ENGLISH = {
   "A forráslista alján egy összefoglaló kártya mutatja az engedélyezett trackereid állapotát (zöld, ha működik; piros, ha hibás) és a rendelkezésre álló helyet.":
     "A summary card at the bottom of the stream list shows the status of your allowed trackers (green when working, red on error) and the available space.",
   "Korlát nélkül": "Without a limit",
-  "💾 423.5 GiB szabad · 🟢 nCore · 🟢 HunTorrent": "💾 423.5 GiB free · 🟢 nCore · 🟢 HunTorrent",
+  "▓░░░░░░░░░ 14% · 📦 72.7 GiB / 496.2 GiB · 🟢 423.5 GiB szabad":
+    "▓░░░░░░░░░ 14% · 📦 72.7 GiB / 496.2 GiB · 🟢 423.5 GiB free",
   Tárhelykerettel: "With a storage limit",
-  "💾 31.6 GiB szabad / 50 GiB · 🟢 nCore": "💾 31.6 GiB free / 50 GiB · 🟢 nCore",
+  "▓▓▓▓░░░░░░ 36% · 📦 18.4 GiB / 50.0 GiB · 🟢 31.6 GiB szabad":
+    "▓▓▓▓░░░░░░ 36% · 📦 18.4 GiB / 50.0 GiB · 🟢 31.6 GiB free",
   "Mire jó a lejátszási korlát?": "What is the stream limit for?",
   "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.":
     "Limits how many separate movies or episodes the user can play at the same time. Seeking or re-buffering the same file does not count as another stream.",
@@ -163,8 +165,8 @@ export const ENGLISH = {
   "A szerveren lévő filmek és sorozatok megjelennek a lejátszóban (HunSource – Letöltve). A kiegészítőt egyszer újra fel kell venni hozzá.":
     "Movies and series already on the server appear in the player (HunSource – Downloaded). Add the add-on again once to see it.",
   "Tárhely kijelzése a forráslistában": "Show storage in the stream list",
-  "A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).":
-    "Shows free space (or your remaining storage limit) at the bottom of the results.",
+  "A találatok alján mutatja, mennyi tárhely telt meg, és mennyi szabad (vagy mennyi maradt a keretedből).":
+    "Shows at the bottom of the results how full the storage is, and how much is free (or left of your limit).",
   "A találatok kinézete": "Look of the results",
   "Így néz ki egy-egy találat a lejátszóban. Az előnézet kitalált filmekkel készül.":
     "This is what a result looks like in the player. The preview uses made-up films.",
@@ -600,12 +602,12 @@ export const ENGLISH = {
   Mindegyik: "All of them",
   "Éppen forgalmaz": "Active now",
   "Még seedelni kell": "Still has to be seeded",
-  "Magától törlődik": "Deletes itself",
+  "Már nem kell seedelni": "No longer has to be seeded",
+  "Még nem tudni": "Not known yet",
   "Utoljára nézett": "Last watched",
   Méret: "Size",
   Feltöltött: "Uploaded",
   "Törlés ideje": "Time of deletion",
-  "Torrentek száma": "Number of torrents",
   Keresés: "Search",
   "név, tracker vagy felhasználó": "name, tracker or user",
   "Melyek látszanak": "Which ones to show",

@@ -46,9 +46,22 @@ Nem kell megvárnod a hajnali takarítást: a **Takarítás most** gombbal (a **
 
 ## A Torrentek oldal kezelése
 
-A **Torrentek** oldalon felül látod az összképet (torrentek száma, foglalt hely, szabad hely, aktuális le- és feltöltési sebesség), alatta kereshetsz (**név, tracker vagy felhasználó** szerint), szűrhetsz és rendezhetsz.
+A **Torrentek** oldalon felül látod az összképet: a foglalt és a szabad helyet, az aktuális le- és feltöltési sebességet, és egy színes sávon azt, hogy mi foglalja a lemezt.
 
-![A Torrentek oldal a keresővel és a Takarítás most gombbal](../../images/hu/torrents.webp)
+A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tartozik oda:
+
+| Fül | Mi van benne? |
+| :--- | :--- |
+| **Mindegyik** | Minden torrent. |
+| **Éppen forgalmaz** | Amit most néznek, letöltenek vagy visszatöltenek. |
+| **Még seedelni kell** | Amit a tracker még kér. |
+| **Még nem tudni** | Amiről a tracker még nem mondta meg, hogy kell-e seedelni. |
+| **Már nem kell seedelni** | Amit a takarítás törölhet, ha letelt a megőrzési ideje. Ide tartozik az is, amelyiknek a trackerénél kikapcsoltad a **Hit and run** figyelését. |
+| **Megtartom** | Amit kivettél az automatikus törlés alól. |
+
+A fülek alatt kereshetsz (**név, tracker vagy felhasználó** szerint) és rendezhetsz. Minden sor elején egy karika mutatja, hány százalék van letöltve, a jobb szélén pedig az áll, meddig kell seedelni, és mikor törlődik.
+
+![A Torrentek oldal a lemezsávval, a fülekkel és a keresővel](../../images/hu/torrents.webp)
 
 Egy torrentre kattintva az alábbiakat látod és állíthatod:
 - **Megtartom:** kivétel az automatikus törlés alól — magától soha nem törlődik.
