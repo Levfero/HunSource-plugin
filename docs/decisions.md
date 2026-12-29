@@ -108,6 +108,10 @@ the seasons is the fallback, because it is sometimes off by one. The first OVA o
 anime the number after "OVA" is compared to the one in the catalogue of anime. Torrents found by name must have the
 title in their name. For a series, no other word of a title may follow it there: "Dexter: Original Sin" is not "Dexter".
 
+The names of movies usually have the year, but many real ones do not, e.g. "The.Wild.Robot.2160p", so it cannot be required.
+Without a year, a title of one or two words has to stand in the name as a whole: "Freaks and Geeks" is not "Freaks". Longer titles are hardly ever
+a part of another one. What has a season in its name is not a movie, even if the title of an episode is the same.
+
 Remakes have the same title, e.g. the British and the American "The Office", so what a tracker lists under another IMDb
 identifier is left out as well. If no catalogue knows the identifier of what is wanted, there is nothing to compare with. Then
 a viewer only gets torrents without an identifier, and Sonarr and Radarr get all of them: they are told the identifiers, and
