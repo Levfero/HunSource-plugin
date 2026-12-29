@@ -762,34 +762,6 @@ button:disabled {
   opacity: 0.45;
 }
 
-/* Which part of a list is shown. */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.4rem;
-  width: 100%;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs button {
-  padding: 0.4rem 0.7rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--radius) var(--radius) 0 0;
-  color: var(--quiet);
-  font-size: 0.9rem;
-}
-
-.tabs button[aria-pressed="true"] {
-  border-bottom-color: var(--accent-hover);
-  color: var(--text);
-}
-
-.tabs small {
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
-}
-
 button:hover:not(:disabled),
 .button:hover {
   background: var(--highlight);
@@ -816,6 +788,37 @@ button.danger {
 
 button.danger:hover:not(:disabled) {
   background: var(--danger-highlight);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--quiet);
+  font-size: 0.92rem;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--accent-hover);
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.tabs small {
+  margin-left: 0.4rem;
+  color: var(--faint);
 }
 
 button.small,
@@ -856,37 +859,6 @@ select.small {
   border-radius: 50%;
   background: currentcolor;
   content: "";
-}
-
-.disk {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
-}
-
-.disk-bar {
-  display: flex;
-  gap: 2px;
-  height: 0.6rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--line);
-}
-
-/* A small one can be seen as well. */
-.disk-bar span {
-  min-width: 4px;
-}
-
-.disk ul {
-  color: var(--quiet);
-  font-size: 0.87rem;
-  list-style: none;
-}
-
-.disk strong {
-  color: var(--text);
 }
 
 dialog {
@@ -1005,6 +977,40 @@ nav a[aria-current] .icon {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
+.tag {
+  padding: 0.05rem 0.55rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 6px;
+  background: var(--highlight);
+  color: var(--quiet);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.tag.tinted {
+  border-color: color-mix(in srgb, currentcolor 40%, transparent);
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+  font-weight: 600;
+}
+
+.tag.loading {
+  border-color: var(--danger-line);
+  background: var(--danger-highlight);
+  color: var(--danger);
+}
+
+.tag.part {
+  border-color: rgb(251 191 36 / 38%);
+  background: rgb(251 191 36 / 12%);
+  color: var(--warning);
+}
+
+.tag.up {
+  border-color: rgb(16 185 129 / 35%);
+  background: var(--good-highlight);
+  color: var(--good);
+}
+
 .list {
   width: 100%;
   list-style: none;
@@ -1078,31 +1084,6 @@ progress::-moz-progress-bar {
   box-shadow: inset 0 0 0 2px var(--quiet);
 }
 
-/* The groups of the torrents. */
-.owed {
-  background: var(--warning);
-}
-
-.unknown {
-  background: var(--faint);
-}
-
-.settled {
-  background: var(--good);
-}
-
-.kept {
-  background: var(--accent-hover);
-}
-
-.past {
-  background: rgb(255 255 255 / 22%);
-}
-
-.dot.active {
-  box-shadow: inset 0 0 0 2px var(--good);
-}
-
 .numbers {
   display: grid;
   width: 100%;
@@ -1127,7 +1108,232 @@ progress::-moz-progress-bar {
   gap: 0.2rem 1.1rem;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* The colours of how a torrent stands. Next to each other they can be told apart by the colour-blind too. */
+.owed {
+  --fate: #d28e05;
+}
+
+.unknown {
+  --fate: #71717a;
+}
+
+.due {
+  --fate: #00a888;
+}
+
+.manual {
+  --fate: #9887ef;
+}
+
+.kept {
+  --fate: #338ced;
+}
+
+.free,
+.passed {
+  --fate: rgb(255 255 255 / 14%);
+}
+
+.piece.up {
+  --fate: var(--good);
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.45rem;
+  border-radius: 3px;
+  background: var(--fate);
+}
+
+/* Something is going on right now. */
+.key.live {
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px var(--good-highlight);
+}
+
+.parts {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+}
+
+.piece {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 4px;
+  background: var(--fate);
+}
+
+.piece:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.piece:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.piece:only-child {
+  border-radius: 999px;
+}
+
+/* Where we are now. */
+.piece.now::before {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: -2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  content: "";
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.4rem;
+  color: var(--quiet);
+  font-size: 0.87rem;
   list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend .key {
+  margin-right: 0.1rem;
+}
+
+.legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.overview .card {
+  max-width: none;
+}
+
+.headline {
+  color: var(--quiet);
+}
+
+.headline strong {
+  margin-right: 0.4rem;
+  color: var(--text);
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.speeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2.5rem;
+}
+
+.speeds dt {
+  color: var(--quiet);
+  font-size: 0.87rem;
+}
+
+.speeds dd {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* In the rows, and on the chart of them all. */
+.up {
+  color: var(--good);
+}
+
+.down {
+  color: var(--danger);
+}
+
+.spark {
+  width: 100%;
+  height: 4.5rem;
+  padding: 2px 0;
+  overflow: visible;
+}
+
+.spark :is(polyline, line) {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark .base {
+  stroke: var(--line-strong);
+  stroke-width: 1px;
+}
+
+.spark line:not(.base) {
+  stroke: var(--quiet);
+  stroke-width: 1px;
+}
+
+.spark polygon {
+  fill: currentcolor;
+  opacity: 0.16;
+}
+
+.ring {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.ring circle {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 3px;
+}
+
+.ring .part {
+  stroke: var(--accent-hover);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.ring.whole .part {
+  stroke: var(--good);
+}
+
+.ring text {
+  fill: var(--text);
+  dominant-baseline: central;
+  font-size: 10px;
+  font-weight: 600;
+  text-anchor: middle;
 }
 
 /* Each opens by itself, so that hundreds of them can be looked through. */
@@ -1142,11 +1348,11 @@ progress::-moz-progress-bar {
 
 .torrents > li > details > summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 21rem auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 22.5rem) auto;
   align-items: center;
-  gap: 0.15rem 0.9rem;
+  gap: 0.6rem 1rem;
   width: 100%;
-  padding: 0.6rem 0.5rem;
+  padding: 0.8rem 0.6rem;
   color: var(--text);
   list-style: none;
   overflow-wrap: anywhere;
@@ -1159,150 +1365,102 @@ progress::-moz-progress-bar {
 
 .torrents .facts {
   align-items: center;
+  gap: 0.35rem 0.6rem;
   color: var(--quiet);
   font-size: 0.87rem;
 }
 
-.torrents .stack .row {
-  align-items: center;
-}
-
-.torrents .stack .facts strong {
-  color: var(--text);
-}
-
-.torrents summary .facts {
-  gap: 0.3rem 0.5rem;
-}
-
-.tag {
-  padding: 0 0.45rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: var(--highlight);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.tag.tracker {
-  border-color: rgb(59 130 246 / 40%);
-  background: rgb(59 130 246 / 14%);
-  color: var(--link);
-}
-
-.torrents .what {
+.torrents .what,
+.torrents .fate {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
-.torrents .ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.7rem;
-  height: 2.7rem;
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.ring svg {
-  position: absolute;
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 3;
-  transform: rotate(-90deg);
-}
-
-.ring circle + circle {
-  stroke: var(--accent-hover);
-}
-
-.ring.whole circle + circle {
-  stroke: var(--good);
-}
-
-.unfold {
-  display: flex;
-  color: var(--faint);
-  transition: transform 0.12s;
-}
-
-.torrents details[open] > summary > .unfold {
-  transform: rotate(180deg);
-}
-
-.torrents .state {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem 0.8rem;
+.torrents .fate {
+  gap: 0.5rem;
   font-size: 0.87rem;
 }
 
-/* The lengths of its parts are in proportion to the time they stand for. */
-.timeline {
+/* Less important than the time above it, so it is thinner. */
+.torrents .back {
   display: flex;
   align-items: center;
-  gap: 1px;
-  width: 100%;
-  height: 12px;
+  gap: 0.75rem;
 }
 
-.timeline > :not(.now) {
-  flex-basis: 0;
-  height: 7px;
-  border-radius: 2px;
+.torrents .back .parts {
+  flex: 1;
+  height: 4px;
 }
 
-.timeline .now {
-  flex: none;
-  width: 2px;
-  height: 100%;
-  background: var(--text);
-}
-
-.timeline .unsure {
-  mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 7px);
-}
-
-.files {
-  width: 100%;
-  list-style: none;
-}
-
-.file {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 1rem;
-  padding: 0.45rem 0;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.files progress {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 1000px) {
-  .torrents > li > details > summary {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .torrents .state {
-    grid-row: 2;
-    grid-column: 2;
-  }
+/* The bars are only comparable if they are equally long. */
+.torrents .back .hint {
+  min-width: 8.5rem;
+  text-align: right;
 }
 
 .torrents .moving {
   color: var(--good);
 }
 
+.chevron {
+  display: flex;
+  color: var(--faint);
+  transition: transform 0.15s;
+}
+
+details[open] > summary > .chevron {
+  transform: rotate(180deg);
+}
+
 .torrents .stack {
-  padding: 0.4rem 0.5rem 1.25rem;
+  gap: 1.4rem;
+  padding: 0.25rem 0.6rem 1.5rem;
+}
+
+.torrents .row {
+  align-items: center;
+}
+
+.torrents .numbers {
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 45%), 1fr));
+}
+
+.torrents .numbers dd {
+  font-size: 1rem;
+}
+
+.milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+}
+
+.meter {
+  width: 100%;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .torrents > li > details > summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .torrents .fate {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
 
 .log {

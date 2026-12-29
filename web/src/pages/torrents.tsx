@@ -1,35 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import { PartsBar, Spark } from "../charts";
 import { FoundCount, matcher, useUserFilter } from "../filters";
-import { size } from "../format";
+import { clock, size } from "../format";
 import { locale, t } from "../language";
-import { Card, Fact, Field, Loaded, Page, Result, Select, TextField } from "../ui";
-import { type Group, groupOf, isActive, speed, type Torrent, TorrentRow } from "./torrent";
+import { Card, Fact, Field, Loaded, Page, Result, Select, Tabs, TextField } from "../ui";
+import { ALL_FATES, FATES, type Fate, fateOf, rate, speed, type Torrent, TorrentRow } from "./torrent";
 
 const PART = 50; // how many are shown at once
 
-const GROUPS: { value: Group; label: string }[] = [
-  { value: "owed", label: t("Még seedelni kell") },
-  { value: "unknown", label: t("Még nem tudni") },
-  { value: "settled", label: t("Már nem kell seedelni") },
-  { value: "kept", label: t("Megtartom") },
-];
+type Shown = Fate | "all" | "active";
 
-type Shown = "all" | "active" | Group;
-const SHOWN: { value: Shown; label: string; holds: (torrent: Torrent) => boolean }[] = [
-  { value: "all", label: t("Mindegyik"), holds: () => true },
-  { value: "active", label: t("Éppen forgalmaz"), holds: isActive },
-  ...GROUPS.map((group) => ({ ...group, holds: (torrent: Torrent) => groupOf(torrent) === group.value })),
-];
-
-type Order = "watched" | "name" | "size" | "uploaded" | "due";
+type Order = "watched" | "name" | "size" | "speed" | "uploaded" | "due";
 const ORDERS: { value: Order; label: string; compare: (one: Torrent, other: Torrent) => number }[] = [
   { value: "watched", label: t("Utoljára nézett"), compare: () => 0 }, // the server sends them like this
   { value: "name", label: t("Név"), compare: (one, other) => one.name.localeCompare(other.name, locale) },
   { value: "size", label: t("Méret"), compare: (one, other) => other.size - one.size },
+  { value: "speed", label: t("Forgalom"), compare: (one, other) => rate(other) - rate(one) },
   { value: "uploaded", label: t("Feltöltött"), compare: (one, other) => other.uploaded - one.uploaded },
   { value: "due", label: t("Törlés ideje"), compare: (one, other) => dueTime(one) - dueTime(other) },
 ];
+
+const MOMENTS = 60; // of the traffic, one for each answer of the server
 
 export function TorrentsPage() {
   const storage = api.useQuery("get", "/web/torrents", {}, { refetchInterval: 3000 });
@@ -45,23 +37,15 @@ export function TorrentsPage() {
         {({ torrents, free_space, problem }) => (
           <>
             {problem && <Result error={new Error(problem)} />}
-            <Card>
-              <dl className="numbers">
-                <Fact label={t("A lemezen")} value={size(sum(torrents, "size"))} />
-                <Fact label={t("Szabad hely")} value={size(free_space)} />
-                <Fact label={t("Letöltés")} value={speed(sum(torrents, "download_rate"))} />
-                <Fact label={t("Feltöltés")} value={speed(sum(torrents, "upload_rate"))} />
-              </dl>
-              {torrents.length === 0 ? (
-                <p className="hint">{t("Még nincs letöltött torrent.")}</p>
-              ) : (
-                <>
-                  <DiskUse torrents={torrents} free={free_space} />
-                  <CleanUpNow />
-                </>
-              )}
-            </Card>
-            {torrents.length > 0 && <TorrentList torrents={torrents} />}
+            <div className="overview">
+              <Storage torrents={torrents} free={free_space} />
+              <Traffic torrents={torrents} at={storage.dataUpdatedAt} />
+            </div>
+            {torrents.length === 0 ? (
+              <p className="hint">{t("Még nincs letöltött torrent.")}</p>
+            ) : (
+              <TorrentList torrents={torrents} />
+            )}
           </>
         )}
       </Loaded>
@@ -69,32 +53,67 @@ export function TorrentsPage() {
   );
 }
 
-/** What the torrents take from the space that they could have, by group. */
-function DiskUse({ torrents, free }: { torrents: Torrent[]; free: number }) {
-  const all = sum(torrents, "size") + free;
-  const parts = GROUPS.map((group) => ({
-    ...group,
-    size: sum(
-      torrents.filter((torrent) => groupOf(torrent) === group.value),
+/** What takes the space, by what will become of it. */
+function Storage({ torrents, free }: { torrents: Torrent[]; free: number }) {
+  const parts = ALL_FATES.map((fate) => ({
+    kind: fate as string,
+    label: FATES[fate],
+    amount: sum(
+      torrents.filter((torrent) => fateOf(torrent) === fate),
       "size",
     ),
-  })).filter((part) => part.size > 0);
+  })).filter(({ amount }) => amount > 0);
+  const all = [...parts, { kind: "free", label: t("Szabad hely"), amount: free }];
   return (
-    <div className="disk">
-      <div className="disk-bar" aria-hidden="true">
-        {parts.map((part) => (
-          <span key={part.value} className={part.value} style={{ width: `${(part.size / all) * 100}%` }} />
-        ))}
-      </div>
-      <ul className="facts">
-        {parts.map((part) => (
-          <li key={part.value}>
-            <span className={`dot ${part.value}`} />
-            {part.label} <strong>{size(part.size)}</strong>
+    <Card title={t("A lemezen")} aside={torrents.length > 0 && <CleanUpNow />}>
+      <p className="headline">
+        <strong>{size(sum(torrents, "size"))}</strong> {t("{count} torrent", { count: torrents.length })}
+      </p>
+      <PartsBar parts={all.map((part) => ({ ...part, tip: `${part.label}: ${size(part.amount)}` }))} />
+      <ul className="legend">
+        {all.map(({ kind, label, amount }) => (
+          <li key={kind}>
+            <span className={`key ${kind}`} />
+            {label}
+            <strong>{size(amount)}</strong>
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
+  );
+}
+
+type Moment = { at: number; download: number; upload: number };
+
+/** The speeds of the last few minutes, since the page was opened. `at`: when the server has told these. */
+function Traffic({ torrents, at }: { torrents: Torrent[]; at: number }) {
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const [pointed, setPointed] = useState<number | null>(null);
+  const download = sum(torrents, "download_rate");
+  const upload = sum(torrents, "upload_rate");
+  useEffect(() => {
+    setMoments((before) => [...before.slice(1 - MOMENTS), { at, download, upload }]);
+  }, [at, download, upload]);
+  const chosen = pointed === null ? undefined : moments[pointed];
+  const told = chosen ?? { download, upload };
+  return (
+    <Card
+      title={t("Forgalom")}
+      aside={chosen && <span className="hint">{clock(new Date(chosen.at).toISOString())}</span>}
+    >
+      <dl className="speeds">
+        <Fact label={t("Letöltés")} value={<span className="down">↓ {speed(told.download)}</span>} />
+        <Fact label={t("Feltöltés")} value={<span className="up">↑ {speed(told.upload)}</span>} />
+      </dl>
+      <Spark
+        lines={[
+          { kind: "down", values: moments.map((moment) => moment.download), isFilled: true },
+          { kind: "up", values: moments.map((moment) => moment.upload) },
+        ]}
+        room={MOMENTS}
+        onPoint={setPointed}
+      />
+    </Card>
   );
 }
 
@@ -106,24 +125,28 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
 
   const user = useUserFilter(torrents.map((torrent) => torrent.started_by));
   const matches = matcher(search);
-  const holds = SHOWN.find(({ value }) => value === shown)?.holds ?? isActive;
-  const searched = torrents.filter(
-    (torrent) =>
-      (!user.chosen || torrent.started_by === user.chosen) &&
-      matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`),
-  );
-  const found = searched.filter(holds).sort(ORDERS.find(({ value }) => value === order)?.compare);
+  const found = torrents
+    .filter((torrent) => {
+      if (user.chosen && torrent.started_by !== user.chosen) {
+        return false;
+      }
+      return (
+        isShown(torrent, shown) && matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`)
+      );
+    })
+    .sort(ORDERS.find(({ value }) => value === order)?.compare);
 
+  // An empty tab is only there while it is the chosen one.
+  const tabs = [
+    { value: "all" as Shown, label: t("Mindegyik") },
+    ...ALL_FATES.map((fate) => ({ value: fate as Shown, kind: fate, label: FATES[fate] })),
+    { value: "active" as Shown, kind: "live", label: t("Éppen forgalmaz") },
+  ]
+    .map((tab) => ({ ...tab, count: torrents.filter((torrent) => isShown(torrent, tab.value)).length }))
+    .filter(({ value, count }) => count > 0 || value === shown);
   return (
     <Card>
-      <fieldset className="tabs" aria-label={t("Melyek látszanak")}>
-        {SHOWN.map(({ value, label, holds }) => (
-          <button key={value} type="button" aria-pressed={value === shown} onClick={() => setShown(value)}>
-            {value !== "all" && <span className={`dot ${value}`} />}
-            {label} <small>{searched.filter(holds).length}</small>
-          </button>
-        ))}
-      </fieldset>
+      <Tabs label={t("Melyek látszanak")} tabs={tabs} value={shown} onChange={setShown} />
       <div className="inputs">
         <TextField
           label={t("Keresés")}
@@ -137,7 +160,7 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
           {(field) => <Select {...field} options={ORDERS} value={order} onChange={setOrder} />}
         </Field>
       </div>
-      <FoundCount count={found.length} all={torrents.filter(holds).length} />
+      <FoundCount count={found.length} all={torrents.length} />
       <ul className="torrents">
         {found.slice(0, count).map((torrent) => (
           <TorrentRow key={torrent.info_hash} torrent={torrent} />
@@ -150,6 +173,13 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
       )}
     </Card>
   );
+}
+
+function isShown(torrent: Torrent, shown: Shown): boolean {
+  if (shown === "active") {
+    return torrent.in_use || rate(torrent) > 0;
+  }
+  return shown === "all" || fateOf(torrent) === shown;
 }
 
 function dueTime({ is_kept, due_at }: Torrent): number {

@@ -43,6 +43,8 @@ const PREFERENCES = {
   show_storage: true,
   text_language: "hu",
 };
+const GB = 1024 ** 3;
+const HOUR = 3600 * 1000;
 const TORRENT = {
   info_hash: "abc",
   name: "Egy.Film.2024",
@@ -122,9 +124,8 @@ async function openTorrent(name = TORRENT.name) {
   fireEvent(row, new Event("toggle")); // jsdom does not send it
 }
 
-async function openPart(name: "Fájlok" | "Részletek") {
-  await openTorrent();
-  click(name);
+function openTab(name: string) {
+  fireEvent.click(screen.getByRole("tab", { name }));
 }
 
 function click(name: string) {
@@ -230,8 +231,7 @@ test("a torrent that has to be seeded is only deleted after a second question", 
   };
   open("/torrentek");
   await openTorrent();
-  expect(screen.getByText("↓ 1 GiB / 2 GiB")).toBeTruthy();
-  expect(screen.getByText("50%")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Letöltve: 50%" }).textContent).toBe("50%");
   click("Törlés");
   expect(requests).toEqual([]);
   fireEvent.click(screen.getAllByRole("button", { name: "Törlés" }).at(-1) as HTMLElement);
@@ -265,51 +265,252 @@ test.each([
   });
   open("/torrentek");
   await openTorrent();
-  expect(screen.getByText(expected)).toBeTruthy();
+  expect(await screen.findByText(expected)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Megnyitás a trackeren" }).getAttribute("href")).toBe(TORRENT.page);
 });
 
-test.each([
-  [
-    { is_owed: true, time_left: "27ó", owed_until: 27.01 },
-    14,
-    ["Seedelni kell: 1 nap 3 óra", "törlés 14 nap múlva"],
-    ["past", "now", "owed", "settled"],
-  ],
-  [
-    { is_owed: true, time_left: "27ó", owed_until: 27.01 },
-    1,
-    ["Seedelni kell: 1 nap 3 óra", "utána törlődik"],
-    ["past", "now", "owed"],
-  ],
-  [
-    { is_owed: true, time_left: "sok" },
-    14,
-    ["Seedelni kell: sok", "törlés 14 nap múlva"],
-    ["past", "now", "owed unsure"],
-  ],
-  [{}, 14, ["Még nem tudni", "törlés 14 nap múlva"], ["past", "now", "unknown unsure"]],
-  [{ is_owed: false }, 14, ["Már nem kell seedelni", "törlés 14 nap múlva"], ["past", "now", "settled"]],
-  [{ is_owed: false }, null, ["Már nem kell seedelni", "nincs kitűzve törlés"], []],
-  [{ is_kept: true, is_owed: false }, 14, ["Megtartom", "magától nem törlődik"], []],
-])("a row of the list tells the same in short, with a time bar: %j, %s", async (change, days, texts, bar) => {
-  const inHours = (hours: number) => new Date(Date.now() + hours * 3600 * 1000).toISOString();
-  const { owed_until, ...rest } = { owed_until: null as number | null, ...change };
-  const torrent = {
-    ...TORRENT,
-    ...rest,
-    watched_at: inHours(-2),
-    due_at: days === null ? null : inHours(days * 24),
-    owed_until: owed_until === null ? null : inHours(owed_until),
+type Row = Partial<Omit<typeof TORRENT, "due_at" | "owed_until">> & { due_at?: number; owed_until?: number };
+
+/** The torrent in the list, with these changes. The end of the seeding and the deletion are in hours from now. */
+async function openRow({ due_at, owed_until, ...change }: Row) {
+  const at = (hours: number) => new Date(Date.now() + hours * HOUR + 1000).toISOString();
+  const ends = {
+    due_at: due_at === undefined ? null : at(due_at),
+    owed_until: owed_until === undefined ? null : at(owed_until),
   };
+  const torrent = { ...TORRENT, watched_at: at(-12), ...ends, ...change };
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/torrents"] = () => ({ body: { torrents: [torrent], free_space: 1 } });
   open("/torrentek");
-  const row = (await screen.findByText(TORRENT.name)).closest("summary") as HTMLElement;
-  for (const text of texts) {
-    expect(within(row).getByText(text)).toBeTruthy();
+  return (await screen.findByText(TORRENT.name)).closest("summary") as HTMLElement;
+}
+
+test.each([
+  [
+    { is_owed: true, owed_until: 35.6, due_at: 72 },
+    "owed",
+    "Seedelni kell: 1 nap 11 óra",
+    "törlés 3 nap múlva",
+  ],
+  [{ is_owed: true, owed_until: 35.6, due_at: 12 }, "owed", "Seedelni kell: 1 nap 11 óra", "utána törlődik"],
+  [
+    { is_owed: true, time_left: "sokáig", due_at: 12 },
+    "owed",
+    "Seedelni kell: sokáig",
+    "törlés legkorábban 12 óra múlva",
+  ],
+  [{ is_owed: true, due_at: -1 }, "owed", "Még seedelni kell", "utána törlődik"],
+  [{ is_owed: true, is_kept: true, owed_until: 5, due_at: 72 }, "kept", "Megtartom", ""],
+  [{ is_owed: null, due_at: 72 }, "unknown", "Még nem tudni", "törlés legkorábban 3 nap múlva"],
+  [{ is_owed: null, heeds_owed: false, due_at: 72 }, "due", "Magától törlődik", "törlés 3 nap múlva"],
+  [{ is_owed: false, due_at: -1 }, "due", "Magától törlődik", "hamarosan törlődik"],
+  [{ is_owed: false }, "manual", "Kézzel törölhető", ""],
+])("a closed row tells the fate of a torrent: %j", async (change, fate, label, deletion) => {
+  const row = await openRow(change);
+  expect(row.querySelector(".ends")?.textContent).toBe(label + deletion);
+  expect(row.querySelector(`.key.${fate}`)).toBeTruthy();
+});
+
+test.each<[Row, Record<string, number>, string]>([
+  [{ is_owed: true, owed_until: 36, due_at: 72 }, { passed: 12, owed: 36, due: 36 }, "owed"],
+  [{ is_owed: true, owed_until: 36, due_at: 12 }, { passed: 12, owed: 36 }, "owed"], // not before that
+  [{ is_owed: true, owed_until: 1.5 }, { passed: 12, owed: 1.5 }, "owed"],
+  [{ is_owed: true, time_left: "sokáig", due_at: 12 }, { passed: 12, owed: 12 }, "owed"], // not clear
+  [{ is_owed: true, due_at: 12 }, { passed: 12, owed: 12 }, "owed"],
+  [{ is_owed: null, due_at: 12 }, { passed: 12, unknown: 12 }, "unknown"],
+  [{ is_owed: false, due_at: 36 }, { passed: 12, due: 36 }, "due"],
+  [{ is_owed: true, is_kept: true, owed_until: 36, due_at: 99 }, { passed: 12, owed: 36 }, "owed"],
+  [{ is_owed: false, is_kept: true, due_at: 99 }, {}, ""],
+  [{ is_owed: true, due_at: -1 }, {}, ""],
+])("the timeline is in proportion: %j", async (change, hours, now) => {
+  const row = await openRow(change);
+  const pieces = [...row.querySelectorAll<HTMLElement>(".fate > .parts .piece")];
+  const all = Object.values(hours).reduce((total, one) => total + one, 0);
+  expect(pieces.map((piece) => piece.classList[1])).toEqual(Object.keys(hours));
+  for (const [index, part] of Object.values(hours).entries()) {
+    expect(Number(pieces[index]?.style.flexGrow)).toBeCloseTo((part / all) * 100, 1);
   }
-  expect([...row.querySelectorAll(".timeline > span")].map((part) => part.className)).toEqual(bar);
+  expect([...row.querySelectorAll(".now")].map((piece) => piece.classList[1])).toEqual(now ? [now] : []);
+});
+
+test.each([
+  [{ size: 4 * GB, uploaded: GB }, "visszatöltve 25%", { up: 25, free: 75 }],
+  [{ size: 4 * GB, uploaded: 0 }, "visszatöltve 0%", { free: 100 }],
+  [{ size: 4 * GB, uploaded: 6 * GB }, "visszatöltve 150%", { up: 100 }],
+  [{ size: 0, uploaded: 0 }, undefined, {}],
+])("a row tells how much was given back: %j", async (change, label, parts) => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [{ ...TORRENT, ...change }], free_space: 1 } });
+  open("/torrentek");
+  const row = (await screen.findByText(TORRENT.name)).closest("summary") as HTMLElement;
+  expect(row.querySelector(".back .hint")?.textContent).toBe(label);
+  const pieces = [...row.querySelectorAll<HTMLElement>(".back .piece")];
+  const shown = pieces.map((piece) => [piece.classList[1], Number(piece.style.flexGrow)]);
+  expect(Object.fromEntries(shown)).toEqual(parts);
+});
+
+test("the list is divided by what will become of the torrents", async () => {
+  let torrents = [
+    { ...TORRENT, info_hash: "a", name: "A", is_owed: true },
+    { ...TORRENT, info_hash: "b", name: "B", in_use: true, is_owed: false, due_at: "2026-01-01T10:00:00Z" },
+    { ...TORRENT, info_hash: "c", name: "C", is_owed: true, is_kept: true, upload_rate: 1 },
+  ];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 1 } });
+  open("/torrentek");
+  await screen.findByText("A");
+  const names = () =>
+    [...document.querySelectorAll(".torrents .what > strong")].map((name) => name.textContent);
+  const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+  expect(tabs()).toEqual([
+    "Mindegyik3",
+    "Még seedelni kell1",
+    "Magától törlődik1",
+    "Megtartom1",
+    "Éppen forgalmaz2",
+  ]);
+  for (const [tab, expected] of [
+    ["Még seedelni kell1", "A"],
+    ["Magától törlődik1", "B"],
+    ["Éppen forgalmaz2", "BC"], // one is watched, the other one is seeding
+    ["Megtartom1", "C"],
+  ] as const) {
+    openTab(tab);
+    expect(names().join("")).toBe(expected);
+  }
+
+  // The chosen tab does not disappear from under the visitor, the others do.
+  torrents = [{ ...TORRENT, is_owed: false }];
+  await queryClient.invalidateQueries();
+  await waitFor(() => expect(tabs()).toEqual(["Mindegyik1", "Kézzel törölhető1", "Megtartom0"]));
+  expect(names()).toEqual([]);
+  openTab("Mindegyik1");
+  expect(names()).toEqual([TORRENT.name]);
+  expect(tabs()).toEqual(["Mindegyik1", "Kézzel törölhető1"]);
+});
+
+test.each([
+  [{ size: GB }, "part", "Részben letöltve", "↓ 1 GiB / 2 GiB", "↑ 0 KiB"],
+  [{ size: GB, upload_rate: 1024 }, "part", "Részben letöltve", "↓ 1 GiB / 2 GiB", "↑ 0 KiB · 1 KiB/s"],
+  [
+    { size: GB, download_rate: 2048, uploaded: GB },
+    "loading",
+    "Letöltés alatt",
+    "↓ 1 GiB / 2 GiB · 2 KiB/s",
+    "↑ 1 GiB",
+  ],
+  [{ size: GB, in_use: true }, "loading", "Letöltés alatt", "↓ 1 GiB / 2 GiB · 0 KiB/s", "↑ 0 KiB"],
+  [{ size: GB, is_whole: true }, "loading", "Letöltés alatt", "↓ 1 GiB / 2 GiB · 0 KiB/s", "↑ 0 KiB"],
+  [
+    { size: 2 * GB, in_use: true, is_whole: true, uploaded: 3 * GB },
+    "loaded",
+    "Letöltve",
+    "↓ 2 GiB",
+    "↑ 3 GiB",
+  ],
+])("the tags of a row are its tracker, and what was moved: %j", async (change, kind, word, down, up) => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [{ ...TORRENT, ...change }], free_space: 1 } });
+  open("/torrentek");
+  const row = (await screen.findByText(TORRENT.name)).closest("summary") as HTMLElement;
+  const tags = [...row.querySelectorAll<HTMLElement>(".tag")];
+  expect(tags.map((tag) => tag.textContent)).toEqual(["nCore", down, up]);
+  expect(tags[0]?.style.color).toBeTruthy();
+  expect(tags[1]?.classList.contains(kind)).toBe(true);
+  expect(within(tags[1] as HTMLElement).getByRole("img", { name: word })).toBeTruthy();
+  expect(within(tags[2] as HTMLElement).getByRole("img", { name: "Feltöltve" })).toBeTruthy();
+  expect(tags[2]?.classList.contains("up")).toBe(up.endsWith("/s")); // only green while it goes
+});
+
+test("every tracker has its own colour in the rows, and can be searched for", async () => {
+  const torrents = [
+    { ...TORRENT, info_hash: "a", name: "A" },
+    { ...TORRENT, info_hash: "b", name: "B", tracker: "Majomparádé" },
+    { ...TORRENT, info_hash: "c", name: "C" },
+    { ...TORRENT, info_hash: "d", name: "D", tracker: "" },
+  ];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 1 } });
+  open("/torrentek");
+  await screen.findByText("A");
+  const tags = () => [...document.querySelectorAll<HTMLElement>("summary .tinted")];
+  const [one, other, third, ...others] = tags().map(({ style }) => style.color);
+  expect(one).not.toBe(other);
+  expect(third).toBe(one);
+  expect(others).toEqual([]); // the last one has no tracker
+  fireEvent.change(screen.getByLabelText("Keresés"), { target: { value: "majom" } });
+  expect(tags().map((tag) => tag.textContent)).toEqual(["Majomparádé"]);
+});
+
+test("the tabs can be changed from the keyboard", async () => {
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
+  open("/torrentek");
+  await openTorrent();
+  const chosen = () => {
+    const [tab, ...others] = within(screen.getByRole("tablist", { name: TORRENT.name })).getAllByRole("tab", {
+      selected: true,
+    });
+    expect(others).toEqual([]);
+    return tab as HTMLElement;
+  };
+  expect(chosen().textContent).toBe("Áttekintés");
+  for (const [key, expected] of [
+    ["ArrowRight", "Fájlok"],
+    ["ArrowLeft", "Áttekintés"],
+    ["ArrowLeft", "Részletek"],
+    ["ArrowRight", "Áttekintés"],
+    ["a", "Áttekintés"],
+  ] as const) {
+    fireEvent.keyDown(chosen(), { key });
+    expect(chosen().textContent).toBe(expected);
+    if (key !== "a") {
+      expect(document.activeElement).toBe(chosen());
+    }
+  }
+});
+
+test("the page shows what takes the space, and the traffic", async () => {
+  const torrents = [
+    { ...TORRENT, info_hash: "a", name: "A", size: 2 * GB, is_owed: true, download_rate: 2048 },
+    { ...TORRENT, info_hash: "b", name: "B", size: GB, upload_rate: 1024, is_owed: false },
+    { ...TORRENT, info_hash: "c", name: "C", size: 3 * GB, is_kept: true },
+  ];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 6 * GB } });
+  open("/torrentek");
+  const card = (await screen.findByRole("heading", { name: "A lemezen" })).closest("section") as HTMLElement;
+  expect(card.querySelector(".headline")?.textContent).toBe("6 GiB 3 torrent");
+  expect([...card.querySelectorAll(".legend li")].map((line) => line.textContent)).toEqual([
+    "Még seedelni kell2 GiB",
+    "Kézzel törölhető1 GiB",
+    "Megtartom3 GiB",
+    "Szabad hely6 GiB",
+  ]);
+  const pieces = [...card.querySelectorAll<HTMLElement>(".piece")];
+  expect(pieces.map((piece) => [piece.classList[1], piece.style.flexGrow])).toEqual([
+    ["owed", expect.stringMatching(/^16\.6/)],
+    ["manual", expect.stringMatching(/^8\.3/)],
+    ["kept", "25"],
+    ["free", "50"],
+  ]);
+  const traffic = screen.getByRole("heading", { name: "Forgalom" }).closest("section") as HTMLElement;
+  const told = () => traffic.textContent;
+  expect(told()).toBe("ForgalomLetöltés↓ 2 KiB/sFeltöltés↑ 1 KiB/s");
+
+  // Then both change, and what was before can be pointed at.
+  Object.assign(torrents[0] as object, { download_rate: 0 });
+  Object.assign(torrents[1] as object, { upload_rate: 4096 });
+  await queryClient.invalidateQueries();
+  await waitFor(() => expect(told()).toBe("ForgalomLetöltés↓ 0 KiB/sFeltöltés↑ 4 KiB/s"));
+  const [spark, ...others] = traffic.querySelectorAll("svg");
+  expect(others).toEqual([]); // both are on one
+  const line = (kind: string) => spark?.querySelector(`.${kind} polyline`)?.getAttribute("points");
+  expect(line("down")).toBe("58,0.5 59,1");
+  expect(line("up")).toBe("58,0.75 59,0");
+  (spark as SVGSVGElement).getBoundingClientRect = () => ({ left: 0, width: 59 }) as DOMRect;
+  fireEvent(spark as SVGSVGElement, new MouseEvent("pointermove", { bubbles: true, clientX: 58 }));
+  expect(told()).toMatch(/^Forgalom[\d. ]+\d\d:\d\d:\d\dLetöltés↓ 2 KiB\/sFeltöltés↑ 1 KiB\/s$/); // when it was
 });
 
 test("the details of a torrent are only asked for when they are opened", async () => {
@@ -342,15 +543,21 @@ test("the details of a torrent are only asked for when they are opened", async (
   };
   open("/torrentek");
   await screen.findByText(TORRENT.name);
-  await openTorrent();
   expect(asked).toBe(0);
-  click("Fájlok");
-  expect(await screen.findByText("film.mkv")).toBeTruthy();
-  expect(screen.getByText("99%, 1 KiB")).toBeTruthy(); // not everything, so not 100%
-  click("Részletek");
+  await openTorrent();
+  expect(asked).toBe(0); // nor for the first tab
+  openTab("Fájlok");
+  expect((await screen.findByText("film.mkv")).closest(".meter")?.textContent).toBe("film.mkv99%, 1 KiB");
+  expect(screen.getByRole("progressbar", { name: "ures.txt" }).getAttribute("value")).toBe("1");
+  expect(screen.queryByText("Arány")).toBeNull();
+  openTab("Részletek");
+  expect((await screen.findByText("Visszatöltve")).closest(".meter")?.textContent).toBe(
+    "Visszatöltve1 GiB / 2 GiB",
+  );
   for (const text of ["0,5", "1 nap 3 óra", "3 (összesen 14)", "10 perc"]) {
-    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
   }
+  expect(screen.queryByText("film.mkv")).toBeNull();
   expect(screen.getByText(/unregistered torrent/).textContent).toContain("A tracker nem válaszol.");
 });
 
@@ -841,7 +1048,8 @@ test("a single torrent can be downloaded as a whole", async () => {
   answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
   answers["PUT /web/torrents/abc/whole"] = () => ({});
   open("/torrentek");
-  await openPart("Fájlok");
+  await openTorrent();
+  openTab("Fájlok");
   fireEvent.click(await screen.findByLabelText(/^Teljes letöltés/));
   await waitFor(() =>
     expect(requests).toEqual([{ what: "PUT /web/torrents/abc/whole", body: { is_on: true } }]),
@@ -1121,40 +1329,15 @@ test("hundreds of torrents can be looked through", async () => {
   ]);
   expect(screen.getByText("6 találat")).toBeTruthy();
   choose("Keresés", "");
-  click("Éppen forgalmaz 1");
+  choose("Sorrend", "speed");
+  expect(names()[0]).toBe("Film.005.1080p");
+  openTab("Éppen forgalmaz1");
   expect(names()).toEqual(["Film.005.1080p"]);
-  expect(screen.queryByText("1 találat")).toBeNull(); // only for what was typed or chosen
-  click("Megtartom 1");
+  openTab("Megtartom1");
   expect(names()).toEqual(["Film.007.1080p"]);
-  click("Mindegyik 120");
+  openTab("Mindegyik120");
   choose("Felhasználó", "Bence");
   expect(names()).toEqual(["Film.009.1080p"]);
-  expect(screen.getByRole("button", { name: "Megtartom 0" })).toBeTruthy();
-});
-
-test("every torrent counts in one group, and the disk is divided by them", async () => {
-  const GIB = 1024 ** 3;
-  const torrents = [
-    { is_owed: true, size: 10 * GIB },
-    { is_owed: true, is_kept: true, size: 20 * GIB },
-    { is_owed: null, size: 5 * GIB },
-    { is_owed: false, size: 3 * GIB },
-    { is_owed: null, heeds_owed: false, size: 2 * GIB },
-  ].map((change, number) => ({ ...TORRENT, ...change, info_hash: String(number) }));
-  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
-  answers["GET /web/torrents"] = () => ({ body: { torrents, free_space: 60 * GIB } });
-  open("/torrentek");
-  for (const [group, count, size, width] of [
-    ["Még seedelni kell", 1, "10 GiB", "10%"],
-    ["Még nem tudni", 1, "5 GiB", "5%"],
-    ["Már nem kell seedelni", 2, "5 GiB", "5%"],
-    ["Megtartom", 1, "20 GiB", "20%"],
-  ]) {
-    expect(await screen.findByRole("button", { name: `${group} ${count}` })).toBeTruthy();
-    const part = screen.getAllByRole("listitem").find((item) => item.textContent === `${group} ${size}`);
-    const name = part?.querySelector(".dot")?.classList[1];
-    expect(document.querySelector<HTMLElement>(`.disk-bar .${name}`)?.style.width).toBe(width);
-  }
 });
 
 test("the log can be searched, and tells the place of an unexpected error", async () => {

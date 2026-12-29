@@ -46,33 +46,40 @@ Nem kell megvárnod a hajnali takarítást: a **Takarítás most** gombbal (a **
 
 ## A Torrentek oldal kezelése
 
-A **Torrentek** oldalon felül látod az összképet: a foglalt és a szabad helyet, az aktuális le- és feltöltési sebességet, és egy színes sávon azt, hogy mi foglalja a lemezt.
+A **Torrentek** oldalon felül látod, mi foglalja a lemezt és mennyi a szabad hely, mellette pedig a le- és feltöltés grafikonját arról az időről, amióta az oldalt megnyitottad.
 
-A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tartozik oda:
+A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tartozik oda; az üres fülek nem látszanak:
 
 | Fül | Mi van benne? |
 | :--- | :--- |
 | **Mindegyik** | Minden torrent. |
-| **Éppen forgalmaz** | Amit most néznek, letöltenek vagy visszatöltenek. |
 | **Még seedelni kell** | Amit a tracker még kér. |
 | **Még nem tudni** | Amiről a tracker még nem mondta meg, hogy kell-e seedelni. |
-| **Már nem kell seedelni** | Amit a takarítás törölhet, ha letelt a megőrzési ideje. Ide tartozik az is, amelyiknek a trackerénél kikapcsoltad a **Hit and run** figyelését. |
+| **Magától törlődik** | Amit már nem kell seedelni, és a takarítás töröl, ha letelt a megőrzési ideje. Ide tartozik az is, amelyiknek a trackerénél kikapcsoltad a **Hit and run** figyelését. |
+| **Kézzel törölhető** | Amit már nem kell seedelni, de az ideje miatt nem törlődik, mert nincs beállítva megőrzési idő. |
 | **Megtartom** | Amit kivettél az automatikus törlés alól. |
+| **Éppen forgalmaz** | Amit most néznek, letöltenek vagy visszatöltenek. |
 
-A fülek alatt kereshetsz (**név, tracker vagy felhasználó** szerint) és rendezhetsz. Minden sor elején egy karika mutatja, hány százalék van letöltve, a jobb szélén pedig az áll, meddig kell seedelni, és mikor törlődik. Az alatta lévő sávon a fehér vonás a mostani pillanat, a sárga rész a hátralévő seedelés, a zöld pedig az, ameddig utána még megmarad. A csíkos rész azt jelenti, hogy a tracker nem mondta meg pontosan, meddig kell seedelni.
+A fülek alatt kereshetsz (**név, tracker vagy felhasználó** szerint) és rendezhetsz.
 
-![A Torrentek oldal a lemezsávval, a fülekkel és a keresővel](../../images/hu/torrents.webp)
+![A Torrentek oldal a tárhellyel, a forgalommal, a fülekkel és a keresővel](../../images/hu/torrents.webp)
+
+Egy sorban ezeket látod:
+- **Karika:** hány százalék van letöltve.
+- **Címkék:** a tracker neve, a letöltött (**↓**) és a feltöltött (**↑**) mennyiség, és a sebesség, ha éppen forgalmaz. A letöltött piros, amíg töltődik, sárga, ha csak a megnézett rész van meg, és szürke, ha az egész.
+- **Idősáv:** a fehér vonás a mostani pillanat, a sárga rész a hátralévő seedelés, a zöld pedig az, ameddig utána még megmarad. Ha a tracker nem mondta meg pontosan, meddig kell seedelni, a sáv egyszínű a legkorábbi törlésig.
+- **Visszatöltve:** az alsó, vékony sáv. A 100% azt jelenti, hogy annyit töltöttél fel, amennyi a lemezen van belőle.
 
 Egy torrentre kattintva három fül nyílik le.
 
-**Áttekintés:** itt van, mikor nézték utoljára, meddig kell seedelni, és mikor törlődik. A seedelés vége azzal számol, hogy a szerver közben végig fut.
+**Áttekintés:** itt van, mikor nézték utoljára, meddig kell seedelni, és legkorábban mikor törlődik. A seedelés vége azzal számol, hogy a szerver közben végig fut.
 - **Megtartom:** kivétel az automatikus törlés alól — magától soha nem törlődik.
 - **Törlés:** ha a tracker szerint még seedelni kellene (vagy nem tudni biztosan), a gomb külön figyelmeztetést dob, és csak második megerősítés után (**Törlés mégis**) törli.
 
 **Fájlok:** a torrent fájljai, mindegyiknél a letöltött százalékkal.
 - **Teljes letöltés:** az egész torrentet letölti (pl. egy évadcsomag minden részét), nem csak a nézett epizódot. Akkor hasznos, ha javítani szeretnéd a visszatöltési arányodat.
 
-**Részletek:** letöltött/feltöltött adatmennyiség, arány, seedelési idő, kapcsolódó seederek és letöltők, és a tracker válasza.
+**Részletek:** a visszatöltött adatmennyiség, arány, seedelési idő, ki indította el, kapcsolódó seederek és letöltők, és a tracker válasza.
 
 ## Sávszélesség és kapcsolatok
 

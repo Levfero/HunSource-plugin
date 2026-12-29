@@ -1,79 +1,131 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, type Schemas } from "../api";
+import { type Part, PartsBar, Ring } from "../charts";
 import { ago, duration, moment, percent, size, until } from "../format";
 import { Icon } from "../icons";
 import { locale, t } from "../language";
-import { Check, ConfirmButton, Elsewhere, Fact, Loaded, Question, Result } from "../ui";
+import { trackerColour } from "../trackers";
+import { Check, ConfirmButton, Elsewhere, Fact, Loaded, Question, Result, Tabs } from "../ui";
 
 export type Torrent = Schemas["TorrentView"];
 
-// Every torrent is in exactly one of these, so their sizes add up. Each has a colour in the style sheet.
-export type Group = "owed" | "unknown" | "settled" | "kept";
+/** How a torrent stands now. The names are classes too, for the colours. */
+export type Fate = "owed" | "unknown" | "due" | "manual" | "kept";
+export const FATES: Record<Fate, string> = {
+  owed: t("Még seedelni kell"),
+  unknown: t("Még nem tudni"),
+  due: t("Magától törlődik"),
+  manual: t("Kézzel törölhető"),
+  kept: t("Megtartom"),
+};
+export const ALL_FATES = Object.keys(FATES) as Fate[];
 
-type Part = "overview" | "files" | "details";
-const PARTS: { value: Part; label: string }[] = [
-  { value: "overview", label: t("Áttekintés") },
-  { value: "files", label: t("Fájlok") },
-  { value: "details", label: t("Részletek") },
-];
+/** How much of it is here. The names are classes too, for the colours. */
+type Progress = "loading" | "part" | "loaded";
+const PROGRESS: Record<Progress, string> = {
+  loading: t("Letöltés alatt"),
+  part: t("Részben letöltve"), // only what was watched
+  loaded: t("Letöltve"),
+};
 
-export function isActive({ in_use, download_rate, upload_rate }: Torrent): boolean {
-  return in_use || download_rate + upload_rate > 0;
-}
-
-export function groupOf({ is_kept, heeds_owed, is_owed }: Torrent): Group {
+export function fateOf({ is_owed, is_kept, heeds_owed, due_at }: Torrent): Fate {
   if (is_kept) {
     return "kept";
   }
-  if (!heeds_owed || is_owed === false) {
-    return "settled";
+  if (is_owed) {
+    return "owed";
   }
-  return is_owed ? "owed" : "unknown";
+  if (heeds_owed && is_owed === null) {
+    return "unknown";
+  }
+  return due_at ? "due" : "manual";
+}
+
+export function rate({ download_rate, upload_rate }: Torrent): number {
+  return download_rate + upload_rate;
 }
 
 export function speed(rate: number): string {
   return `${size(rate)}/s`;
 }
 
+function progressOf({ size, full_size, download_rate, in_use, is_whole }: Torrent): Progress {
+  if (size >= full_size) {
+    return "loaded";
+  }
+  return download_rate > 0 || in_use || is_whole ? "loading" : "part";
+}
+
+/** How long it still has to be seeded, in milliseconds; 0 if the tracker has not told it clearly. */
+function owedFor({ owed_until }: Torrent): number {
+  return owed_until ? Math.max(Date.parse(owed_until) - Date.now(), 0) : 0;
+}
+
+/** Counted from the tracker's last answer, or in the tracker's own words if they are not clear. */
+function timeLeft(torrent: Torrent): string | null {
+  return torrent.owed_until ? duration(owedFor(torrent) / 1000) : torrent.time_left;
+}
+
 export function TorrentRow({ torrent }: { torrent: Torrent }) {
   const [isOpen, setOpen] = useState(false);
-  const isComplete = torrent.size >= torrent.full_size;
+  const progress = progressOf(torrent);
   return (
     <li>
       <details
         onToggle={(event) => event.target === event.currentTarget && setOpen(event.currentTarget.open)}
       >
         <summary>
-          <Ring done={torrent.size} size={torrent.full_size} />
+          <Ring
+            done={torrent.size}
+            all={torrent.full_size}
+            label={t("Letöltve: {percent}", { percent: percent(torrent.size, torrent.full_size) })}
+          />
           <span className="what">
             <strong>{torrent.name}</strong>
             <span className="facts">
-              {torrent.tracker && <span className="tag tracker">{torrent.tracker}</span>}
-              <span className="tag" title={t("A lemezen")}>
-                ↓ {isComplete ? size(torrent.size) : `${size(torrent.size)} / ${size(torrent.full_size)}`}
-              </span>
-              <span className="tag" title={t("Feltöltött")}>
-                ↑ {size(torrent.uploaded)}
-              </span>
-              {torrent.started_by && <span>{torrent.started_by}</span>}
+              {torrent.tracker && (
+                <span className="tag tinted" style={trackerColour(torrent.tracker)}>
+                  {torrent.tracker}
+                </span>
+              )}
+              <Moved
+                kind={progress}
+                word={PROGRESS[progress]}
+                arrow="↓"
+                amount={
+                  progress === "loaded"
+                    ? size(torrent.size)
+                    : `${size(torrent.size)} / ${size(torrent.full_size)}`
+                }
+                rate={torrent.download_rate}
+              />
+              <Moved
+                kind={torrent.upload_rate > 0 ? "up" : "idle"}
+                word={t("Feltöltve")}
+                arrow="↑"
+                amount={size(torrent.uploaded)}
+                rate={torrent.upload_rate}
+              />
               {torrent.in_use ? (
                 <span className="moving">{t("most nézik")}</span>
               ) : (
                 torrent.watched_at && <span>{t("nézve {when}", { when: ago(torrent.watched_at) })}</span>
               )}
-              {torrent.download_rate > 0 && <span className="moving">↓ {speed(torrent.download_rate)}</span>}
-              {torrent.upload_rate > 0 && <span className="moving">↑ {speed(torrent.upload_rate)}</span>}
             </span>
           </span>
-          <span className="state">
-            <span>
-              <span className={`dot ${groupOf(torrent)}`} /> {seeding(torrent)}
+          <span className="fate">
+            <span className="ends">
+              <span>
+                <span className={`key ${fateOf(torrent)}`} />
+                {fateLabel(torrent)}
+              </span>
+              <span className="hint">{deletionLabel(torrent)}</span>
             </span>
-            <span className="hint">{deletion(torrent)}</span>
-            <Timeline torrent={torrent} />
+            <PartsBar parts={timeline(torrent)} />
+            <GivenBack torrent={torrent} />
           </span>
-          <span className="unfold">
-            <Icon name="unfold" />
+          <span className="chevron">
+            <Icon name="chevron" />
           </span>
         </summary>
         {isOpen && <OpenTorrent torrent={torrent} />}
@@ -82,93 +134,108 @@ export function TorrentRow({ torrent }: { torrent: Torrent }) {
   );
 }
 
-/** How much of it is downloaded. */
-function Ring({ done, size }: { done: number; size: number }) {
-  const part = size > 0 ? Math.min(done / size, 1) : 1;
+/** How much was given back of what is here. Only to look at: the time of the deletion does not depend on it. */
+function GivenBack({ torrent: { uploaded, size } }: { torrent: Torrent }) {
+  if (size === 0) {
+    return null;
+  }
   return (
-    <span className={part < 1 ? "ring" : "ring whole"}>
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <circle cx="18" cy="18" r="16" />
-        <circle cx="18" cy="18" r="16" pathLength="1" strokeDasharray={`${part} 1`} />
-      </svg>
-      {percent(done, size)}
+    <span className="back">
+      <PartsBar
+        parts={[
+          { kind: "up", amount: uploaded },
+          { kind: "free", amount: size - uploaded }, // nothing if there was more
+        ]}
+      />
+      <span className="hint">{t("visszatöltve {percent}", { percent: percent(uploaded, size) })}</span>
     </span>
   );
 }
 
-/** From when it was last watched until it may be deleted, with a mark at the present. */
-function Timeline({ torrent }: { torrent: Torrent }) {
-  const { watched_at, owed_until, due_at, is_kept } = torrent;
-  if (is_kept || !watched_at || !(owed_until || due_at)) {
-    return null; // it has no end
-  }
-  const now = Date.now();
-  const start = Math.min(Date.parse(watched_at), now);
-  const owed = owed_until ? Math.max(Date.parse(owed_until), now) : now;
-  const end = Math.max(owed, due_at ? Date.parse(due_at) : now);
-  const group = groupOf(torrent);
-  // If it is not known how long it has to be seeded, nothing after the present is certain.
-  const rest = owed_until ? "settled" : group === "settled" ? group : `${group} unsure`;
+/** How much has gone one way, and how fast it goes now. It only has a colour if there is something to see. */
+function Moved(props: { kind: string; word: string; arrow: string; amount: string; rate: number }) {
+  const { kind, word, arrow, amount, rate } = props;
   return (
-    <span className="timeline" aria-hidden="true">
-      <span className="past" style={{ flexGrow: now - start }} />
-      <span className="now" />
-      {owed > now && <span className="owed" style={{ flexGrow: owed - now }} />}
-      {end > owed && <span className={rest} style={{ flexGrow: end - owed }} />}
+    <span className={`tag ${kind}`} title={word}>
+      <span role="img" aria-label={word}>
+        {arrow}
+      </span>{" "}
+      <strong>{amount}</strong>
+      {(rate > 0 || kind === "loading") && ` · ${speed(rate)}`}
     </span>
   );
 }
+
+function fateLabel(torrent: Torrent): string {
+  const fate = fateOf(torrent);
+  const time = timeLeft(torrent);
+  return fate === "owed" && time ? t("Seedelni kell: {time}", { time }) : FATES[fate];
+}
+
+function deletionLabel(torrent: Torrent): string {
+  const { is_kept, due_at } = torrent;
+  if (is_kept || !due_at) {
+    return "";
+  }
+  const isDue = fateOf(torrent) === "due";
+  const left = Date.parse(due_at) - Date.now();
+  const owed = owedFor(torrent);
+  if (left <= owed) {
+    return isDue ? t("hamarosan törlődik") : t("utána törlődik");
+  }
+  // Without a time from the tracker, it may have to stay longer.
+  return isDue || owed > 0
+    ? t("törlés {when}", { when: until(due_at) })
+    : t("törlés legkorábban {when}", { when: until(due_at) });
+}
+
+/** From the last watching to the deletion: what has passed, what has to be seeded, and what is left after that. */
+function timeline(torrent: Torrent): Part[] {
+  const { watched_at, is_kept, due_at } = torrent;
+  const now = Date.now();
+  const owed = owedFor(torrent);
+  const rest = is_kept || !due_at ? 0 : Math.max(Date.parse(due_at) - now - owed, 0);
+  if (!watched_at || owed + rest === 0) {
+    return [];
+  }
+  const passed = { kind: "passed", amount: Math.max(now - Date.parse(watched_at), 0) };
+  if (owed === 0) {
+    // If the tracker has not told a time, nobody knows where the seeding ends, so all of it has that colour.
+    return [passed, { kind: fateOf(torrent), amount: rest, now: true }];
+  }
+  return [passed, { kind: "owed", amount: owed, now: true }, { kind: "due", amount: rest }];
+}
+
+type OpenTab = "overview" | "files" | "details";
+const OPEN_TABS: { value: OpenTab; label: string }[] = [
+  { value: "overview", label: t("Áttekintés") },
+  { value: "files", label: t("Fájlok") },
+  { value: "details", label: t("Részletek") },
+];
 
 function OpenTorrent({ torrent }: { torrent: Torrent }) {
-  const [shown, setShown] = useState<Part>("overview");
+  const [tab, setTab] = useState<OpenTab>("overview");
   return (
     <div className="stack">
-      <fieldset className="tabs" aria-label={t("Melyik rész látszik")}>
-        {PARTS.map(({ value, label }) => (
-          <button key={value} type="button" aria-pressed={value === shown} onClick={() => setShown(value)}>
-            {label}
-          </button>
-        ))}
-      </fieldset>
-      {shown === "overview" && <Overview torrent={torrent} />}
-      {shown === "files" && <Files torrent={torrent} />}
-      {shown === "details" && <Details torrent={torrent} />}
+      <Tabs label={torrent.name} tabs={OPEN_TABS} value={tab} onChange={setTab} />
+      {tab === "overview" && <Overview torrent={torrent} />}
+      {tab === "files" && <Files torrent={torrent} />}
+      {tab === "details" && <Details torrent={torrent} />}
     </div>
   );
 }
 
 function Overview({ torrent }: { torrent: Torrent }) {
   const keep = api.useMutation("put", "/web/torrents/{info_hash}/kept");
-  const { watched_at, owed_until, due_at, is_kept } = torrent;
-  const isCertain = groupOf(torrent) === "settled";
+  const params = { path: { info_hash: torrent.info_hash } };
   return (
     <>
-      <p>{outlook(torrent)}</p>
-      <ul className="facts">
-        {watched_at && (
-          <li>
-            <span className="dot past" /> {t("Utoljára nézve")} <strong>{moment(watched_at)}</strong>
-          </li>
-        )}
-        {owed_until && (
-          <li>
-            <span className="dot owed" /> {t("Eddig kell seedelni")} <strong>{moment(owed_until)}</strong>
-          </li>
-        )}
-        {due_at && !is_kept && !isPast(torrent) && (
-          <li>
-            <span className="dot settled" /> {isCertain ? t("Törlés ekkor") : t("Legkorábbi törlés")}{" "}
-            <strong>{moment(due_at)}</strong>
-          </li>
-        )}
-      </ul>
+      <Milestones torrent={torrent} />
       <Check
         label={t("Megtartom")}
         hint={t("Kivétel az automatikus törlés alól.")}
-        checked={is_kept}
-        onChange={(is_kept) =>
-          keep.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_kept } })
-        }
+        checked={torrent.is_kept}
+        onChange={(is_kept) => keep.mutate({ params, body: { is_kept } })}
       />
       <Result error={keep.error} />
       <div className="row wrap">
@@ -179,74 +246,62 @@ function Overview({ torrent }: { torrent: Torrent }) {
   );
 }
 
-/** In a few words, for the list. */
+/** The ends of the timeline, with their dates. */
+function Milestones({ torrent }: { torrent: Torrent }) {
+  const { watched_at, owed_until, is_kept, due_at } = torrent;
+  return (
+    <div className="milestones">
+      <p>
+        {seeding(torrent)} {deletion(torrent)}
+      </p>
+      <ul className="legend">
+        {watched_at && (
+          <li>
+            <span className="key passed" />
+            {t("Utoljára nézve")} <strong>{moment(watched_at)}</strong>
+          </li>
+        )}
+        {owed_until && (
+          <li>
+            <span className="key owed" />
+            {t("Eddig kell seedelni")} <strong>{moment(owed_until)}</strong>
+          </li>
+        )}
+        {due_at && !is_kept && (
+          <li>
+            <span className="key due" />
+            {t("Legkorábbi törlés")} <strong>{moment(due_at)}</strong>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 function seeding(torrent: Torrent): string {
-  if (torrent.is_kept) {
-    return t("Megtartom");
-  }
-  if (!torrent.heeds_owed) {
-    return t("A hit and run nincs figyelve");
-  }
-  if (torrent.is_owed) {
-    const time = timeLeft(torrent);
-    return time ? t("Seedelni kell: {time}", { time }) : t("Még seedelni kell");
-  }
-  return torrent.is_owed === false ? t("Már nem kell seedelni") : t("Még nem tudni");
-}
-
-function deletion(torrent: Torrent): string {
-  if (torrent.is_kept) {
-    return t("magától nem törlődik");
-  }
-  if (!torrent.due_at) {
-    return t("nincs kitűzve törlés");
-  }
-  if (isPast(torrent)) {
-    return groupOf(torrent) === "settled" ? t("hamarosan törlődik") : t("utána törlődik");
-  }
-  return t("törlés {when}", { when: until(torrent.due_at) });
-}
-
-/** The same in whole sentences. */
-function outlook(torrent: Torrent): string {
-  return `${seedingSentence(torrent)} ${deletionSentence(torrent)}`;
-}
-
-function seedingSentence(torrent: Torrent): string {
-  if (!torrent.heeds_owed) {
+  const { heeds_owed, is_owed } = torrent;
+  const time = timeLeft(torrent);
+  if (!heeds_owed) {
     return t("A hit and run figyelése ki van kapcsolva ennél a trackernél.");
   }
-  if (torrent.is_owed) {
-    const time = timeLeft(torrent);
+  if (is_owed) {
     return time ? t("Seedelni kell még: {time}.", { time }) : t("A tracker szerint még seedelni kell.");
   }
-  return torrent.is_owed === false
-    ? t("Már nem kell seedelni.")
-    : t("Még nem tudni, hogy meddig kell seedelni.");
+  return is_owed === false ? t("Már nem kell seedelni.") : t("Még nem tudni, hogy meddig kell seedelni.");
 }
 
-function deletionSentence(torrent: Torrent): string {
-  if (torrent.is_kept) {
+function deletion({ is_kept, heeds_owed, is_owed, due_at }: Torrent): string {
+  if (is_kept) {
     return t("Megtartod, ezért magától nem törlődik.");
   }
-  if (!torrent.due_at) {
+  if (!due_at) {
     return t("Nincs kitűzve, hogy mikor törlődjön.");
   }
-  const when = until(torrent.due_at);
-  if (groupOf(torrent) === "settled") {
-    return isPast(torrent) ? t("Hamarosan törlődik.") : t("Törlődik: {when}.", { when });
+  const isDue = Date.parse(due_at) <= Date.now();
+  if (is_owed === false || !heeds_owed) {
+    return isDue ? t("Hamarosan törlődik.") : t("Törlődik: {when}.", { when: until(due_at) });
   }
-  return isPast(torrent) ? t("Utána törlődik.") : t("Utána törlődik, de legkorábban {when}.", { when });
-}
-
-/** Whether only the seeding keeps it from being deleted. */
-function isPast({ due_at, owed_until }: Torrent): boolean {
-  return Date.parse(due_at ?? "") <= Math.max(Date.now(), Date.parse(owed_until ?? "") || 0);
-}
-
-/** Counted from the tracker's last answer, or in the tracker's own words if they are not clear. */
-function timeLeft({ owed_until, time_left }: Torrent): string | null {
-  return owed_until ? duration((Date.parse(owed_until) - Date.now()) / 1000) : time_left;
+  return isDue ? t("Utána törlődik.") : t("Utána törlődik, de legkorábban {when}.", { when: until(due_at) });
 }
 
 function useDetails({ info_hash }: Torrent) {
@@ -260,30 +315,29 @@ function useDetails({ info_hash }: Torrent) {
 
 function Files({ torrent }: { torrent: Torrent }) {
   const whole = api.useMutation("put", "/web/torrents/{info_hash}/whole");
+  const params = { path: { info_hash: torrent.info_hash } };
   return (
     <>
       <Check
         label={t("Teljes letöltés")}
         hint={t("Az egészet letölti, nem csak azt, amit néztek. Így többet tudsz visszatölteni.")}
         checked={torrent.is_whole}
-        onChange={(is_on) =>
-          whole.mutate({ params: { path: { info_hash: torrent.info_hash } }, body: { is_on } })
-        }
+        onChange={(is_on) => whole.mutate({ params, body: { is_on } })}
       />
       <Result error={whole.error} />
       <Loaded query={useDetails(torrent)}>
         {({ files }) => (
-          <ul className="files">
+          <div className="files">
             {files.map((file) => (
-              <li key={file.path} className="file">
-                <span>{file.path.replace(`${torrent.name}/`, "")}</span>
-                <strong>
-                  {percent(file.done, file.size)}, {size(file.size)}
-                </strong>
-                <progress max={file.size || 1} value={file.size ? file.done : 1} aria-label={t("Letöltve")} />
-              </li>
+              <Meter
+                key={file.path}
+                label={file.path.replace(`${torrent.name}/`, "")}
+                value={`${percent(file.done, file.size)}, ${size(file.size)}`}
+                done={file.done}
+                all={file.size}
+              />
             ))}
-          </ul>
+          </div>
         )}
       </Loaded>
     </>
@@ -295,37 +349,50 @@ function Details({ torrent }: { torrent: Torrent }) {
     <Loaded query={useDetails(torrent)}>
       {(now) => (
         <>
+          <Meter
+            label={t("Visszatöltve")}
+            value={`${size(now.uploaded)} / ${size(now.downloaded)}`}
+            done={now.uploaded}
+            all={now.downloaded}
+          />
           <dl className="numbers">
-            <Fact label={t("Letöltve összesen")} value={size(now.downloaded)} />
-            <Fact label={t("Feltöltve összesen")} value={size(now.uploaded)} />
             <Fact label={t("Arány")} value={ratio(now.uploaded, now.downloaded)} />
             <Fact label={t("Ennyi ideje seedel")} value={duration(now.seeding_seconds)} />
             <Fact label={t("Hozzáadva")} value={ago(now.added_at)} />
+            {torrent.started_by && <Fact label={t("Felhasználó")} value={torrent.started_by} />}
+            <Fact label={t("Seederek")} value={connected(now.connected_seeders, now.all_seeders)} />
+            <Fact label={t("Letöltők")} value={connected(now.connected_downloaders, now.all_downloaders)} />
+            <Fact label={t("Kapcsolatok")} value={torrent.peers} />
             <Fact
               label={t("Darabok")}
               value={`${now.pieces_done} / ${now.pieces} × ${size(now.piece_size)}`}
             />
-            <Fact label={t("Kapcsolatok")} value={torrent.peers} />
-            <Fact label={t("Seederek")} value={connected(now.connected_seeders, now.all_seeders)} />
-            <Fact label={t("Letöltők")} value={connected(now.connected_downloaders, now.all_downloaders)} />
             <Fact label={t("Következő bejelentkezés")} value={duration(now.next_announce_seconds)} />
           </dl>
-          <ul className="list">
-            {now.trackers.map((tracker) => (
-              <li key={tracker.host}>
-                <div>
-                  {tracker.host}
-                  <small className={tracker.state === "fails" ? "error" : "hint"}>
-                    {ANNOUNCING[tracker.state]} {tracker.message}
-                  </small>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {now.trackers.map((tracker) => (
+            <p key={tracker.host}>
+              {tracker.host}{" "}
+              <small className={tracker.state === "fails" ? "error" : "hint"}>
+                {ANNOUNCING[tracker.state]} {tracker.message}
+              </small>
+            </p>
+          ))}
           <p className="hint">{t("Azonosító: {hash}", { hash: torrent.info_hash })}</p>
         </>
       )}
     </Loaded>
+  );
+}
+
+function Meter({ label, value, done, all }: { label: string; value: string; done: number; all: number }) {
+  return (
+    <div className="meter">
+      <span className="ends">
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </span>
+      <progress max={all || 1} value={all ? Math.min(done, all) : 1} aria-label={label} />
+    </div>
   );
 }
 

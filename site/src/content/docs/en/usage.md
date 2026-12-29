@@ -30,11 +30,19 @@ What you have watched stays on the server and keeps seeding. Once a day the serv
 
 ## Torrents
 
-The **Torrents** page shows what is on the disk, how long it has to be seeded, and when it will be deleted. You can search, filter and sort. Click on a row for:
+The **Torrents** page shows what is on the disk, how long it has to be seeded, and when it will be deleted. The storage and the traffic (download in red, upload in green) are at the top, with the torrents below. The tabs sort them by what will become of them, and you can search and sort too.
 
-- **Keep it:** it is not deleted on its own.
-- **Download everything:** downloads the whole torrent, not only what you have watched. This way you can upload more.
-- **Delete:** warns you if you should still seed it.
+In a row:
+
+- **The circle** shows how much of the torrent is there.
+- **The tags:** the name of the tracker in its own colour, how much was downloaded (**↓**) and uploaded (**↑**), and the speed while it is moving. What was downloaded is red while it is downloading, yellow if only what you have watched is there, and grey if all of it is.
+- **On the timeline** the white mark is now, the yellow part is the seeding time left, and the green one is what remains after that until it is deleted. The thin bar below it shows how much you have uploaded back; 100% is a ratio of 1:1.
+
+Click on a row to open its three tabs:
+
+- **Overview:** the dates. With **Keep it** the torrent is not deleted on its own; **Delete** warns you if you should still seed it.
+- **Files:** how much there is of each. **Download everything** downloads the whole torrent, not only what you have watched. This way you can upload more.
+- **Details:** the ratio, the time of seeding, the connections, and the answer of the tracker.
 
 ![The Torrents page](../../../images/en/torrents.webp)
 

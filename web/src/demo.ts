@@ -689,6 +689,12 @@ function demoTrackers(): Schemas["TrackerView"][] {
   ];
 }
 
+/** A speed that changes a little all the time, so that there is something to see on the chart. */
+function lively(rate: number): number {
+  const seconds = Date.now() / 1000;
+  return Math.round(rate * (0.75 + 0.15 * Math.sin(seconds / 7) + 0.1 * Math.sin(seconds / 2.3 + rate)));
+}
+
 function demoTorrents(): Schemas["StorageView"] {
   return {
     free_space: Math.round(1.2 * 1024 ** 4),
@@ -713,7 +719,7 @@ function demoTorrents(): Schemas["StorageView"] {
         uploaded: Math.round(4.2 * GB),
         peers: 6,
         download_rate: 0,
-        upload_rate: Math.round(1.4 * MB),
+        upload_rate: lively(1.4 * MB),
         started_by: "Anna",
       },
       {
@@ -734,8 +740,8 @@ function demoTorrents(): Schemas["StorageView"] {
         full_size: Math.round(44.0 * GB),
         uploaded: Math.round(1.1 * GB),
         peers: 9,
-        download_rate: Math.round(6.8 * MB),
-        upload_rate: Math.round(420 * 1024),
+        download_rate: lively(6.8 * MB),
+        upload_rate: lively(420 * 1024),
         started_by: "Bence",
       },
       {
@@ -779,7 +785,7 @@ function demoTorrents(): Schemas["StorageView"] {
         uploaded: Math.round(19.8 * GB),
         peers: 3,
         download_rate: 0,
-        upload_rate: Math.round(680 * 1024),
+        upload_rate: lively(680 * 1024),
         started_by: "Anna",
       },
     ],
