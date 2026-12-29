@@ -3,13 +3,34 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from hunsource.areas.retention._rules import Candidate, Policy, choose, next_cleanup
+from hunsource.areas.retention._rules import Candidate, Policy, choose, next_cleanup, read_length
 from hunsource.areas.retention._service import LastCleanup
 from hunsource.core.clock import to_local, to_utc
 from tests.swarm import PIECE, Swarm
 
 NOW = datetime(2026, 1, 31)
 MOVIE = "tt1234567"
+
+
+@pytest.mark.parametrize(
+    ("text", "hours"),
+    [
+        ("1 nap 2 óra", 26),
+        ("27ó 2p", 27 + 2 / 60),
+        ("2 days, 3 hours", 51),
+        ("1d 4h 30m", 28.5),
+        ("1 hét", 168),
+        ("45 perc", 0.75),
+        ("-", None),
+        ("", None),
+        ("0ó 0p", None),
+        ("2 hónap", None),
+        ("26:30", None),
+        ("1 nap?", None),
+    ],
+)
+def test_remaining_time_is_only_read_if_all_of_it_is_clear(text: str, hours: float | None):
+    assert read_length(text) == (None if hours is None else timedelta(hours=hours))
 
 
 def watched(name: str, days_ago: float, *, was_listed: bool = False) -> Candidate:

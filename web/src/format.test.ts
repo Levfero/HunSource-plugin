@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ago, duration, percent, size, until } from "./format";
+import { ago, duration, moment, percent, size, until } from "./format";
 
 test.each([
   [0, "0 KiB"],
@@ -42,4 +42,11 @@ test.each([
   [0, 0, "100%"],
 ])("%d of %d", (done, size, expected) => {
   expect(percent(done, size)).toBe(expected);
+});
+
+test("a moment only has a year if it is far away", () => {
+  const now = new Date(2026, 11, 29).getTime();
+  expect(moment(new Date(2026, 11, 31, 13, 15).toISOString(), now)).toBe("dec. 31. 13:15");
+  expect(moment(new Date(2027, 0, 12, 11, 42).toISOString(), now)).toBe("jan. 12. 11:42");
+  expect(moment(new Date(2028, 0, 12, 11, 42).toISOString(), now)).toBe("2028. jan. 12. 11:42");
 });

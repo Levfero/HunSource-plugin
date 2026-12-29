@@ -59,15 +59,20 @@ A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tarto
 | **Már nem kell seedelni** | Amit a takarítás törölhet, ha letelt a megőrzési ideje. Ide tartozik az is, amelyiknek a trackerénél kikapcsoltad a **Hit and run** figyelését. |
 | **Megtartom** | Amit kivettél az automatikus törlés alól. |
 
-A fülek alatt kereshetsz (**név, tracker vagy felhasználó** szerint) és rendezhetsz. Minden sor elején egy karika mutatja, hány százalék van letöltve, a jobb szélén pedig az áll, meddig kell seedelni, és mikor törlődik.
+A fülek alatt kereshetsz (**név, tracker vagy felhasználó** szerint) és rendezhetsz. Minden sor elején egy karika mutatja, hány százalék van letöltve, a jobb szélén pedig az áll, meddig kell seedelni, és mikor törlődik. Az alatta lévő sávon a fehér vonás a mostani pillanat, a sárga rész a hátralévő seedelés, a zöld pedig az, ameddig utána még megmarad. A csíkos rész azt jelenti, hogy a tracker nem mondta meg pontosan, meddig kell seedelni.
 
 ![A Torrentek oldal a lemezsávval, a fülekkel és a keresővel](../../images/hu/torrents.webp)
 
-Egy torrentre kattintva az alábbiakat látod és állíthatod:
+Egy torrentre kattintva három fül nyílik le.
+
+**Áttekintés:** itt van, mikor nézték utoljára, meddig kell seedelni, és mikor törlődik. A seedelés vége azzal számol, hogy a szerver közben végig fut.
 - **Megtartom:** kivétel az automatikus törlés alól — magától soha nem törlődik.
-- **Teljes letöltés:** az egész torrentet letölti (pl. egy évadcsomag minden részét), nem csak a nézett epizódot. Akkor hasznos, ha javítani szeretnéd a visszatöltési arányodat.
-- **Részletek:** letöltött/feltöltött adatmennyiség, arány, seedelési idő, kapcsolódó seederek és letöltők, tracker válasza és a **Fájlok** lista fájlonkénti százalékkal.
 - **Törlés:** ha a tracker szerint még seedelni kellene (vagy nem tudni biztosan), a gomb külön figyelmeztetést dob, és csak második megerősítés után (**Törlés mégis**) törli.
+
+**Fájlok:** a torrent fájljai, mindegyiknél a letöltött százalékkal.
+- **Teljes letöltés:** az egész torrentet letölti (pl. egy évadcsomag minden részét), nem csak a nézett epizódot. Akkor hasznos, ha javítani szeretnéd a visszatöltési arányodat.
+
+**Részletek:** letöltött/feltöltött adatmennyiség, arány, seedelési idő, kapcsolódó seederek és letöltők, és a tracker válasza.
 
 ## Sávszélesség és kapcsolatok
 

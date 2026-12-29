@@ -20,6 +20,7 @@ from hunsource.areas.retention._rules import (
     due_at,
     is_listed_by_now,
     next_cleanup,
+    read_length,
 )
 from hunsource.areas.retention._store import WatchedTorrentRow
 from hunsource.core.clock import to_local, to_utc, utc_now
@@ -67,6 +68,7 @@ class KeptTorrent:
     heeds_owed: bool = True  # whether it matters if it has to be seeded; if not, `is_owed` is none
     is_owed: bool | None = None  # whether the tracker requires seeding it; none: not known (yet)
     time_left: str | None = None  # until then, in the tracker's own words
+    owed_until: datetime | None = None  # the same as a time, if it is seeded without a break and it is clear
     # When it will be deleted, or if it may still be owed, the earliest it could be; none: not by its age.
     due_at: datetime | None = None
     started_by: str | None = None
@@ -213,7 +215,7 @@ class Retention:
         *,
         has_quota: bool,
     ) -> KeptTorrent:
-        _, owed = self._answers.get(row.tracker_id, (0, None))
+        asked, owed = self._answers.get(row.tracker_id, (0, None))
         heeds_owed = self._discovery.heeds_owed(row.tracker_id)
         is_owed = None
         if heeds_owed and owed is not None:
@@ -223,6 +225,8 @@ class Retention:
         due = due_at(row.watched_at, policy, was_listed=row.was_listed, has_user_quota=has_quota)
         if due and (is_owed is False or not heeds_owed):
             due = to_utc(max(upcoming, next_cleanup(to_local(due), policy)))
+        time_left = owed.get(row.torrent_id) if owed else None
+        length = read_length(time_left) if is_owed and time_left else None
         return KeptTorrent(
             torrent,
             tracker_id=row.tracker_id,
@@ -231,7 +235,8 @@ class Retention:
             is_kept=row.is_kept,
             heeds_owed=heeds_owed,
             is_owed=is_owed,
-            time_left=owed.get(row.torrent_id) if owed else None,
+            time_left=time_left,
+            owed_until=now - timedelta(seconds=time.monotonic() - asked) + length if length else None,
             due_at=due,
             started_by=row.started_by,
         )

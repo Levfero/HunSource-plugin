@@ -52,6 +52,7 @@ const TORRENT = {
   heeds_owed: true,
   is_owed: null as boolean | null,
   time_left: null as string | null,
+  owed_until: null as string | null,
   due_at: null as string | null,
   watched_at: "2026-01-01T10:00:00Z",
   in_use: false,
@@ -119,6 +120,11 @@ async function openTorrent(name = TORRENT.name) {
   const row = (await screen.findByText(name)).closest("details") as HTMLDetailsElement;
   row.open = true;
   fireEvent(row, new Event("toggle")); // jsdom does not send it
+}
+
+async function openPart(name: "Fájlok" | "Részletek") {
+  await openTorrent();
+  click(name);
 }
 
 function click(name: string) {
@@ -224,7 +230,7 @@ test("a torrent that has to be seeded is only deleted after a second question", 
   };
   open("/torrentek");
   await openTorrent();
-  expect(screen.getByText("1 GiB / 2 GiB")).toBeTruthy();
+  expect(screen.getByText("↓ 1 GiB / 2 GiB")).toBeTruthy();
   expect(screen.getByText("50%")).toBeTruthy();
   click("Törlés");
   expect(requests).toEqual([]);
@@ -258,10 +264,52 @@ test.each([
     body: { torrents: [{ ...TORRENT, due_at, ...change }], free_space: 1 },
   });
   open("/torrentek");
-  const name = await screen.findByText(TORRENT.name);
-  expect(name.closest("summary")?.textContent).toContain(expected);
   await openTorrent();
+  expect(screen.getByText(expected)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Megnyitás a trackeren" }).getAttribute("href")).toBe(TORRENT.page);
+});
+
+test.each([
+  [
+    { is_owed: true, time_left: "27ó", owed_until: 27.01 },
+    14,
+    ["Seedelni kell: 1 nap 3 óra", "törlés 14 nap múlva"],
+    ["past", "now", "owed", "settled"],
+  ],
+  [
+    { is_owed: true, time_left: "27ó", owed_until: 27.01 },
+    1,
+    ["Seedelni kell: 1 nap 3 óra", "utána törlődik"],
+    ["past", "now", "owed"],
+  ],
+  [
+    { is_owed: true, time_left: "sok" },
+    14,
+    ["Seedelni kell: sok", "törlés 14 nap múlva"],
+    ["past", "now", "owed unsure"],
+  ],
+  [{}, 14, ["Még nem tudni", "törlés 14 nap múlva"], ["past", "now", "unknown unsure"]],
+  [{ is_owed: false }, 14, ["Már nem kell seedelni", "törlés 14 nap múlva"], ["past", "now", "settled"]],
+  [{ is_owed: false }, null, ["Már nem kell seedelni", "nincs kitűzve törlés"], []],
+  [{ is_kept: true, is_owed: false }, 14, ["Megtartom", "magától nem törlődik"], []],
+])("a row of the list tells the same in short, with a time bar: %j, %s", async (change, days, texts, bar) => {
+  const inHours = (hours: number) => new Date(Date.now() + hours * 3600 * 1000).toISOString();
+  const { owed_until, ...rest } = { owed_until: null as number | null, ...change };
+  const torrent = {
+    ...TORRENT,
+    ...rest,
+    watched_at: inHours(-2),
+    due_at: days === null ? null : inHours(days * 24),
+    owed_until: owed_until === null ? null : inHours(owed_until),
+  };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/torrents"] = () => ({ body: { torrents: [torrent], free_space: 1 } });
+  open("/torrentek");
+  const row = (await screen.findByText(TORRENT.name)).closest("summary") as HTMLElement;
+  for (const text of texts) {
+    expect(within(row).getByText(text)).toBeTruthy();
+  }
+  expect([...row.querySelectorAll(".timeline > span")].map((part) => part.className)).toEqual(bar);
 });
 
 test("the details of a torrent are only asked for when they are opened", async () => {
@@ -294,13 +342,15 @@ test("the details of a torrent are only asked for when they are opened", async (
   };
   open("/torrentek");
   await screen.findByText(TORRENT.name);
-  expect(asked).toBe(0);
   await openTorrent();
+  expect(asked).toBe(0);
+  click("Fájlok");
   expect(await screen.findByText("film.mkv")).toBeTruthy();
-  for (const text of ["0,5", "1 nap 3 óra", "3 (összesen 14)", "10 perc", "Fájlok (2)"]) {
-    expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.getByText("99%, 1 KiB")).toBeTruthy(); // not everything, so not 100%
+  click("Részletek");
+  for (const text of ["0,5", "1 nap 3 óra", "3 (összesen 14)", "10 perc"]) {
+    expect(await screen.findByText(text)).toBeTruthy();
   }
-  expect(screen.getByText("99%, 1 KiB / 1 KiB")).toBeTruthy(); // not everything, so not 100%
   expect(screen.getByText(/unregistered torrent/).textContent).toContain("A tracker nem válaszol.");
 });
 
@@ -791,7 +841,7 @@ test("a single torrent can be downloaded as a whole", async () => {
   answers["GET /web/torrents"] = () => ({ body: { torrents: [TORRENT], free_space: 1 } });
   answers["PUT /web/torrents/abc/whole"] = () => ({});
   open("/torrentek");
-  await openTorrent();
+  await openPart("Fájlok");
   fireEvent.click(await screen.findByLabelText(/^Teljes letöltés/));
   await waitFor(() =>
     expect(requests).toEqual([{ what: "PUT /web/torrents/abc/whole", body: { is_on: true } }]),

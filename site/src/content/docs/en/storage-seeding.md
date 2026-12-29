@@ -59,15 +59,20 @@ The tabs above the list filter it. Each tells how many torrents belong there:
 | **No longer has to be seeded** | What the cleanup may delete once its retention time is over. If you have turned off **Hit and run** for a tracker, its torrents are here too. |
 | **Keep it** | What you have excluded from automatic deletion. |
 
-Below the tabs you can search by **name, tracker or user**, and sort. The ring at the start of each row shows how much of it is downloaded, and the right side tells how long it has to be seeded and when it is deleted.
+Below the tabs you can search by **name, tracker or user**, and sort. The ring at the start of each row shows how much of it is downloaded, and the right side tells how long it has to be seeded and when it is deleted. On the bar below that, the white mark is the present, the yellow part is the seeding that is left, and the green part is how long it stays after that. A striped part means that the tracker has not told exactly how long it has to be seeded.
 
 ![The Torrents page with the disk bar, the tabs and search](../../../images/en/torrents.webp)
 
-Opening a torrent reveals its controls and details:
+Clicking a torrent opens three tabs.
+
+**Overview:** when it was last watched, until when it has to be seeded, and when it is deleted. The end of the seeding assumes that the server keeps running.
 - **Keep it:** excludes the torrent from automatic deletion permanently.
-- **Download everything:** downloads all files in the torrent (e.g. an entire season pack), not only the watched episode. Handy when you want to upload more and improve your ratio.
-- **Details:** total downloaded/uploaded, ratio, seeding time, connected seeders and downloaders, tracker status, and the **Files** list with per-file progress bars.
 - **Delete:** if the tracker still requires seeding (or cannot confirm), the server warns you first and only deletes after a second confirmation (**Delete anyway**).
+
+**Files:** the files of the torrent, each with how much of it is downloaded.
+- **Download everything:** downloads all files in the torrent (e.g. an entire season pack), not only the watched episode. Handy when you want to upload more and improve your ratio.
+
+**Details:** total downloaded/uploaded, ratio, seeding time, connected seeders and downloaders, and what the tracker answers.
 
 ## Bandwidth and connections
 

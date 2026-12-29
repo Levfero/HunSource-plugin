@@ -8,6 +8,12 @@ const CLOCK = new Intl.DateTimeFormat(locale, {
   minute: "2-digit",
   second: "2-digit",
 });
+const MOMENT: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+};
 const PERIODS: ["day" | "hour" | "minute", number][] = [
   ["day", 24 * 3600],
   ["hour", 3600],
@@ -59,6 +65,13 @@ export function duration(seconds: number): string {
 export function percent(done: number, size: number): string {
   const part = size > 0 ? Math.floor((done / size) * 100) / 100 : 1;
   return part.toLocaleString(locale, { style: "percent" });
+}
+
+/** E.g. `jan. 12. 11:42`, with the year if it could be mistaken for another one. */
+export function moment(time: string, now = Date.now()): string {
+  const at = new Date(time);
+  const isNear = Math.abs(at.getTime() - now) < 300 * 24 * 3600 * 1000;
+  return at.toLocaleString(locale, isNear ? MOMENT : { ...MOMENT, year: "numeric" });
 }
 
 export function clock(time: string): string {
