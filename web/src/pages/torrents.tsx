@@ -37,7 +37,7 @@ export function TorrentsPage() {
         {({ torrents, free_space, problem }) => (
           <>
             {problem && <Result error={new Error(problem)} />}
-            <div className="overview">
+            <div className="columns overview">
               <Storage torrents={torrents} free={free_space} />
               <Traffic torrents={torrents} at={storage.dataUpdatedAt} />
             </div>
@@ -101,7 +101,7 @@ function Traffic({ torrents, at }: { torrents: Torrent[]; at: number }) {
       title={t("Forgalom")}
       aside={chosen && <span className="hint">{clock(new Date(chosen.at).toISOString())}</span>}
     >
-      <dl className="speeds">
+      <dl className="numbers">
         <Fact label={t("Letöltés")} value={<span className="down">↓ {speed(told.download)}</span>} />
         <Fact label={t("Feltöltés")} value={<span className="up">↑ {speed(told.upload)}</span>} />
       </dl>
@@ -111,6 +111,7 @@ function Traffic({ torrents, at }: { torrents: Torrent[]; at: number }) {
           { kind: "up", values: moments.map((moment) => moment.upload) },
         ]}
         room={MOMENTS}
+        pointed={pointed}
         onPoint={setPointed}
       />
     </Card>
@@ -125,25 +126,22 @@ function TorrentList({ torrents }: { torrents: Torrent[] }) {
 
   const user = useUserFilter(torrents.map((torrent) => torrent.started_by));
   const matches = matcher(search);
-  const found = torrents
-    .filter((torrent) => {
-      if (user.chosen && torrent.started_by !== user.chosen) {
-        return false;
-      }
-      return (
-        isShown(torrent, shown) && matches(`${torrent.name} ${torrent.tracker} ${torrent.started_by ?? ""}`)
-      );
-    })
+  const wanted = torrents.filter(
+    ({ name, tracker, started_by }) =>
+      (!user.chosen || started_by === user.chosen) && matches(`${name} ${tracker ?? ""} ${started_by ?? ""}`),
+  );
+  const found = wanted
+    .filter((torrent) => isShown(torrent, shown))
     .sort(ORDERS.find(({ value }) => value === order)?.compare);
 
-  // An empty tab is only there while it is the chosen one.
+  // An empty tab is only there while it is the chosen one. The search does not take any away, or they would jump.
   const tabs = [
     { value: "all" as Shown, label: t("Mindegyik") },
     ...ALL_FATES.map((fate) => ({ value: fate as Shown, kind: fate, label: FATES[fate] })),
     { value: "active" as Shown, kind: "live", label: t("Éppen forgalmaz") },
   ]
-    .map((tab) => ({ ...tab, count: torrents.filter((torrent) => isShown(torrent, tab.value)).length }))
-    .filter(({ value, count }) => count > 0 || value === shown);
+    .filter(({ value }) => value === shown || torrents.some((torrent) => isShown(torrent, value)))
+    .map((tab) => ({ ...tab, count: wanted.filter((torrent) => isShown(torrent, tab.value)).length }));
   return (
     <Card>
       <Tabs label={t("Melyek látszanak")} tabs={tabs} value={shown} onChange={setShown} />
@@ -182,8 +180,11 @@ function isShown(torrent: Torrent, shown: Shown): boolean {
   return shown === "all" || fateOf(torrent) === shown;
 }
 
-function dueTime({ is_kept, due_at }: Torrent): number {
-  return is_kept || !due_at ? Number.MAX_SAFE_INTEGER : Date.parse(due_at);
+/** What still has to be seeded stays until the end of that. What is not deleted by its age comes last. */
+function dueTime({ is_kept, due_at, owed_until }: Torrent): number {
+  return is_kept || !due_at
+    ? Number.MAX_SAFE_INTEGER
+    : Math.max(Date.parse(due_at), Date.parse(owed_until ?? due_at));
 }
 
 function sum(torrents: Torrent[], key: "size" | "download_rate" | "upload_rate"): number {

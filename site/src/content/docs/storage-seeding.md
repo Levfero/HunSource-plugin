@@ -48,7 +48,7 @@ Nem kell megvárnod a hajnali takarítást: a **Takarítás most** gombbal (a **
 
 A **Torrentek** oldalon felül látod, mi foglalja a lemezt és mennyi a szabad hely, mellette pedig a le- és feltöltés grafikonját arról az időről, amióta az oldalt megnyitottad.
 
-A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tartozik oda; az üres fülek nem látszanak:
+A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tartozik oda (keresés közben az, hogy hány találat); az üres fülek nem látszanak:
 
 | Fül | Mi van benne? |
 | :--- | :--- |
@@ -56,7 +56,7 @@ A lista fölötti fülekkel szűrhetsz. Mindegyiken ott van, hány torrent tarto
 | **Még seedelni kell** | Amit a tracker még kér. |
 | **Még nem tudni** | Amiről a tracker még nem mondta meg, hogy kell-e seedelni. |
 | **Magától törlődik** | Amit már nem kell seedelni, és a takarítás töröl, ha letelt a megőrzési ideje. Ide tartozik az is, amelyiknek a trackerénél kikapcsoltad a **Hit and run** figyelését. |
-| **Kézzel törölhető** | Amit már nem kell seedelni, de az ideje miatt nem törlődik, mert nincs beállítva megőrzési idő. |
+| **Kézzel törölhető** | Amit már nem kell seedelni, de az ideje miatt nem törlődik, mert nincs beállítva megőrzési idő. Ha a szerver tárhelykorlátja betelik, a takarítás ezek közül is töröl. |
 | **Megtartom** | Amit kivettél az automatikus törlés alól. |
 | **Éppen forgalmaz** | Amit most néznek, letöltenek vagy visszatöltenek. |
 

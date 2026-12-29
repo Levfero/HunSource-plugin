@@ -61,6 +61,12 @@ function owedFor({ owed_until }: Torrent): number {
   return owed_until ? Math.max(Date.parse(owed_until) - Date.now(), 0) : 0;
 }
 
+/** How long it stays after the seeding, in milliseconds; 0 if it goes right then, or not by its age at all. */
+function staysFor(torrent: Torrent): number {
+  const { is_kept, due_at } = torrent;
+  return is_kept || !due_at ? 0 : Math.max(Date.parse(due_at) - Date.now() - owedFor(torrent), 0);
+}
+
 /** Counted from the tracker's last answer, or in the tracker's own words if they are not clear. */
 function timeLeft(torrent: Torrent): string | null {
   return torrent.owed_until ? duration(owedFor(torrent) / 1000) : torrent.time_left;
@@ -141,12 +147,7 @@ function GivenBack({ torrent: { uploaded, size } }: { torrent: Torrent }) {
   }
   return (
     <span className="back">
-      <PartsBar
-        parts={[
-          { kind: "up", amount: uploaded },
-          { kind: "free", amount: size - uploaded }, // nothing if there was more
-        ]}
-      />
+      <progress max={size} value={Math.min(uploaded, size)} aria-hidden="true" />
       <span className="hint">{t("visszatöltve {percent}", { percent: percent(uploaded, size) })}</span>
     </span>
   );
@@ -177,24 +178,22 @@ function deletionLabel(torrent: Torrent): string {
   if (is_kept || !due_at) {
     return "";
   }
-  const isDue = fateOf(torrent) === "due";
-  const left = Date.parse(due_at) - Date.now();
-  const owed = owedFor(torrent);
-  if (left <= owed) {
-    return isDue ? t("hamarosan törlődik") : t("utána törlődik");
+  const isFree = fateOf(torrent) === "due";
+  if (staysFor(torrent) === 0) {
+    return isFree ? t("hamarosan törlődik") : t("utána törlődik");
   }
   // Without a time from the tracker, it may have to stay longer.
-  return isDue || owed > 0
+  return isFree || owedFor(torrent) > 0
     ? t("törlés {when}", { when: until(due_at) })
     : t("törlés legkorábban {when}", { when: until(due_at) });
 }
 
 /** From the last watching to the deletion: what has passed, what has to be seeded, and what is left after that. */
 function timeline(torrent: Torrent): Part[] {
-  const { watched_at, is_kept, due_at } = torrent;
+  const { watched_at } = torrent;
   const now = Date.now();
   const owed = owedFor(torrent);
-  const rest = is_kept || !due_at ? 0 : Math.max(Date.parse(due_at) - now - owed, 0);
+  const rest = staysFor(torrent);
   if (!watched_at || owed + rest === 0) {
     return [];
   }
@@ -248,9 +247,9 @@ function Overview({ torrent }: { torrent: Torrent }) {
 
 /** The ends of the timeline, with their dates. */
 function Milestones({ torrent }: { torrent: Torrent }) {
-  const { watched_at, owed_until, is_kept, due_at } = torrent;
+  const { watched_at, owed_until, due_at } = torrent;
   return (
-    <div className="milestones">
+    <div className="column">
       <p>
         {seeding(torrent)} {deletion(torrent)}
       </p>
@@ -267,7 +266,7 @@ function Milestones({ torrent }: { torrent: Torrent }) {
             {t("Eddig kell seedelni")} <strong>{moment(owed_until)}</strong>
           </li>
         )}
-        {due_at && !is_kept && (
+        {due_at && staysFor(torrent) > 0 && (
           <li>
             <span className="key due" />
             {t("Legkorábbi törlés")} <strong>{moment(due_at)}</strong>
@@ -290,15 +289,16 @@ function seeding(torrent: Torrent): string {
   return is_owed === false ? t("Már nem kell seedelni.") : t("Még nem tudni, hogy meddig kell seedelni.");
 }
 
-function deletion({ is_kept, heeds_owed, is_owed, due_at }: Torrent): string {
+function deletion(torrent: Torrent): string {
+  const { is_kept, due_at } = torrent;
   if (is_kept) {
     return t("Megtartod, ezért magától nem törlődik.");
   }
   if (!due_at) {
     return t("Nincs kitűzve, hogy mikor törlődjön.");
   }
-  const isDue = Date.parse(due_at) <= Date.now();
-  if (is_owed === false || !heeds_owed) {
+  const isDue = staysFor(torrent) === 0;
+  if (fateOf(torrent) === "due") {
     return isDue ? t("Hamarosan törlődik.") : t("Törlődik: {when}.", { when: until(due_at) });
   }
   return isDue ? t("Utána törlődik.") : t("Utána törlődik, de legkorábban {when}.", { when: until(due_at) });
@@ -327,7 +327,7 @@ function Files({ torrent }: { torrent: Torrent }) {
       <Result error={whole.error} />
       <Loaded query={useDetails(torrent)}>
         {({ files }) => (
-          <div className="files">
+          <div className="column">
             {files.map((file) => (
               <Meter
                 key={file.path}
@@ -353,7 +353,7 @@ function Details({ torrent }: { torrent: Torrent }) {
             label={t("Visszatöltve")}
             value={`${size(now.uploaded)} / ${size(now.downloaded)}`}
             done={now.uploaded}
-            all={now.downloaded}
+            all={now.downloaded || 1} // while nothing has come, there is nothing to give back either
           />
           <dl className="numbers">
             <Fact label={t("Arány")} value={ratio(now.uploaded, now.downloaded)} />

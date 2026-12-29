@@ -30,19 +30,13 @@ A **Szerver → Tárhely** részben döntöd el, meddig maradjanak meg a filmek:
 
 ## Torrentek
 
-A **Torrentek** oldalon látod, mi van a lemezen, meddig kell még seedelni, és mikor törlődik. Fent a tárhely és a forgalom áll (piros a letöltés, zöld a feltöltés), alatta a torrentek. A fülek aszerint válogatnak, mi lesz a torrenttel; kereshetsz és rendezhetsz is.
+A **Torrentek** oldalon látod, mi van a lemezen, meddig kell még seedelni, és mikor törlődik. A fülek aszerint válogatnak, mi lesz a torrenttel; kereshetsz és rendezhetsz is. Egy sorra kattintva:
 
-Egy sorban:
+- **Megtartom:** nem törlődik magától.
+- **Teljes letöltés** (a **Fájlok** fülön): az egész torrentet letölti, nem csak azt, amit néztél. Így többet tudsz visszatölteni.
+- **Törlés:** ha még seedelned kellene, előbb figyelmeztet.
 
-- **A kör** azt mutatja, mennyi van meg a torrentből.
-- **A címkék:** a tracker neve a saját színével, a letöltött (**↓**) és a feltöltött (**↑**) mennyiség, és menet közben a sebesség. A letöltött piros, amíg tölt, sárga, ha csak az van meg, amit néztetek, és szürke, ha minden megvan.
-- **Az idősávon** a fehér jel a mostani időpont, a sárga rész a hátralévő seedidő, a zöld az, ami utána a törlésig marad. Alatta a vékony sáv azt mutatja, mennyit töltöttél vissza; 100% az 1:1 arány.
-
-Egy sorra kattintva három fül nyílik le:
-
-- **Áttekintés:** a dátumok. A **Megtartom** jelöléssel nem törlődik magától; a **Törlés** figyelmeztet, ha még seedelned kellene.
-- **Fájlok:** melyikből mennyi van meg. A **Teljes letöltés** az egész torrentet letölti, nem csak azt, amit néztél. Így többet tudsz visszatölteni.
-- **Részletek:** az arány, a seedelés ideje, a kapcsolatok és a tracker válasza.
+A színeket és a sávokat a [Seedelés, tárhely és takarítás](../storage-seeding/) oldal magyarázza el.
 
 ![A Torrentek oldal](../../images/hu/torrents.webp)
 

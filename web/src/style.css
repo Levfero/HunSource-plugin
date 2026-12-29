@@ -1136,10 +1136,6 @@ progress::-moz-progress-bar {
   --fate: rgb(255 255 255 / 14%);
 }
 
-.piece.up {
-  --fate: var(--good);
-}
-
 .key {
   display: inline-block;
   flex: none;
@@ -1227,15 +1223,9 @@ progress::-moz-progress-bar {
   gap: 0 0.75rem;
 }
 
+/* Next to each other they are equally tall. */
 .overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
-  gap: 1rem;
-  width: 100%;
-}
-
-.overview .card {
-  max-width: none;
+  align-items: stretch;
 }
 
 .headline {
@@ -1248,23 +1238,6 @@ progress::-moz-progress-bar {
   font-size: 1.9rem;
   letter-spacing: -0.02em;
   line-height: 1.1;
-}
-
-.speeds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 2.5rem;
-}
-
-.speeds dt {
-  color: var(--quiet);
-  font-size: 0.87rem;
-}
-
-.speeds dd {
-  font-size: 1.15rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* In the rows, and on the chart of them all. */
@@ -1390,9 +1363,11 @@ progress::-moz-progress-bar {
   gap: 0.75rem;
 }
 
-.torrents .back .parts {
+.torrents .back progress {
+  --accent: var(--good);
+
   flex: 1;
-  height: 4px;
+  margin: 0;
 }
 
 /* The bars are only comparable if they are equally long. */
@@ -1432,17 +1407,10 @@ details[open] > summary > .chevron {
   font-size: 1rem;
 }
 
-.milestones {
+.column {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
-}
-
-.files {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.75rem;
   width: 100%;
 }
 
@@ -1452,7 +1420,8 @@ details[open] > summary > .chevron {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 760px) {
+/* Next to the menu there is not enough room for the name and the times in one line. */
+@media (max-width: 1100px) {
   .torrents > li > details > summary {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }

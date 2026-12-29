@@ -48,7 +48,7 @@ You do not have to wait until 04:00: clicking **Clean up now** (available both u
 
 At the top of the **Torrents** page you see what takes up the disk and how much is free, next to a chart of the download and the upload since you opened the page.
 
-The tabs above the list filter it. Each tells how many torrents belong there; the empty ones are not shown:
+The tabs above the list filter it. Each tells how many torrents belong there (while you search, how many were found); the empty ones are not shown:
 
 | Tab | What is in it? |
 | :--- | :--- |
@@ -56,7 +56,7 @@ The tabs above the list filter it. Each tells how many torrents belong there; th
 | **Still has to be seeded** | What the tracker still requires. |
 | **Not known yet** | What the tracker has not told about yet. |
 | **Deletes itself** | What does not have to be seeded any more, and the cleanup deletes once its retention time is over. If you have turned off **Hit and run** for a tracker, its torrents are here too. |
-| **Can be deleted by hand** | What does not have to be seeded any more, but is not deleted by its age, because no retention time is set. |
+| **Can be deleted by hand** | What does not have to be seeded any more, but is not deleted by its age, because no retention time is set. If the storage limit of the server is reached, the cleanup deletes some of these too. |
 | **Keep it** | What you have excluded from automatic deletion. |
 | **Active now** | What is being watched, downloaded or uploaded right now. |
 

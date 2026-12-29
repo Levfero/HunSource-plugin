@@ -38,29 +38,31 @@ test("a bar leaves out what is empty, and there is none of nothing", () => {
 
 test("the values grow from the right, and the pointed one is told", () => {
   const pointed: (number | null)[] = [];
-  const { container } = render(
+  const spark = (mark: number | null) => (
     <Spark
       lines={[
         { kind: "a", values: [5, 10, 0], isFilled: true },
         { kind: "b", values: [20, 0, 0] },
       ]}
       room={5}
+      pointed={mark}
       onPoint={(index) => pointed.push(index)}
-    />,
+    />
   );
-  const spark = container.querySelector("svg") as SVGSVGElement;
-  const points = (what: string) => spark.querySelector(what)?.getAttribute("points");
+  const { container, rerender } = render(spark(null));
+  const svg = container.querySelector("svg") as SVGSVGElement;
+  const points = (what: string) => svg.querySelector(what)?.getAttribute("points");
   expect(points(".a polyline")).toBe("2,0.75 3,0.5 4,1"); // on the scale of the other one
   expect(points(".b polyline")).toBe("2,0 3,1 4,1");
   expect(points(".a polygon")).toBe("2,1 2,0.75 3,0.5 4,1 4,1");
   expect(points(".b polygon")).toBeUndefined();
-  spark.getBoundingClientRect = () => ({ left: 100, width: 40 }) as DOMRect;
+  svg.getBoundingClientRect = () => ({ left: 100, width: 40 }) as DOMRect;
   for (const clientX of [130, 101, 140]) {
-    fireEvent(spark, new MouseEvent("pointermove", { bubbles: true, clientX }));
+    fireEvent(svg, new MouseEvent("pointermove", { bubbles: true, clientX }));
   }
-  expect(pointed).toEqual([1, null, 2]);
-  expect(spark.querySelector("line:not(.base)")?.getAttribute("x1")).toBe("4");
-  fireEvent(spark, new MouseEvent("pointerout", { bubbles: true }));
-  expect(pointed.at(-1)).toBeNull();
-  expect(spark.querySelector("line:not(.base)")).toBeNull();
+  fireEvent(svg, new MouseEvent("pointerout", { bubbles: true }));
+  expect(pointed).toEqual([1, null, 2, null]);
+  expect(svg.querySelector("line:not(.base)")).toBeNull();
+  rerender(spark(2));
+  expect(svg.querySelector("line:not(.base)")?.getAttribute("x1")).toBe("4");
 });
