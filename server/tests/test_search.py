@@ -82,7 +82,7 @@ def test_what_is_found_by_name_in_time_is_shown(run_server, ncore, catalogs, lat
     late.append("2")
     catalogs.cinemeta(SHOW, "Film")
     for number in range(1, 5):
-        ncore.add(str(number), torrent_file(f"Film.{number}", [f"film.{number}.mkv"]), imdb_id=None)
+        ncore.add(str(number), torrent_file(f"Film.CD{number}", [f"film.{number}.mkv"]), imdb_id=None)
     with run_server() as server:
         assert names(server.streams("movie", SHOW)) == ["film.1.mkv", "film.3.mkv", "film.4.mkv"]
 
@@ -199,6 +199,15 @@ def test_queries(media, expected):
         ("Bud.Spencer.Piedone.A.Zsaru.XviD.Hun", Media((), ("Piedone, a zsaru",), year=1973), True),
         ("Bud.Spencer.Piedone.Egyiptomban.XviD", Media((), ("Piedone Egyiptomban",), year=1980), True),
         ("Hajszál híján szeretem", Media((), ("Hajszál híján",), year=1999), False),
+        ("Dracula.Blu-Ray.1080p", Media((), ("Dracula",), year=1931), True),
+        # Another part is another movie, but the wanted one may have a number too.
+        ("Shrek.2.DVDRip.Hun", Media((), ("Shrek",), year=2001), False),
+        ("Shrek2.720p.BluRay", Media((), ("Shrek 2",), year=2004), True),
+        ("Dune.Part.Two.1080p", Media((), ("Dune",), year=2021), False),
+        ("How.to.Train.Your.Dragon.2.720p", Media((), ("How to Train Your Dragon",), year=2010), False),
+        # This is not the season of a series.
+        ("Open.Season.2.2008.1080p", Media((), ("Open Season 2",), year=2008), True),
+        ("10x10.2018.1080p", Media((), ("10x10",), year=2018), True),
         ("21.Jump.Street.2012.1080p", Media((), ("21 Jump Street",), year=2012), True),
         ("12.Angry.Men.720p", Media((), ("12 Angry Men",), year=1957), True),
         # A number of the title is not the year of the release.
@@ -206,6 +215,8 @@ def test_queries(media, expected):
         ("1917.1080p.BluRay", Media((), ("1917",), year=2019), True),
         # The original is older than the remake.
         ("DuckTales.1987.S01.DVDRip", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), False),
+        ("DuckTales (1987) S01 DVDRip", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), False),
+        ("The.War.S01E01.1858-1961.1080p", Media((), ("The War",), (Episode(1, 1),), year=2017), True),
         ("DuckTales.2017.S01.720p", Media((), ("DuckTales",), (Episode(1, 1),), year=2017), True),
         ("DuckTales.2020.S03.720p", Media((), ("DuckTales",), (Episode(3, 1),), year=2017), True),
         ("1923.S01.1080p", Media((), ("1923",), (Episode(1, 1),), year=2022), True),

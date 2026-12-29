@@ -110,8 +110,8 @@ title in their name. For a series, no other word of a title may follow it there:
 
 The names of movies usually have the year, but many real ones do not, e.g. "The.Wild.Robot.2160p", so it cannot be required.
 Without a year, a title of one or two words has to stand in the name as a whole: "Freaks and Geeks" is not "Freaks". Longer
-titles are hardly ever a part of another one. What has a season in its name is not a movie, even if the title of an episode is
-the same.
+titles are hardly ever a part of another one. A number after the title is another part: "Shrek 2" is not "Shrek". What has a
+season in its name is not a movie, even if the title of an episode is the same, unless that is the title: "Open Season 2".
 
 Remakes have the same title, e.g. the British and the American "The Office", so what a tracker lists under another IMDb
 identifier is left out as well. If no catalogue knows the identifier of what is wanted, there is nothing to compare with. Then
