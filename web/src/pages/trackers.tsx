@@ -3,7 +3,19 @@ import { api, type Schemas } from "../api";
 import { Icon } from "../icons";
 import { rich, t } from "../language";
 import { Help } from "../puli";
-import { Card, Check, ConfirmButton, Elsewhere, Form, Loaded, Page, Result, TextField } from "../ui";
+import {
+  Card,
+  Check,
+  ConfirmButton,
+  Elsewhere,
+  Field,
+  Form,
+  Loaded,
+  Page,
+  Result,
+  Select,
+  TextField,
+} from "../ui";
 
 type Tracker = Schemas["TrackerView"];
 
@@ -17,81 +29,115 @@ export function TrackersPage() {
     >
       <Loaded query={trackers}>
         {(list) => (
-          <div className="columns">
-            {/* The ones in use come first; otherwise the order stays alphabetical. */}
-            {[
-              ...list.filter((tracker) => tracker.username),
-              ...list.filter((tracker) => !tracker.username),
-            ].map((tracker) => (
-              <TrackerCard key={tracker.id} tracker={tracker} />
-            ))}
-          </div>
+          <>
+            <NewTracker trackers={list.filter((tracker) => !tracker.username)} />
+            <div className="columns">
+              {list
+                .filter((tracker) => tracker.username)
+                .map((tracker) => (
+                  <TrackerCard key={tracker.id} tracker={tracker} />
+                ))}
+            </div>
+          </>
         )}
       </Loaded>
     </Page>
   );
 }
 
+/** The ones without an account only take up a line of a list, until one of them is chosen. */
+function NewTracker({ trackers }: { trackers: Tracker[] }) {
+  const [id, setId] = useState("");
+  const chosen = trackers.find((tracker) => tracker.id === id);
+  if (trackers.length === 0) {
+    return null;
+  }
+  return (
+    <Card>
+      <div className="row">
+        <Field label={t("Új tracker felvétele")}>
+          {(field) => (
+            <Select
+              {...field}
+              options={[
+                { value: "", label: t("Válassz a listából…") },
+                ...trackers.map((tracker) => ({ value: tracker.id, label: tracker.name })),
+              ]}
+              value={chosen?.id ?? ""}
+              onChange={setId}
+            />
+          )}
+        </Field>
+      </div>
+      {chosen && (
+        <>
+          <SiteLink tracker={chosen} />
+          <TrackerForm key={chosen.id} tracker={chosen} onClose={() => setId("")} />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function SiteLink({ tracker }: { tracker: Tracker }) {
+  return (
+    <Elsewhere href={tracker.site} className="tracker-link">
+      {tracker.name}
+      <Icon name="external" size={14} />
+    </Elsewhere>
+  );
+}
+
 function TrackerCard({ tracker }: { tracker: Tracker }) {
   const [isOpen, setOpen] = useState(false);
   const remove = api.useMutation("delete", "/web/trackers/{tracker_id}");
-  const state = tracker.problem ? "problem" : tracker.username ? "works" : "off";
   return (
     <Card
       title={
         <>
-          <span className={`dot ${state}`} aria-hidden="true" />
-          <Elsewhere href={tracker.site} className="tracker-link">
-            {tracker.name}
-            <Icon name="external" size={14} />
-          </Elsewhere>
+          <span className={`dot ${tracker.problem ? "problem" : "works"}`} aria-hidden="true" />
+          <SiteLink tracker={tracker} />
         </>
       }
       aside={
-        tracker.username && (
-          <Help about={t("Mikor kell a teljes torrent?")}>
-            <p>
-              {t(
-                "Nézés közben a szerver csak azt tölti le, amit nézel. Egy évadból így csak az a rész jön le, amelyiket elindítottad.",
-              )}
-            </p>
-            <p>
-              {t(
-                "Kapcsold be a teljes letöltést, ha a tracker szabályzata ezt kéri, vagy ha az arányodat szeretnéd javítani: aki mindent letöltött, az többet tud feltölteni.",
-              )}
-            </p>
-          </Help>
-        )
+        <Help about={t("Mikor kell a teljes torrent?")}>
+          <p>
+            {t(
+              "Nézés közben a szerver csak azt tölti le, amit nézel. Egy évadból így csak az a rész jön le, amelyiket elindítottad.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Kapcsold be a teljes letöltést, ha a tracker szabályzata ezt kéri, vagy ha az arányodat szeretnéd javítani: aki mindent letöltött, az többet tud feltölteni.",
+            )}
+          </p>
+        </Help>
       }
     >
-      <p className="hint">
-        {tracker.username ? t("Fiók: {name}", { name: tracker.username }) : t("Nincs beállítva.")}
-      </p>
+      <p className="hint">{t("Fiók: {name}", { name: tracker.username ?? "" })}</p>
       {tracker.problem && <p className="error">{tracker.problem}</p>}
       {isOpen ? (
         <TrackerForm tracker={tracker} onClose={() => setOpen(false)} />
       ) : (
         <div className="row wrap">
           <button type="button" onClick={() => setOpen(true)}>
-            {tracker.username ? t("Fiók módosítása") : t("Fiók megadása")}
+            {t("Fiók módosítása")}
           </button>
-          {tracker.username && (
-            <ConfirmButton
-              label={t("Eltávolítás")}
-              confirm={t("Eltávolítás")}
-              disabled={remove.isPending}
-              question={t(
-                "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.",
-                { name: tracker.name },
-              )}
-              onConfirm={() => remove.mutate({ params: { path: { tracker_id: tracker.id } } })}
-            />
-          )}
+          <ConfirmButton
+            label={t("Eltávolítás")}
+            confirm={t("Eltávolítás")}
+            disabled={remove.isPending}
+            question={t(
+              "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.",
+              { name: tracker.name },
+            )}
+            onConfirm={() => remove.mutate({ params: { path: { tracker_id: tracker.id } } })}
+          />
         </div>
       )}
       <Result error={remove.error} />
-      {tracker.username && <WholeTorrents tracker={tracker} />}
-      {tracker.username && <HitAndRun tracker={tracker} />}
+      <WholeTorrents tracker={tracker} />
+      <HitAndRun tracker={tracker} />
     </Card>
   );
 }

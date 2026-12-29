@@ -226,7 +226,6 @@ export const ENGLISH = {
   "Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak.":
     "HunSource searches these, with your accounts. The passwords are only stored on your server.",
   "Fiók: {name}": "Account: {name}",
-  "Nincs beállítva.": "Not set up.",
   "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.":
     "The login of this site has a test that only a person can pass. So you log in, and HunSource uses the cookie of your browser.",
   "Ebben a böngészőben lépj be ide: {site}": "Log in here, in this browser: {site}",
@@ -238,7 +237,8 @@ export const ENGLISH = {
   "Ugyanolyan titok, mint a jelszó. Ha kilépsz az oldalról a böngészőben, ez is érvényét veszti.":
     "It is a secret like the password. If you log out of the site in the browser, it becomes invalid too.",
   "Fiók módosítása": "Change account",
-  "Fiók megadása": "Add account",
+  "Új tracker felvétele": "Add a tracker",
+  "Válassz a listából…": "Choose from the list…",
   Eltávolítás: "Remove",
   "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.":
     "It will not search here any more: {name}. The downloaded torrents stay and keep seeding, but they will not be deleted automatically.",

@@ -356,11 +356,14 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
   answers["GET /web/trackers"] = () => ({ body: [tracker] });
   answers["PUT /web/trackers/ncore"] = () => ({ status: 401, body: { detail: "Az nCore nem fogadta el." } });
   open("/trackerek");
-  const siteLink = await screen.findByRole("link", { name: "nCore" });
+  // Until it is chosen, there is nothing about it but its name in the list.
+  const list = await screen.findByLabelText("Új tracker felvétele");
+  expect(screen.queryByRole("link", { name: "nCore" })).toBeNull();
+  fireEvent.change(list, { target: { value: "ncore" } });
+  const siteLink = screen.getByRole("link", { name: "nCore" });
   expect(siteLink.getAttribute("href")).toBe("https://ncore.pro");
   expect(siteLink.getAttribute("target")).toBe("_blank");
   expect(siteLink.getAttribute("rel")).toBe("noreferrer");
-  fireEvent.click(screen.getByRole("button", { name: "Fiók megadása" }));
   fireEvent.change(screen.getByLabelText("Felhasználónév"), { target: { value: "anna" } });
   fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "rossz" } });
   click("Belépés és mentés");
@@ -371,6 +374,40 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
       body: { username: "anna", password: "rossz", totp_secret: null, cookie: null },
     },
   ]);
+});
+
+test("a new tracker gets its card when its account is saved", async () => {
+  const known = {
+    has_two_factor: false,
+    problem: null,
+    whole_torrents: false,
+    must_be_whole: false,
+    heeds_owed: true,
+    needs_cookie: false,
+  };
+  const ncore = { ...known, id: "ncore", name: "nCore", username: "anna", site: "https://ncore.pro" };
+  const insane = { ...known, id: "insane", name: "iNSANE", site: "https://newinsane.info" };
+  let username: string | null = null;
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/trackers"] = () => ({ body: [{ ...insane, username }, ncore] });
+  answers["PUT /web/trackers/insane"] = (body) => {
+    username = (body as { username: string }).username;
+    return {};
+  };
+  open("/trackerek");
+  const list = await screen.findByLabelText<HTMLSelectElement>("Új tracker felvétele");
+  expect([...list.options].map((option) => option.text)).toEqual(["Válassz a listából…", "iNSANE"]);
+  expect(screen.getAllByText(/^Fiók: /)).toHaveLength(1);
+
+  fireEvent.change(list, { target: { value: "insane" } });
+  click("Mégse");
+  expect(screen.queryByLabelText("Felhasználónév")).toBeNull();
+  fireEvent.change(list, { target: { value: "insane" } });
+  fireEvent.change(screen.getByLabelText("Felhasználónév"), { target: { value: "bela" } });
+  fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "titok" } });
+  click("Belépés és mentés");
+  expect(await screen.findByText("Fiók: bela")).toBeTruthy();
+  expect(screen.queryByLabelText("Új tracker felvétele")).toBeNull(); // no other is left
 });
 
 test("where only a person can log in, the cookie of the browser is asked for", async () => {
