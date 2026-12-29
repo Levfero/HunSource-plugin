@@ -30,11 +30,13 @@ A **Szerver → Tárhely** részben döntöd el, meddig maradjanak meg a filmek:
 
 ## Torrentek
 
-A **Torrentek** oldalon látod, mi van a lemezen, meddig kell még seedelni, és mikor törlődik. Kereshetsz, szűrhetsz és rendezhetsz. Egy sorra kattintva:
+A **Torrentek** oldalon látod, mi van a lemezen, meddig kell még seedelni, és mikor törlődik. A fülek aszerint válogatnak, mi lesz a torrenttel; kereshetsz és rendezhetsz is. Egy sorra kattintva:
 
 - **Megtartom:** nem törlődik magától.
-- **Teljes letöltés:** az egész torrentet letölti, nem csak azt, amit néztél. Így többet tudsz visszatölteni.
+- **Teljes letöltés** (a **Fájlok** fülön): az egész torrentet letölti, nem csak azt, amit néztél. Így többet tudsz visszatölteni.
 - **Törlés:** ha még seedelned kellene, előbb figyelmeztet.
+
+A színeket és a sávokat a [Seedelés, tárhely és takarítás](../storage-seeding/) oldal magyarázza el.
 
 ![A Torrentek oldal](../../images/hu/torrents.webp)
 

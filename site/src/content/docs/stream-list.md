@@ -68,8 +68,9 @@ Ha olyan filmet, magyar műsort vagy csomagot keresel, amelyet a katalógusok (C
 
 A forráslista legvégén alapból megjelenik egy **💾 HunSource** információs kártya:
 
-- **Korlát nélküli felhasználónál:** a szerver globális szabad tárhelye és a letöltött torrentek összmérete.
-- **Tárhelykerettel rendelkező felhasználónál:** vizuális sávval (`▓▓▓░░░░░░░ 32%`) a felhasznált és fennmaradó keret.
+- **Vizuális sáv és százalék** (`▓▓▓░░░░░░░ 32%`), alatta a foglalt, az összes és a szabad hely.
+- **Tárhelykerettel rendelkező felhasználónál** ez a saját kerete.
+- **Korlát nélküli felhasználónál** a szerver globális tárhelykorlátja, ha pedig az sincs, akkor a lemez: a letöltött torrentek és a szabad hely együtt a 100%.
 - **Alatta a beállított trackerek állapota:** `🟢` ha rendben válaszol, `🔴` ha hibát jelzett (csak a beállított és a felhasználónak engedélyezett trackerek jelennek meg).
 
 Ha nincs szükséged erre a kártyára, a **Streamlista → Letöltött tartalmak → Tárhely kijelzése a forráslistában** kapcsolóval kikapcsolhatod.

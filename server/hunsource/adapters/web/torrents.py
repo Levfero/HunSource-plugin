@@ -26,6 +26,7 @@ class TorrentView(BaseModel):
     heeds_owed: bool  # whether it matters if it has to be seeded; if not, the next one is none
     is_owed: bool | None  # whether the tracker requires seeding it; none: not known (yet)
     time_left: str | None  # until then, in the tracker's own words
+    owed_until: datetime | None  # the same as a time, if it can be told
     due_at: datetime | None  # from when it may be deleted once it is not owed; none: not by its age
     in_use: bool
     size: int
@@ -109,6 +110,7 @@ def _view(kept: KeptTorrent, names: dict[str, str]) -> TorrentView:
         heeds_owed=kept.heeds_owed,
         is_owed=kept.is_owed,
         time_left=kept.time_left,
+        owed_until=with_zone(kept.owed_until),
         due_at=with_zone(kept.due_at),
         in_use=torrent.in_use,
         size=torrent.size,

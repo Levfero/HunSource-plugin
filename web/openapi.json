@@ -1337,6 +1337,18 @@
             "title": "Name",
             "type": "string"
           },
+          "owed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed Until"
+          },
           "page": {
             "anyOf": [
               {
@@ -1421,6 +1433,7 @@
           "heeds_owed",
           "is_owed",
           "time_left",
+          "owed_until",
           "due_at",
           "in_use",
           "size",

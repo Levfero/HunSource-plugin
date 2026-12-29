@@ -689,6 +689,12 @@ function demoTrackers(): Schemas["TrackerView"][] {
   ];
 }
 
+/** A speed that changes a little all the time, so that there is something to see on the chart. */
+function lively(rate: number): number {
+  const seconds = Date.now() / 1000;
+  return Math.round(rate * (0.75 + 0.15 * Math.sin(seconds / 7) + 0.1 * Math.sin(seconds / 2.3 + rate)));
+}
+
 function demoTorrents(): Schemas["StorageView"] {
   return {
     free_space: Math.round(1.2 * 1024 ** 4),
@@ -705,6 +711,7 @@ function demoTorrents(): Schemas["StorageView"] {
         heeds_owed: true,
         is_owed: false,
         time_left: null,
+        owed_until: null,
         due_at: daysFromNow(14),
         in_use: true,
         size: Math.round(24.6 * GB),
@@ -712,7 +719,7 @@ function demoTorrents(): Schemas["StorageView"] {
         uploaded: Math.round(4.2 * GB),
         peers: 6,
         download_rate: 0,
-        upload_rate: Math.round(1.4 * MB),
+        upload_rate: lively(1.4 * MB),
         started_by: "Anna",
       },
       {
@@ -726,15 +733,38 @@ function demoTorrents(): Schemas["StorageView"] {
         heeds_owed: true,
         is_owed: true,
         time_left: t("1 nap 14 óra"),
-        due_at: daysFromNow(1),
+        owed_until: daysFromNow(38 / 24),
+        due_at: daysFromNow(14),
         in_use: true,
         size: Math.round(18.4 * GB),
         full_size: Math.round(44.0 * GB),
         uploaded: Math.round(1.1 * GB),
         peers: 9,
-        download_rate: Math.round(6.8 * MB),
-        upload_rate: Math.round(420 * 1024),
+        download_rate: lively(6.8 * MB),
+        upload_rate: lively(420 * 1024),
         started_by: "Bence",
+      },
+      {
+        info_hash: "d4e5f60718293a4b5c6d7e8f901234567890abcd",
+        name: "Kitalalt.Mese.2023.1080p.BluRay.HUN-PROBA",
+        tracker: "nCore",
+        page: "https://ncore.pro",
+        watched_at: minsAgo(60 * 5),
+        is_kept: false,
+        is_whole: false,
+        heeds_owed: true,
+        is_owed: null,
+        time_left: null,
+        owed_until: null,
+        due_at: daysFromNow(14),
+        in_use: false,
+        size: Math.round(5.8 * GB),
+        full_size: Math.round(6.4 * GB),
+        uploaded: Math.round(0.3 * GB),
+        peers: 2,
+        download_rate: 0,
+        upload_rate: 0,
+        started_by: "Anna",
       },
       {
         info_hash: "c3d4e5f60718293a4b5c6d7e8f901234567890ab",
@@ -747,6 +777,7 @@ function demoTorrents(): Schemas["StorageView"] {
         heeds_owed: true,
         is_owed: false,
         time_left: null,
+        owed_until: null,
         due_at: null,
         in_use: false,
         size: Math.round(11.2 * GB),
@@ -754,7 +785,7 @@ function demoTorrents(): Schemas["StorageView"] {
         uploaded: Math.round(19.8 * GB),
         peers: 3,
         download_rate: 0,
-        upload_rate: Math.round(680 * 1024),
+        upload_rate: lively(680 * 1024),
         started_by: "Anna",
       },
     ],

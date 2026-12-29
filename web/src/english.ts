@@ -137,9 +137,11 @@ export const ENGLISH = {
   "A forráslista alján egy összefoglaló kártya mutatja az engedélyezett trackereid állapotát (zöld, ha működik; piros, ha hibás) és a rendelkezésre álló helyet.":
     "A summary card at the bottom of the stream list shows the status of your allowed trackers (green when working, red on error) and the available space.",
   "Korlát nélkül": "Without a limit",
-  "💾 423.5 GiB szabad · 🟢 nCore · 🟢 HunTorrent": "💾 423.5 GiB free · 🟢 nCore · 🟢 HunTorrent",
+  "▓░░░░░░░░░ 14% · 📦 72.7 GiB / 496.2 GiB · 🟢 423.5 GiB szabad":
+    "▓░░░░░░░░░ 14% · 📦 72.7 GiB / 496.2 GiB · 🟢 423.5 GiB free",
   Tárhelykerettel: "With a storage limit",
-  "💾 31.6 GiB szabad / 50 GiB · 🟢 nCore": "💾 31.6 GiB free / 50 GiB · 🟢 nCore",
+  "▓▓▓▓░░░░░░ 36% · 📦 18.4 GiB / 50.0 GiB · 🟢 31.6 GiB szabad":
+    "▓▓▓▓░░░░░░ 36% · 📦 18.4 GiB / 50.0 GiB · 🟢 31.6 GiB free",
   "Mire jó a lejátszási korlát?": "What is the stream limit for?",
   "Korlátozza, hogy a felhasználó egyszerre hány külön filmet vagy epizódot tud elindítani. Ugyanannak a fájlnak a tekerése vagy újrapufferelése nem számít külön lejátszásnak.":
     "Limits how many separate movies or episodes the user can play at the same time. Seeking or re-buffering the same file does not count as another stream.",
@@ -163,8 +165,8 @@ export const ENGLISH = {
   "A szerveren lévő filmek és sorozatok megjelennek a lejátszóban (HunSource – Letöltve). A kiegészítőt egyszer újra fel kell venni hozzá.":
     "Movies and series already on the server appear in the player (HunSource – Downloaded). Add the add-on again once to see it.",
   "Tárhely kijelzése a forráslistában": "Show storage in the stream list",
-  "A találatok alján mutatja a szabad tárhelyet (vagy a fennmaradó tárhelykeretedet).":
-    "Shows free space (or your remaining storage limit) at the bottom of the results.",
+  "A találatok alján mutatja, mennyi tárhely telt meg, és mennyi szabad (vagy mennyi maradt a keretedből).":
+    "Shows at the bottom of the results how full the storage is, and how much is free (or left of your limit).",
   "A találatok kinézete": "Look of the results",
   "Így néz ki egy-egy találat a lejátszóban. Az előnézet kitalált filmekkel készül.":
     "This is what a result looks like in the player. The preview uses made-up films.",
@@ -224,7 +226,6 @@ export const ENGLISH = {
   "Ezeken keres a HunSource, a te fiókjaiddal. A jelszavak csak a szervereden tárolódnak.":
     "HunSource searches these, with your accounts. The passwords are only stored on your server.",
   "Fiók: {name}": "Account: {name}",
-  "Nincs beállítva.": "Not set up.",
   "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.":
     "The login of this site has a test that only a person can pass. So you log in, and HunSource uses the cookie of your browser.",
   "Ebben a böngészőben lépj be ide: {site}": "Log in here, in this browser: {site}",
@@ -236,7 +237,9 @@ export const ENGLISH = {
   "Ugyanolyan titok, mint a jelszó. Ha kilépsz az oldalról a böngészőben, ez is érvényét veszti.":
     "It is a secret like the password. If you log out of the site in the browser, it becomes invalid too.",
   "Fiók módosítása": "Change account",
-  "Fiók megadása": "Add account",
+  "Új tracker": "New tracker",
+  "Melyik trackeren van fiókod?": "Which tracker do you have an account on?",
+  "Válassz a listából…": "Choose from the list…",
   Eltávolítás: "Remove",
   "Többet nem keres itt: {name}. A letöltött torrentek megmaradnak és tovább seedelnek, de maguktól már nem törlődnek.":
     "It will not search here any more: {name}. The downloaded torrents stay and keep seeding, but they will not be deleted automatically.",
@@ -259,7 +262,6 @@ export const ENGLISH = {
   Letöltés: "Download",
   Feltöltés: "Upload",
   "Még nincs letöltött torrent.": "There are no downloaded torrents yet.",
-  "feltöltve {size}": "{size} uploaded",
   "most nézik": "being watched now",
   "nézve {when}": "watched {when}",
   Megtartom: "Keep it",
@@ -274,9 +276,27 @@ export const ENGLISH = {
   "Törlődik: {when}.": "It will be deleted {when}.",
   "Utána törlődik.": "It will be deleted after that.",
   "Utána törlődik, de legkorábban {when}.": "It will be deleted after that, {when} at the earliest.",
+  "Seedelni kell: {time}": "Has to be seeded: {time}",
+  "törlés {when}": "deleted {when}",
+  "utána törlődik": "deleted after that",
+  "hamarosan törlődik": "deleted soon",
+  Áttekintés: "Overview",
+  Fájlok: "Files",
   Részletek: "Details",
-  "Letöltve összesen": "Downloaded in total",
-  "Feltöltve összesen": "Uploaded in total",
+  "Utoljára nézve": "Last watched",
+  Feltöltve: "Uploaded",
+  Forgalom: "Traffic",
+  "Kézzel törölhető": "Can be deleted by hand",
+  "Letöltve: {percent}": "Downloaded: {percent}",
+  "Letöltés alatt": "Downloading",
+  "Részben letöltve": "Downloaded in part",
+  Visszatöltve: "Uploaded back",
+  "törlés legkorábban {when}": "deleted {when} at the earliest",
+  "visszatöltve {percent}": "{percent} uploaded back",
+  "{count} torrent": "{count} torrents",
+  "Magától törlődik": "Deletes itself",
+  "Eddig kell seedelni": "To be seeded until",
+  "Legkorábbi törlés": "Deleted at the earliest",
   Arány: "Ratio",
   "Ennyi ideje seedel": "Seeding for",
   Hozzáadva: "Added",
@@ -289,7 +309,6 @@ export const ENGLISH = {
   "A tracker nem válaszol.": "The tracker does not answer.",
   "Még nem jelentkezett be.": "It has not announced itself yet.",
   "Azonosító: {hash}": "Identifier: {hash}",
-  "Fájlok ({count})": "Files ({count})",
   Letöltve: "Downloaded",
   "Törlés…": "Deleting…",
   "Törlöd a lemezről? Ha újra megnéznéd, megint le kell tölteni.":
@@ -600,12 +619,11 @@ export const ENGLISH = {
   Mindegyik: "All of them",
   "Éppen forgalmaz": "Active now",
   "Még seedelni kell": "Still has to be seeded",
-  "Magától törlődik": "Deletes itself",
+  "Még nem tudni": "Not known yet",
   "Utoljára nézett": "Last watched",
   Méret: "Size",
   Feltöltött: "Uploaded",
   "Törlés ideje": "Time of deletion",
-  "Torrentek száma": "Number of torrents",
   Keresés: "Search",
   "név, tracker vagy felhasználó": "name, tracker or user",
   "Melyek látszanak": "Which ones to show",

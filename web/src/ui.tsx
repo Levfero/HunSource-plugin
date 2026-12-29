@@ -1,6 +1,14 @@
 // The small pieces that the pages are made of.
 
-import { type ComponentProps, type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "./icons";
 import { chooseLanguage, LANGUAGE_OPTIONS, language, t } from "./language";
 
@@ -224,6 +232,47 @@ export function Select<T extends string>(props: {
         </option>
       ))}
     </select>
+  );
+}
+
+/** Shows one thing at a time. What belongs to the chosen one has to follow it on the page. */
+export function Tabs<T extends string>(props: {
+  label: string; // for screen readers
+  tabs: { value: T; label: string; count?: number; kind?: string }[]; // `kind`: the class of its colour, if any
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const { label, tabs, value, onChange } = props;
+
+  function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    const next = step && tabs[(index + step + tabs.length) % tabs.length];
+    if (next) {
+      onChange(next.value);
+      const buttons = event.currentTarget.parentElement?.children;
+      (buttons?.[tabs.indexOf(next)] as HTMLElement | undefined)?.focus();
+    }
+  }
+
+  return (
+    <div className="tabs" role="tablist" aria-label={label}>
+      {tabs.map((tab, index) => (
+        <button
+          key={tab.value}
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={tab.value === value}
+          tabIndex={tab.value === value ? 0 : -1}
+          onClick={() => onChange(tab.value)}
+          onKeyDown={(event) => move(event, index)}
+        >
+          {tab.kind && <span className={`key ${tab.kind}`} />}
+          {tab.label}
+          {tab.count !== undefined && <small>{tab.count}</small>}
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -68,8 +68,9 @@ If you are looking for a title, local show or pack that catalogues (Cinemeta / A
 
 By default, a **💾 HunSource** summary card appears at the bottom of the results:
 
-- **Without a user limit:** shows the server's global free storage and total size of downloaded torrents.
-- **With a storage limit:** shows a visual progress bar (`▓▓▓░░░░░░░ 32%`) with used and remaining quota.
+- **A bar and a percentage** (`▓▓▓░░░░░░░ 32%`), and below it the used, total and free space.
+- **With a storage limit** it is about the user's own limit.
+- **Without a user limit** it is about the global storage limit of the server. If there is none either, it is about the disk: the downloaded torrents and the free space together are 100%.
 - **Below it, tracker status:** `🟢` for working trackers, `🔴` for trackers that reported a problem (only configured trackers allowed for that user are shown).
 
 If you prefer not to see this card, turn off **Show storage in the stream list** under **Stream list → Downloaded content**.

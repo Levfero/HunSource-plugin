@@ -3,7 +3,7 @@
 import json
 import sqlite3
 import time
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -428,7 +428,8 @@ def test_torrent_page_tells_what_is_left(run_server, ncore, tmp_path, monkeypatc
         )  # when it really goes: at the daily cleanup
         ncore.settled = []
         ncore.owed, ncore.time_left = ["100"], {"100": "1 nap 2 óra"}
-        told(True, "1 nap 2 óra")
+        owed_until = datetime.fromisoformat(told(True, "1 nap 2 óra")["owed_until"])
+        assert abs(owed_until - datetime.now(UTC) - timedelta(days=1, hours=2)) < timedelta(minutes=1)
         ncore.owed = []
         info_hash = told(False, None)["info_hash"]  # it has been on the list, so now it really is free
         admin("PUT", "/settings/retention", 204, {"keep_days": None, "max_storage_gb": None})

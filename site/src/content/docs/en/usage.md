@@ -30,11 +30,13 @@ What you have watched stays on the server and keeps seeding. Once a day the serv
 
 ## Torrents
 
-The **Torrents** page shows what is on the disk, how long it has to be seeded, and when it will be deleted. You can search, filter and sort. Click on a row for:
+The **Torrents** page shows what is on the disk, how long it has to be seeded, and when it will be deleted. The tabs sort them by what will become of them, and you can search and sort too. Click on a row for:
 
 - **Keep it:** it is not deleted on its own.
-- **Download everything:** downloads the whole torrent, not only what you have watched. This way you can upload more.
+- **Download everything** (on the **Files** tab): downloads the whole torrent, not only what you have watched. This way you can upload more.
 - **Delete:** warns you if you should still seed it.
+
+The colours and the bars are explained on the page [Seeding, storage and cleanup](../storage-seeding/).
 
 ![The Torrents page](../../../images/en/torrents.webp)
 
