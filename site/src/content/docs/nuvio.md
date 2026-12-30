@@ -53,7 +53,7 @@ Ha a Nuvio menüi eltérnek ettől, frissítsd, vagy keresd a **Kiegészítők**
 
 ## Magyar gyűjtemények
 
-A Nuvio kezdőképernyőjén a katalógusokat mappákba is rendezheted, ezek a **gyűjtemények**. Van egy kész összeállításunk: 10 streamingszolgáltató és 21 műfaj, magyar feliratú képekkel.
+A Nuvio kezdőképernyőjén a katalógusokat mappákba is rendezheted, ezek a **gyűjtemények**. Van egy kész összeállításunk: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel.
 
 Csak a [kész AIOMetadata-beállításunkkal](../catalogue/#kész-beállítással) együtt működik, mert annak a katalógusait használja. Előbb tehát azt vedd fel. Utána nyisd meg a Nuvióban: **Beállítások → Tartalom és felfedezés → Gyűjtemények**.
 

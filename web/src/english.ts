@@ -644,8 +644,8 @@ export const ENGLISH = {
     "HunSource only tells where a movie can be played from. The rows of the home screen, the categories of Discover, the posters and the descriptions come from another add-on.",
   "Az AIOMetadata nem a miénk: egy önkéntes ingyenes szolgáltatása. A trackereidhez és a HunSource-hoz nem fér hozzá.":
     "AIOMetadata is not ours: it is the free service of a volunteer. It has no access to your trackers or to HunSource.",
-  "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 187 katalógus filmekkel, sorozatokkal és animékkel.":
-    "AIOMetadata is free, can be customised, and has descriptions in many languages. You can set it up yourself, or start with this ready-made setup: 187 catalogues of movies, series and anime, in Hungarian. The language can be changed under General.",
+  "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel.":
+    "AIOMetadata is free, can be customised, and has descriptions in many languages. You can set it up yourself, or start with this ready-made setup: 192 catalogues of movies, series and anime, in Hungarian. The language can be changed under General.",
   "Kész beállítás letöltése": "Download the ready-made setup",
   "Nyisd meg ezt az oldalt: {link}": "Open this page: {link}",
   "Az Import Configuration gombbal töltsd be a letöltött fájlt.":
@@ -655,8 +655,8 @@ export const ENGLISH = {
   "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.":
     "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
   "Tipp: magyar gyűjtemények a Nuvióba": "Tip: Hungarian collections for Nuvio",
-  "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 21 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.":
-    "They arrange the home screen of Nuvio into folders: 10 streaming services and 21 genres, with pictures in Hungarian. They use the catalogues of the AIOMetadata setup above, so add that first.",
+  "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.":
+    "They arrange the home screen of Nuvio into folders: 10 streaming services and 22 genres, with pictures in Hungarian. They use the catalogues of the AIOMetadata setup above, so add that first.",
   "A gyűjtemények címe": "Address of the collections",
   "A Nuvióban nyisd meg: Beállítások → Tartalom és felfedezés → Gyűjtemények → Importálás.":
     "Open in Nuvio: Settings → Content & Discovery → Collections → Import.",

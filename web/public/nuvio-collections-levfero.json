@@ -2613,6 +2613,13 @@
             "addonId": "aio-metadata",
             "provider": "addon",
             "catalogId": "mdblist.79824"
+          },
+          {
+            "type": "movie",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "provider": "addon",
+            "catalogId": "mdblist.5598"
           }
         ],
         "hideTitle": true,
@@ -2628,6 +2635,12 @@
             "genre": "None",
             "addonId": "aio-metadata",
             "catalogId": "mdblist.79824"
+          },
+          {
+            "type": "movie",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "catalogId": "mdblist.5598"
           }
         ],
         "focusGifEnabled": false,
@@ -2731,6 +2744,75 @@
         ],
         "focusGifEnabled": false,
         "heroBackdropUrl": "https://cdn.xperience-app.com/covers/default/genres.family.backdrop.webp?v=7"
+      },
+      {
+        "id": "folder-84b229c5",
+        "title": "Valóságshow",
+        "sources": [
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "provider": "addon",
+            "catalogId": "mdblist.128056"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "provider": "addon",
+            "catalogId": "mdblist.128054"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "provider": "addon",
+            "catalogId": "mdblist.6616"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "provider": "addon",
+            "catalogId": "mdblist.66177"
+          }
+        ],
+        "hideTitle": true,
+        "tileShape": "LANDSCAPE",
+        "coverEmoji": "",
+        "focusGifUrl": "",
+        "heroVideoUrl": "",
+        "titleLogoUrl": "https://levfero.github.io/HunSource-plugin/nuvio-images/reality-logo.webp",
+        "coverImageUrl": "https://levfero.github.io/HunSource-plugin/nuvio-images/reality.webp",
+        "catalogSources": [
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "catalogId": "mdblist.128056"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "catalogId": "mdblist.128054"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "catalogId": "mdblist.6616"
+          },
+          {
+            "type": "series",
+            "genre": "None",
+            "addonId": "aio-metadata",
+            "catalogId": "mdblist.66177"
+          }
+        ],
+        "focusGifEnabled": false,
+        "heroBackdropUrl": "https://levfero.github.io/HunSource-plugin/nuvio-images/reality-backdrop.webp"
       }
     ],
     "pinToTop": false,

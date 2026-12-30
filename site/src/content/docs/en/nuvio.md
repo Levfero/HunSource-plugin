@@ -53,7 +53,7 @@ If the menus of your Nuvio are different, update it, or look for **Addons**. **P
 
 ## Hungarian collections
 
-On the home screen of Nuvio you can also arrange the catalogues into folders, these are the **collections**. We have a ready-made set: 10 streaming services and 21 genres. Its titles and pictures are in Hungarian.
+On the home screen of Nuvio you can also arrange the catalogues into folders, these are the **collections**. We have a ready-made set: 10 streaming services and 22 genres. Its titles and pictures are in Hungarian.
 
 It only works together with our [ready-made AIOMetadata setup](../catalogue/#with-a-ready-made-setup), because it uses the catalogues of that one. So add that first. Then open in Nuvio: **Settings → Content & Discovery → Collections**.
 

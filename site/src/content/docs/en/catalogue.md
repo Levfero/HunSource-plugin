@@ -18,11 +18,11 @@ AIOMetadata is not our service, it is run by volunteers. It has no access to you
 
 ## With a ready-made setup
 
-We have a setup you can start from: 187 catalogues of movies, series and anime, by streaming service too, in Hungarian. You can change the language afterwards.
+We have a setup you can start from: 192 catalogues of movies, series and anime, by streaming service too, in Hungarian. You can change the language afterwards.
 
 1. Download [aiometadata-config-levfero.json](../../aiometadata-config-levfero.json). (Right click, save as.)
 2. Open the [Configuration page of AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/#configuration).
-3. Load the file with the **Import Configuration** button. You should see *Imported 187 enabled catalogs*.
+3. Load the file with the **Import Configuration** button. You should see *Imported 192 enabled catalogs*.
 4. Choose your language under **General → Display Language**.
 5. Enter your **MDBList** key in the **Integrations** menu: most of the lists come from there, and it cannot be saved without one. You can get it for free with the **Get Key** link.
 6. Click **Save Configuration**, and choose a password. You need it to change anything later, so write it down.

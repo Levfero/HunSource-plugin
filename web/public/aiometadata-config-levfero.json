@@ -1,6 +1,6 @@
 {
   "version": "4.3.2",
-  "exportedAt": "2026-12-30T17:01:33.389Z",
+  "exportedAt": "2026-12-30T17:40:46.216Z",
   "config": {
     "mal": {
       "skipRecap": false,
@@ -4485,6 +4485,7 @@
         "showInHome": false,
         "displayType": "movie",
         "genreSelection": "standard",
+        "randomizePerPage": true,
         "enableRatingPosters": true
       },
       {
@@ -4508,6 +4509,119 @@
         "displayType": "movie",
         "genreSelection": "standard",
         "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128056",
+        "type": "series",
+        "name": "Legújabb Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 200,
+          "author": "snoak",
+          "url": "https://mdblist.com/lists/snoak/latest-reality-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.128054",
+        "type": "series",
+        "name": "Népszerű Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 200,
+          "author": "snoak",
+          "url": "https://mdblist.com/lists/snoak/top-reality-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.6616",
+        "type": "series",
+        "name": "Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 1344,
+          "author": "MaxtronTV",
+          "url": "https://mdblist.com/lists/MaxtronTV/reality-tv-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ],
+        "randomizePerPage": true
+      },
+      {
+        "id": "mdblist.66177",
+        "type": "series",
+        "name": "Vetélkedők",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 894,
+          "author": "rao403",
+          "url": "https://mdblist.com/lists/rao403/reality-competitions",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "randomizePerPage": true,
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.5598",
+        "type": "movie",
+        "name": "Történelmi",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 1855,
+          "author": "dlp2k",
+          "url": "https://mdblist.com/lists/dlp2k/history",
+          "mediatype": "movie"
+        },
+        "displayType": "movie",
+        "tags": [
+          "Genres"
+        ],
+        "randomizePerPage": true
       }
     ],
     "language": "hu-HU",
@@ -4536,7 +4650,7 @@
       "mub"
     ],
     "blurThumbs": false,
-    "configHash": "69ee251566b0899d",
+    "configHash": "8a0cd75683c8a23a",
     "hideErrors": true,
     "showPrefix": false,
     "artProviders": {
@@ -4558,8 +4672,8 @@
       "englishArtOnly": false
     },
     "includeAdult": false,
-    "lastModified": 1798648356483,
-    "configVersion": 1798648356484,
+    "lastModified": 1798651078498,
+    "configVersion": 1798651078499,
     "searchEnabled": true,
     "tvdbSeasonType": "default",
     "usePosterProxy": false,
@@ -4580,7 +4694,7 @@
   },
   "metadata": {
     "apiKeysExcluded": true,
-    "totalCatalogs": 229,
-    "enabledCatalogs": 187
+    "totalCatalogs": 234,
+    "enabledCatalogs": 192
   }
 }

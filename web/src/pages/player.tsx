@@ -105,7 +105,7 @@ function Catalogues() {
     >
       <p>
         {t(
-          "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 187 katalógus filmekkel, sorozatokkal és animékkel.",
+          "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel.",
         )}
       </p>
       {IS_DEMO ? (
@@ -145,7 +145,7 @@ function Collections() {
     <Card title={t("Tipp: magyar gyűjtemények a Nuvióba")}>
       <p>
         {t(
-          "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 21 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.",
+          "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.",
         )}
       </p>
       <CopyField label={t("A gyűjtemények címe")} value={COLLECTIONS} />

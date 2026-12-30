@@ -18,11 +18,11 @@ Az AIOMetadata nem a mi szolgáltatásunk, önkéntesek működtetik. A trackere
 
 ## Kész beállítással
 
-Van egy kész összeállításunk: magyar nyelv, 187 katalógus filmekkel, sorozatokkal és animékkel, streamingszolgáltatók szerint is.
+Van egy kész összeállításunk: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel, streamingszolgáltatók szerint is.
 
 1. Töltsd le: [aiometadata-config-levfero.json](../aiometadata-config-levfero.json). (Jobb gomb, mentés másként.)
 2. Nyisd meg az [AIOMetadata Configuration oldalát](https://aiometadatafortheweebs.midnightignite.me/configure/#configuration).
-3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 187 enabled catalogs*.
+3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 192 enabled catalogs*.
 4. Az **Integrations** menüben add meg az **MDBList**-kulcsodat, mert a listák nagy része onnan jön, és enélkül nem enged menteni. A **Get Key** linkkel ingyen kérhetsz.
 5. Kattints a **Save Configuration** gombra, és adj meg egy jelszót. Később ezzel tudod módosítani, ezért jegyezd fel.
 6. A kapott **Install URL-t** vedd fel a lejátszódba, ugyanúgy, mint a HunSource címét. A Nuvióban ezt [lépésről lépésre is leírtuk](../nuvio/#a-kiegészítők-felvétele).
