@@ -245,7 +245,7 @@ def test_managing_users(server, admin):
     admin("POST", "/users", 400, {"name": " cili "})
     change = {"name": "anna", "is_admin": True, "max_age": None, "max_streams": 3, "max_storage_gb": 5}
     admin("PUT", f"/users/{cili['id']}", 400, change)
-    assert admin("GET", "/users")[1] == cili  # all or nothing
+    assert admin("GET", "/users")[1] == cili | {"last_active_at": None}  # all or nothing
 
     # There is always somebody who can manage the server; an administrator without a password cannot.
     admin("PUT", f"/users/{cili['id']}", 200, {"name": "Cili", "is_admin": True, "max_age": None})
@@ -513,7 +513,7 @@ def test_offered_setup_of_the_catalogue_has_nothing_private():
     """The player page offers it, and everybody can download it."""
     public = Path(__file__).parents[2] / "web/public"
     page = (public.parent / "src/pages/player.tsx").read_text("utf-8")
-    assert 'href="/aiometadata-config-levfero.json"' in page
+    assert "${FILES}aiometadata-config-levfero.json" in page
     config = json.loads((public / "aiometadata-config-levfero.json").read_text("utf-8"))["config"]
     assert config["language"] == "hu-HU"
     assert not any(config["apiKeys"].values())
@@ -526,7 +526,7 @@ def test_offered_collections_match_the_setup_of_the_catalogue():
     public = Path(__file__).parents[2] / "web/public"
     guide = "https://levfero.github.io/HunSource-plugin/"
     page = (public.parent / "src/pages/player.tsx").read_text("utf-8")
-    assert '"/nuvio-collections-levfero.json"' in page
+    assert "${FILES}nuvio-collections-levfero.json" in page
     setup = json.loads((public / "aiometadata-config-levfero.json").read_text("utf-8"))["config"]
     known = {
         name

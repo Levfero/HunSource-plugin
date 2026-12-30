@@ -3,6 +3,7 @@ import time
 from collections.abc import AsyncGenerator, Callable, Collection
 from contextlib import aclosing
 from dataclasses import dataclass
+from datetime import datetime
 from functools import partial
 
 from hunsource.areas.accounts import User
@@ -137,6 +138,10 @@ class Playback:
 
     async def watched(self, limit: int = 100) -> list[Watched]:
         return await self._history.recent(limit)
+
+    async def last_active(self) -> dict[str, datetime]:
+        """When each user watched anything last."""
+        return await self._history.last_active()
 
     async def check_subtitle(self, token: str, viewer: str, *, may_borrow: bool) -> None:
         """Refuses a subtitle that would start a torrent which is not the one being watched.

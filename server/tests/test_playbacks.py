@@ -2,6 +2,7 @@
 
 import asyncio
 import sqlite3
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -36,6 +37,7 @@ def test_administrator_sees_who_watches_what(run_server, pack):
     with run_server() as server:
         admin = Admin(server)
         assert admin("GET", "/playbacks") == {"playing": [], "watched": []}
+        assert admin("GET", "/users")[0]["last_active_at"] is None
         path = server.path(server.streams("series", f"{SERIES}:1:2")[0])
         server.client.head(path)
         assert admin("GET", "/playbacks")["playing"] == []  # only asked for, not watched yet
@@ -49,9 +51,14 @@ def test_administrator_sees_who_watches_what(run_server, pack):
             0.25,
         )
     with run_server() as server:
-        state = Admin(server)("GET", "/playbacks")
+        admin = Admin(server)
+        admin("POST", "/users", 201, {"name": "bela"})
+        state = admin("GET", "/playbacks")
         assert state["playing"] == []
-        assert [(item["user"], item["file"]) for item in state["watched"]] == [("anna", "Sorozat.S01E02.mkv")]
+        (watched,) = state["watched"]
+        assert (watched["user"], watched["file"]) == ("anna", "Sorozat.S01E02.mkv")
+        active = {user["name"]: user["last_active_at"] for user in admin("GET", "/users")}
+        assert active == {"anna": watched["watched_at"], "bela": None}
 
 
 def test_limit_counts_what_is_open_at_the_same_time(run_server, pack):
@@ -231,3 +238,20 @@ def test_connection_still_counts_after_a_long_pause(run_server, monkeypatch):
         assert history.others_open(other) == 1
         history.connected(film, -1)
         assert history.others_open(other) == 0
+
+
+def test_user_is_active_until_the_end_of_a_long_film(run_server, monkeypatch):
+    now = 1000.0
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr("hunsource.areas.playback._history.time", clock)
+    start = datetime(2026, 12, 1)
+    monkeypatch.setattr("hunsource.areas.playback._history.utc_now", lambda: start + timedelta(seconds=now))
+    torrent = read_torrent(torrent_file("Film", ["film.mkv"]))
+    film = Viewing("1", torrent.info_hash, 0)
+    with run_server() as server:
+        history = History(server.services.db)
+        server.call(history.started, film, torrent, torrent.files[0])
+        now += 2 * 3600
+        history.read(film, PIECE, PIECE)  # over the same connection since the start
+        now += 60
+        assert server.call(history.last_active) == {"1": start + timedelta(seconds=1000 + 2 * 3600)}

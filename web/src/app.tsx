@@ -18,7 +18,7 @@ import { VpnPage } from "./pages/vpn";
 import { usePath } from "./router";
 import { Elsewhere, LanguageChoice, Loaded } from "./ui";
 
-export type User = Schemas["UserView"];
+type User = Schemas["UserView"];
 export type PageProps = { user: User };
 
 type PageEntry = {

@@ -437,6 +437,112 @@
         "title": "Limits",
         "type": "object"
       },
+      "ListedUser": {
+        "properties": {
+          "addon_url": {
+            "title": "Addon Url",
+            "type": "string"
+          },
+          "allowed_trackers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Trackers"
+          },
+          "can_log_in": {
+            "title": "Can Log In",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_admin": {
+            "title": "Is Admin",
+            "type": "boolean"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "max_age": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_storage_gb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Storage Gb"
+          },
+          "max_streams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Streams"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "used_storage_bytes": {
+            "title": "Used Storage Bytes",
+            "type": "integer"
+          },
+          "uses_cloud": {
+            "title": "Uses Cloud",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_admin",
+          "can_log_in",
+          "max_streams",
+          "max_age",
+          "max_storage_gb",
+          "used_storage_bytes",
+          "allowed_trackers",
+          "uses_cloud",
+          "addon_url",
+          "last_active_at"
+        ],
+        "title": "ListedUser",
+        "type": "object"
+      },
       "LogLine": {
         "properties": {
           "at": {
@@ -2952,7 +3058,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/UserView"
+                    "$ref": "#/components/schemas/ListedUser"
                   },
                   "title": "Response List Users Web Users Get",
                   "type": "array"
