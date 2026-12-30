@@ -502,42 +502,9 @@ main.login .logo {
   width: 100%;
 }
 
-.head h2 {
-  flex: 1;
-}
-
-/* The whole line opens it, so the padding belongs to the line and not to the card. */
-.folded {
-  padding: 0;
-}
-
-.folded > details > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  width: 100%;
-  padding: 1.1rem 1.2rem;
-  border-radius: var(--radius-card);
-  color: var(--text);
-  list-style: none;
-}
-
-.folded > details > summary:hover {
-  background: var(--highlight);
-}
-
-.folded > details[open] > summary {
-  margin-bottom: 0;
-}
-
+.head h2,
 .folded h2 {
   flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.folded > details > .stack {
-  padding: 0.25rem 1.2rem 1.1rem;
 }
 
 form {
@@ -576,7 +543,6 @@ details[open] > summary {
 }
 
 .card > .field,
-.folded .stack > .field,
 .template > .field {
   max-width: none;
 }
@@ -1354,18 +1320,37 @@ progress::-moz-progress-bar {
   border-top: 1px solid var(--line);
 }
 
+/* The whole line opens it, so the padding belongs to the line and not to the card. */
+.folded {
+  padding: 0;
+}
+
+.folded > details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-card);
+}
+
+.folded > details > summary,
+.torrents > li > details > summary {
+  align-items: center;
+  width: 100%;
+  color: var(--text);
+  list-style: none;
+}
+
 .torrents > li > details > summary {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 22.5rem) auto;
-  align-items: center;
   gap: 0.6rem 1rem;
-  width: 100%;
   padding: 0.8rem 0.6rem;
-  color: var(--text);
-  list-style: none;
   overflow-wrap: anywhere;
 }
 
+.folded > details > summary:hover,
 .torrents > li > details > summary:hover,
 .torrents > li > details[open] > summary {
   background: var(--highlight);
@@ -1423,6 +1408,14 @@ progress::-moz-progress-bar {
 
 details[open] > summary > .chevron {
   transform: rotate(180deg);
+}
+
+.folded .stack {
+  padding: 0.25rem 1.2rem 1.1rem;
+}
+
+.folded .stack > .field {
+  max-width: none;
 }
 
 .torrents .stack {

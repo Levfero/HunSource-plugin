@@ -1,6 +1,5 @@
 import { api } from "../api";
 import type { PageProps } from "../app";
-import { IS_DEMO } from "../demo";
 import { rich, t } from "../language";
 import { Help } from "../puli";
 import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
@@ -8,6 +7,7 @@ import { StorageUsage } from "./users";
 
 const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
 const NUVIO_COLLECTIONS = "https://nuvio.tv/account/collections";
+const FILES = import.meta.env.BASE_URL; // the demo is not at the root of its site
 
 export function PlayerPage({ user }: PageProps) {
   const renew = api.useMutation("post", "/web/users/{user_id}/key");
@@ -107,15 +107,9 @@ function Catalogues() {
           "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel.",
         )}
       </p>
-      {IS_DEMO ? (
-        <a className="button" href="./aiometadata-config-levfero.json" download>
-          {t("Kész beállítás letöltése")}
-        </a>
-      ) : (
-        <a className="button" href="/aiometadata-config-levfero.json" download>
-          {t("Kész beállítás letöltése")}
-        </a>
-      )}
+      <a className="button" href={`${FILES}aiometadata-config-levfero.json`} download>
+        {t("Kész beállítás letöltése")}
+      </a>
       <ol className="steps">
         <li>
           {rich("Nyisd meg ezt az oldalt: {link}", {
@@ -147,11 +141,7 @@ function Collections() {
           "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.",
         )}
       </p>
-      <a
-        className="button"
-        href={IS_DEMO ? "./nuvio-collections-levfero.json" : "/nuvio-collections-levfero.json"}
-        download
-      >
+      <a className="button" href={`${FILES}nuvio-collections-levfero.json`} download>
         {t("Gyűjtemények letöltése")}
       </a>
       <ol className="steps">

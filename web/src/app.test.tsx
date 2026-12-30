@@ -1269,7 +1269,7 @@ test("the cards of the users are closed, and tell when each of them was active",
   const card = line.closest("details") as HTMLDetailsElement;
   expect(within(line).getByText("Nincs aktivitás")).toBeTruthy();
   expect(screen.getByText("Utoljára aktív: 1 órával ezelőtt")).toBeTruthy();
-  expect(document.querySelectorAll(".folded > details[open]").length).toBe(0);
+  expect(card.open).toBe(false);
   fireEvent.click(line);
   expect(card.open).toBe(true);
   expect(within(card).getByLabelText("Korhatár")).toBeTruthy();

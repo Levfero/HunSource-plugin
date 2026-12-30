@@ -47,13 +47,13 @@ export function Card({
 }
 
 /** Only its title is visible until it is opened. `note` stands at the end of that line. */
-export function FoldedCard(props: { title: string; note?: ReactNode; children: ReactNode }) {
+export function FoldedCard(props: { title: string; note: string; children: ReactNode }) {
   return (
     <section className="card folded">
       <details>
         <summary>
           <h2>{props.title}</h2>
-          {props.note && <span className="hint">{props.note}</span>}
+          <span className="hint">{props.note}</span>
           <span className="chevron">
             <Icon name="chevron" />
           </span>
