@@ -1044,7 +1044,7 @@
             "catalogId": "mdblist.128029"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1146,7 +1146,7 @@
             "catalogId": "mdblist.128041"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1247,7 +1247,7 @@
             "catalogId": "mdblist.128043"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1342,7 +1342,7 @@
             "catalogId": "mdblist.128048"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1444,7 +1444,7 @@
             "catalogId": "mdblist.128046"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1538,7 +1538,7 @@
             "catalogId": "mdblist.167314"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1599,7 +1599,7 @@
             "catalogId": "mdblist.228775"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1642,7 +1642,7 @@
             "catalogId": "mdblist.228782"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1713,7 +1713,7 @@
             "catalogId": "mdblist.128264"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1808,7 +1808,7 @@
             "catalogId": "mdblist.128050"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -1924,7 +1924,7 @@
             "catalogId": "mdblist.128052"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2037,7 +2037,7 @@
             "catalogId": "mdblist.128034"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2111,7 +2111,7 @@
             "catalogId": "mdblist.54498"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2160,7 +2160,7 @@
             "catalogId": "mdblist.228811"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2224,7 +2224,7 @@
             "catalogId": "mdblist.130775"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2376,7 +2376,7 @@
             "catalogId": "mdblist.159694"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2518,7 +2518,7 @@
             "catalogId": "mdblist.132036"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2579,7 +2579,7 @@
             "catalogId": "mdblist.230804"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2615,7 +2615,7 @@
             "catalogId": "mdblist.79824"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2659,7 +2659,7 @@
             "catalogId": "mdblist.111535"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
@@ -2708,7 +2708,7 @@
             "catalogId": "mdblist.230004"
           }
         ],
-        "hideTitle": false,
+        "hideTitle": true,
         "tileShape": "LANDSCAPE",
         "coverEmoji": "",
         "focusGifUrl": "",
