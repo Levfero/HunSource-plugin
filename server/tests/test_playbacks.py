@@ -2,6 +2,7 @@
 
 import asyncio
 import sqlite3
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -237,3 +238,20 @@ def test_connection_still_counts_after_a_long_pause(run_server, monkeypatch):
         assert history.others_open(other) == 1
         history.connected(film, -1)
         assert history.others_open(other) == 0
+
+
+def test_user_is_active_until_the_end_of_a_long_film(run_server, monkeypatch):
+    now = 1000.0
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr("hunsource.areas.playback._history.time", clock)
+    start = datetime(2026, 12, 1)
+    monkeypatch.setattr("hunsource.areas.playback._history.utc_now", lambda: start + timedelta(seconds=now))
+    torrent = read_torrent(torrent_file("Film", ["film.mkv"]))
+    film = Viewing("1", torrent.info_hash, 0)
+    with run_server() as server:
+        history = History(server.services.db)
+        server.call(history.started, film, torrent, torrent.files[0])
+        now += 2 * 3600
+        history.read(film, PIECE, PIECE)  # over the same connection since the start
+        now += 60
+        assert server.call(history.last_active) == {"1": start + timedelta(seconds=1000 + 2 * 3600)}

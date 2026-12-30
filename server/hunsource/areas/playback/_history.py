@@ -191,10 +191,15 @@ class History:
         """When each user watched anything last. Who is not in it has not for a long time, or never."""
 
         def work(session: Session) -> dict[str, datetime]:
-            latest = select(WatchedRow.user_id, func.max(WatchedRow.watched_at)).group_by(WatchedRow.user_id)
-            return dict(session.execute(latest).all())
+            noted = select(WatchedRow.user_id, func.max(WatchedRow.watched_at)).group_by(WatchedRow.user_id)
+            return dict(session.execute(noted).all())
 
-        return await self._db.run(work)
+        latest = await self._db.run(work)
+        # Over a single connection the database only knows when it was started.
+        for viewing, progress in self._viewings.items():
+            asked_at = utc_now() - timedelta(seconds=time.monotonic() - progress.asked_at)
+            latest[viewing.user_id] = max(asked_at, latest.get(viewing.user_id, asked_at))
+        return latest
 
     def _latest(self, user_id: str, among: Collection[str], seconds: float) -> str | None:
         oldest = time.monotonic() - seconds
