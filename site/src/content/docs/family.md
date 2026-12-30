@@ -15,9 +15,11 @@ A **Felhasználók** oldalon felvehetsz másokat. Mindenkinek saját kiegészít
 
 **Példa:** ha a gyereknek vagy a szülőknek adsz hozzáférést, elég jelszó nélkül felvenni őket, és az ő kiegészítő-címüket bemásolni a tévéjükön vagy telefonjukon a lejátszóba. Ha egy lejátszó (például a Nuvio) több profilt kezel, profilonként külön cím adható meg.
 
+A felhasználók kártyái alapból csukva vannak: a név mellett az látszik, mikor nézett az illető utoljára valamit (**Utoljára aktív**). Kattints a sorára, és megjelenik a kiegészítője címe és minden beállítása.
+
 ## Korhatár
 
-A felhasználó kártyáján választhatsz: `6`, `12`, `16` vagy `18` év. [TMDb-kulcs](../setup/#2-tmdb-kulcs) kell hozzá.
+A felhasználó kártyáját kinyitva választhatsz: `6`, `12`, `16` vagy `18` év. [TMDb-kulcs](../setup/#2-tmdb-kulcs) kell hozzá.
 
 ![Korhatár, tárhelykeret és engedélyezett trackerek a Felhasználók oldalon](../../images/hu/users.webp)
 

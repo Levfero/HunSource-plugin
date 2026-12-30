@@ -1,5 +1,6 @@
 """Users and their preferences. Everybody can manage their own account, administrators all of them."""
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -9,9 +10,15 @@ from hunsource.adapters.address import Addresses
 from hunsource.adapters.web.access import Access, UserView, start_session, view
 from hunsource.areas.accounts import Accounts, AgeLimit, Rights, User
 from hunsource.areas.metadata import Metadata
+from hunsource.areas.playback import Playback
 from hunsource.areas.preferences import Preferences, PreferenceStore
 from hunsource.areas.retention import Retention
+from hunsource.core.clock import with_zone
 from hunsource.core.errors import InvalidRequest
+
+
+class ListedUser(UserView):
+    last_active_at: datetime | None  # when they watched anything last
 
 
 class NewUser(BaseModel):
@@ -40,6 +47,7 @@ def users_router(
     preferences: PreferenceStore,
     metadata: Metadata,
     retention: Retention,
+    playback: Playback,
     access: Access,
     addresses: Addresses,
 ) -> APIRouter:
@@ -48,10 +56,15 @@ def users_router(
     self_or_admin = [Depends(access.self_or_admin)]
 
     @router.get("", dependencies=admin)
-    async def list_users(request: Request) -> list[UserView]:
+    async def list_users(request: Request) -> list[ListedUser]:
         usage = retention.usage_by_user()
+        active = await playback.last_active()
+        address = addresses.of(request)
         return [
-            view(user, addresses.of(request), used_storage_bytes=usage.get(user.id, 0))
+            ListedUser(
+                **view(user, address, used_storage_bytes=usage.get(user.id, 0)).model_dump(),
+                last_active_at=with_zone(active.get(user.id)),
+            )
             for user in await accounts.all()
         ]
 

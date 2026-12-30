@@ -1253,6 +1253,29 @@ test("the age limit of a user is saved at once", async () => {
   );
 });
 
+test("the cards of the users are closed, and tell when each of them was active", async () => {
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/users"] = () => ({
+    body: [
+      { ...USER, is_admin: true, last_active_at: hourAgo },
+      { ...USER, id: "2", name: "bela", last_active_at: null },
+    ],
+  });
+  answers["GET /web/trackers"] = () => ({ body: [] });
+  open("/felhasznalok");
+  const heading = await screen.findByRole("heading", { name: "bela" });
+  const line = heading.closest("summary") as HTMLElement;
+  const card = line.closest("details") as HTMLDetailsElement;
+  expect(within(line).getByText("Nincs aktivitás")).toBeTruthy();
+  expect(screen.getByText("Utoljára aktív: 1 órával ezelőtt")).toBeTruthy();
+  expect(document.querySelectorAll(".folded > details[open]").length).toBe(0);
+  fireEvent.click(line);
+  expect(card.open).toBe(true);
+  expect(within(card).getByLabelText("Korhatár")).toBeTruthy();
+  expect(document.querySelectorAll(".folded > details[open]").length).toBe(1);
+});
+
 test("a user without trackers can still have TorBox", async () => {
   const bela = { ...USER, id: "2", name: "bela", allowed_trackers: [] };
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });

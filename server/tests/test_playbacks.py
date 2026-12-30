@@ -36,6 +36,7 @@ def test_administrator_sees_who_watches_what(run_server, pack):
     with run_server() as server:
         admin = Admin(server)
         assert admin("GET", "/playbacks") == {"playing": [], "watched": []}
+        assert admin("GET", "/users")[0]["last_active_at"] is None
         path = server.path(server.streams("series", f"{SERIES}:1:2")[0])
         server.client.head(path)
         assert admin("GET", "/playbacks")["playing"] == []  # only asked for, not watched yet
@@ -49,9 +50,14 @@ def test_administrator_sees_who_watches_what(run_server, pack):
             0.25,
         )
     with run_server() as server:
-        state = Admin(server)("GET", "/playbacks")
+        admin = Admin(server)
+        admin("POST", "/users", 201, {"name": "bela"})
+        state = admin("GET", "/playbacks")
         assert state["playing"] == []
-        assert [(item["user"], item["file"]) for item in state["watched"]] == [("anna", "Sorozat.S01E02.mkv")]
+        (watched,) = state["watched"]
+        assert (watched["user"], watched["file"]) == ("anna", "Sorozat.S01E02.mkv")
+        active = {user["name"]: user["last_active_at"] for user in admin("GET", "/users")}
+        assert active == {"anna": watched["watched_at"], "bela": None}
 
 
 def test_limit_counts_what_is_open_at_the_same_time(run_server, pack):

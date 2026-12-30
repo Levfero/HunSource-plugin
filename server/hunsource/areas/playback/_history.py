@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from hunsource.areas.engine import Torrent, TorrentFile
@@ -184,6 +184,15 @@ class History:
                 .limit(limit)
             )
             return [Watched(row.user_id, row.file_name, row.torrent_name, row.watched_at) for row in rows]
+
+        return await self._db.run(work)
+
+    async def last_active(self) -> dict[str, datetime]:
+        """When each user watched anything last. Who is not in it has not for a long time, or never."""
+
+        def work(session: Session) -> dict[str, datetime]:
+            latest = select(WatchedRow.user_id, func.max(WatchedRow.watched_at)).group_by(WatchedRow.user_id)
+            return dict(session.execute(latest).all())
 
         return await self._db.run(work)
 

@@ -321,6 +321,8 @@ export const ENGLISH = {
   "Mindenkinek saját címe, streamlistája és nézési előzménye van. A trackerfiókok közösek.":
     "Everybody has their own address, stream list and watch history. The tracker accounts are shared.",
   "{name} (te)": "{name} (you)",
+  "Utoljára aktív: {when}": "Last active: {when}",
+  "Nincs aktivitás": "No activity",
   "Nincs jelszava: csak a lejátszót használhatja, ide nem léphet be.":
     "No password: this user can only use the player, and cannot log in here.",
   Rendszergazda: "Administrator",

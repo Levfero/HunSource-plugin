@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { api, type Schemas } from "../api";
-import type { PageProps, User } from "../app";
-import { percent, size } from "../format";
+import type { PageProps } from "../app";
+import { ago, percent, size } from "../format";
 import { t } from "../language";
 import { Help } from "../puli";
 import {
@@ -10,6 +10,7 @@ import {
   ConfirmButton,
   CopyField,
   Field,
+  FoldedCard,
   Form,
   Loaded,
   Page,
@@ -19,6 +20,8 @@ import {
   TextField,
 } from "../ui";
 import { PreferencesOf } from "./preferences";
+
+type User = Schemas["ListedUser"];
 
 const AGES = [
   { value: "", label: t("Nincs korlát") },
@@ -71,7 +74,14 @@ function UserCard({
   const remove = api.useMutation("delete", "/web/users/{user_id}");
 
   return (
-    <Card title={isMe ? t("{name} (te)", { name: user.name }) : user.name}>
+    <FoldedCard
+      title={isMe ? t("{name} (te)", { name: user.name }) : user.name}
+      note={
+        user.last_active_at
+          ? t("Utoljára aktív: {when}", { when: ago(user.last_active_at) })
+          : t("Nincs aktivitás")
+      }
+    >
       {!user.can_log_in && (
         <p className="hint">{t("Nincs jelszava: csak a lejátszót használhatja, ide nem léphet be.")}</p>
       )}
@@ -107,7 +117,7 @@ function UserCard({
           <Result error={remove.error} />
         </>
       )}
-    </Card>
+    </FoldedCard>
   );
 }
 

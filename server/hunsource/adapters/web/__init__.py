@@ -51,7 +51,9 @@ def web_router(
     router = APIRouter(prefix="/web", dependencies=[Depends(refuse_other_sites), Depends(never_store)])
     router.include_router(session_router(accounts, retention, addresses, version))
     router.include_router(pairing_router(accounts, access))
-    router.include_router(users_router(accounts, preferences, metadata, retention, access, addresses))
+    router.include_router(
+        users_router(accounts, preferences, metadata, retention, playback, access, addresses)
+    )
     router.include_router(cards_router(access))
     router.include_router(trackers_router(discovery, access))
     router.include_router(tracker_names_router(discovery, access))

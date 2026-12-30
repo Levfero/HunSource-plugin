@@ -15,9 +15,11 @@ You can add others on the **Users** page. Everybody has an add-on address, a str
 
 **Example:** when sharing with children or parents, simply add them without a password and paste their add-on address into the player on their TV or phone. If a player (such as Nuvio) supports multiple profiles, each profile can use a different address.
 
+The cards of the users are closed by default: next to the name you see when they last watched anything (**Last active**). Click on the line to see the address of their add-on and all of their settings.
+
 ## Age limit
 
-On the card of the user you can choose `6`, `12`, `16` or `18` years. It needs a [TMDb key](../setup/#2-tmdb-key).
+Open the card of the user, and choose `6`, `12`, `16` or `18` years. It needs a [TMDb key](../setup/#2-tmdb-key).
 
 ![Age limit, storage limit and allowed trackers on the Users page](../../../images/en/users.webp)
 

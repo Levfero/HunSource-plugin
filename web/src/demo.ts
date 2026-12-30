@@ -16,7 +16,7 @@ const MB = 1024 ** 2;
 const minsAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-const ANNA: Schemas["UserView"] = {
+const ANNA: Schemas["ListedUser"] = {
   id: "1",
   name: "Anna",
   is_admin: true,
@@ -28,9 +28,10 @@ const ANNA: Schemas["UserView"] = {
   allowed_trackers: null,
   uses_cloud: true,
   addon_url: `${DEMO_HOST}/api/demo-anna-key/stremio/manifest.json`,
+  last_active_at: minsAgo(2),
 };
 
-const BENCE: Schemas["UserView"] = {
+const BENCE: Schemas["ListedUser"] = {
   id: "2",
   name: "Bence",
   is_admin: false,
@@ -42,6 +43,7 @@ const BENCE: Schemas["UserView"] = {
   allowed_trackers: ["ncore"],
   uses_cloud: true,
   addon_url: `${DEMO_HOST}/api/demo-bence-key/stremio/manifest.json`,
+  last_active_at: minsAgo(95),
 };
 
 function demoPreferences(): Schemas["Preferences"] {
@@ -1023,7 +1025,7 @@ function handleGet(pathname: string, url: URL): Response | null {
       needs_setup: false,
       version: t("Bemutató"),
     }),
-    "/web/users": (): Schemas["UserView"][] => [ANNA, BENCE],
+    "/web/users": (): Schemas["ListedUser"][] => [ANNA, BENCE],
     "/web/tracker-names": (): Schemas["TrackerName"][] =>
       demoTrackers()
         .filter((tracker) => tracker.username !== null)

@@ -506,6 +506,40 @@ main.login .logo {
   flex: 1;
 }
 
+/* The whole line opens it, so the padding belongs to the line and not to the card. */
+.folded {
+  padding: 0;
+}
+
+.folded > details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-card);
+  color: var(--text);
+  list-style: none;
+}
+
+.folded > details > summary:hover {
+  background: var(--highlight);
+}
+
+.folded > details[open] > summary {
+  margin-bottom: 0;
+}
+
+.folded h2 {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.folded > details > .stack {
+  padding: 0.25rem 1.2rem 1.1rem;
+}
+
 form {
   display: flex;
   flex-direction: column;
@@ -542,6 +576,7 @@ details[open] > summary {
 }
 
 .card > .field,
+.folded .stack > .field,
 .template > .field {
   max-width: none;
 }
