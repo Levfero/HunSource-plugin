@@ -526,7 +526,7 @@ def test_offered_collections_match_the_setup_of_the_catalogue():
     public = Path(__file__).parents[2] / "web/public"
     guide = "https://levfero.github.io/HunSource-plugin/"
     page = (public.parent / "src/pages/player.tsx").read_text("utf-8")
-    assert f'"{guide}nuvio-collections-levfero.json"' in page
+    assert '"/nuvio-collections-levfero.json"' in page
     setup = json.loads((public / "aiometadata-config-levfero.json").read_text("utf-8"))["config"]
     known = {
         name

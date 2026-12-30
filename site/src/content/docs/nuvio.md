@@ -55,22 +55,18 @@ Ha a Nuvio menüi eltérnek ettől, frissítsd, vagy keresd a **Kiegészítők**
 
 A Nuvio kezdőképernyőjén a katalógusokat mappákba is rendezheted, ezek a **gyűjtemények**. Van egy kész összeállításunk: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel.
 
-Csak a [kész AIOMetadata-beállításunkkal](../catalogue/#kész-beállítással) együtt működik, mert annak a katalógusait használja. Előbb tehát azt vedd fel. Utána nyisd meg a Nuvióban: **Beállítások → Tartalom és felfedezés → Gyűjtemények**.
+Csak a [kész AIOMetadata-beállításunkkal](../catalogue/#kész-beállítással) együtt működik, mert annak a katalógusait használja. Előbb tehát azt vedd fel.
 
-**Android TV-n:**
-
-1. Válaszd az **Importálás**, majd az **URL-ből** lehetőséget.
-2. Add meg ezt a címet: `https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json`
-3. **URL lekérése**, majd **Importálás megerősítése**. A többi gyűjteményed megmarad.
-
-**Telefonon és számítógépen:**
-
-1. Nyisd meg a [nuvio-collections-levfero.json](../nuvio-collections-levfero.json) fájlt, és másold ki a teljes szövegét.
-2. A Gyűjtemények oldalon válaszd az **Importálás** gombot, és illeszd be.
+1. Töltsd le a <a href="../nuvio-collections-levfero.json" download>nuvio-collections-levfero.json</a> fájlt. A kezelőoldalon is megtalálod, a **Lejátszó** menüben.
+2. Nyisd meg a [Nuvio weboldalán a **Collections** részt](https://nuvio.tv/account/collections), és lépj be azzal a fiókkal, amelyet a Nuvióban is használsz.
+3. Az **Import** gombbal válaszd ki a letöltött fájlt.
+4. Hagyd kijelölve az **Add as new** lehetőséget, és nyomd meg az **Add collections** gombot. A többi gyűjteményed megmarad.
 
 :::caution
-Telefonon és számítógépen az importálás **lecseréli** a meglévő gyűjteményeidet. Ha vannak sajátjaid, előbb mentsd el őket a **JSON másolása** gombbal.
+Ha egy korábbi változatunkat már betöltötted, előbb töröld azt a két gyűjteményt, különben duplán lesznek meg. Az **Overwrite** az összes gyűjteményedet lecseréli, a sajátjaidat is.
 :::
+
+**Android TV-n fiók nélkül is megy:** nyisd meg a Nuvióban a **Beállítások → Tartalom és felfedezés → Gyűjtemények** oldalt, és az **Importálás**, majd az **URL-ből** lehetőségnél add meg ezt a címet: `https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json`
 
 ## Profilok
 

@@ -7,8 +7,7 @@ import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
 import { StorageUsage } from "./users";
 
 const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
-// The published copy, because a TV or a phone may not reach this server by the address that is open here.
-const COLLECTIONS = "https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json";
+const NUVIO_COLLECTIONS = "https://nuvio.tv/account/collections";
 
 export function PlayerPage({ user }: PageProps) {
   const renew = api.useMutation("post", "/web/users/{user_id}/key");
@@ -148,18 +147,24 @@ function Collections() {
           "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.",
         )}
       </p>
-      <CopyField label={t("A gyűjtemények címe")} value={COLLECTIONS} />
+      <a
+        className="button"
+        href={IS_DEMO ? "./nuvio-collections-levfero.json" : "/nuvio-collections-levfero.json"}
+        download
+      >
+        {t("Gyűjtemények letöltése")}
+      </a>
       <ol className="steps">
         <li>
-          {t("A Nuvióban nyisd meg: Beállítások → Tartalom és felfedezés → Gyűjtemények → Importálás.")}
-        </li>
-        <li>{t("Android TV-n válaszd az URL-ből lehetőséget, és add meg a fenti címet.")}</li>
-        <li>
           {rich(
-            "Telefonon és számítógépen {link}, másold ki a teljes szöveget, és illeszd be. Ez lecseréli a meglévő gyűjteményeidet.",
-            { link: <Elsewhere href={COLLECTIONS}>{t("nyisd meg a fájlt")}</Elsewhere> },
+            "Nyisd meg ezt az oldalt, és lépj be azzal a fiókkal, amelyet a Nuvióban is használsz: {link}",
+            {
+              link: <Elsewhere href={NUVIO_COLLECTIONS}>Nuvio Collections</Elsewhere>,
+            },
           )}
         </li>
+        <li>{t("Az Import gombbal válaszd ki a letöltött fájlt.")}</li>
+        <li>{t("Nyomd meg az Add collections gombot. A többi gyűjteményed megmarad.")}</li>
       </ol>
     </Card>
   );
