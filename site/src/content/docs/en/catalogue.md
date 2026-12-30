@@ -18,15 +18,17 @@ AIOMetadata is not our service, it is run by volunteers. It has no access to you
 
 ## With a ready-made setup
 
-We have a setup you can start from: 37 catalogues of movies, series and anime, by streaming service too, in Hungarian. You can change the language afterwards.
+We have a setup you can start from: 187 catalogues of movies, series and anime, by streaming service too, in Hungarian. You can change the language afterwards.
 
 1. Download [aiometadata-config-levfero.json](../../aiometadata-config-levfero.json). (Right click, save as.)
 2. Open the [Configuration page of AIOMetadata](https://aiometadatafortheweebs.midnightignite.me/configure/#configuration).
-3. Load the file with the **Import Configuration** button. You should see *Imported 37 enabled catalogs*.
+3. Load the file with the **Import Configuration** button. You should see *Imported 187 enabled catalogs*.
 4. Choose your language under **General → Display Language**.
-5. If it misses one of the keys, you can get one for free with the **Get Key** link in the **Integrations** menu. Your TMDb key works here too.
+5. Enter your **MDBList** key in the **Integrations** menu: most of the lists come from there, and it cannot be saved without one. You can get it for free with the **Get Key** link.
 6. Click **Save Configuration**, and choose a password. You need it to change anything later, so write it down.
 7. Add the **Install URL** that you get to your player, just like the address of HunSource. For Nuvio it is [described step by step](../nuvio/#adding-the-add-ons).
+
+For Nuvio we also recommend our [Hungarian collections](../nuvio/#hungarian-collections), which arrange the catalogues into folders.
 
 ## On your own
 
@@ -35,7 +37,7 @@ On the **Presets** page you can choose what you watch, and how many rows you wan
 - **General → Display Language:** the language of titles and descriptions.
 - **Catalogs:** which rows are shown, and in which order.
 
-If you only want our list of catalogues next to your own settings: download [aiometadata-setup-levfero.json](../../aiometadata-setup-levfero.json), and load it under **Import a setup** at the bottom of the **Presets** page.
+We also have a smaller setup of 37 catalogues, which needs no MDBList key and can be loaded next to your own settings: download [aiometadata-setup-levfero.json](../../aiometadata-setup-levfero.json), and load it under **Import a setup** at the bottom of the **Presets** page. The [Hungarian collections](../nuvio/#hungarian-collections) do not work with this one.
 
 ## For children
 

@@ -518,6 +518,32 @@ def test_offered_setup_of_the_catalogue_has_nothing_private():
     assert config["language"] == "hu-HU"
     assert not any(config["apiKeys"].values())
     assert not config["sessionId"]
+    assert not config["managerAccounts"]
+
+
+def test_offered_collections_match_the_setup_of_the_catalogue():
+    """A folder stays empty in Nuvio if the setup does not have its catalogue."""
+    public = Path(__file__).parents[2] / "web/public"
+    guide = "https://levfero.github.io/HunSource-plugin/"
+    page = (public.parent / "src/pages/player.tsx").read_text("utf-8")
+    assert f'"{guide}nuvio-collections-levfero.json"' in page
+    setup = json.loads((public / "aiometadata-config-levfero.json").read_text("utf-8"))["config"]
+    known = {
+        name
+        for one in setup["catalogs"]
+        if one["enabled"]
+        for name in (one["id"], f"{one['id']}_{one['type']}")
+    }
+    collections = json.loads((public / "nuvio-collections-levfero.json").read_text("utf-8"))
+    folders = [folder for collection in collections for folder in collection["folders"]]
+    assert {source["catalogId"] for folder in folders for source in folder["sources"]} <= known
+    for folder in folders:
+        assert folder["catalogSources"] == [
+            {key: value for key, value in source.items() if key != "provider"} for source in folder["sources"]
+        ]
+    addresses = [value for folder in folders for value in folder.values() if str(value).startswith(guide)]
+    assert addresses
+    assert all((public / address.removeprefix(guide)).is_file() for address in addresses)
 
 
 def test_pages_are_served_next_to_the_api(run_server, tmp_path):
