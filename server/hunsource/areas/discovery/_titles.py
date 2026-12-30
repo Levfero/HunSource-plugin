@@ -26,7 +26,10 @@ _AFTER_TITLE = re.compile(
 )
 # "Shrek 2" is not "Shrek". But "Shrek 1" is, so that number is left out.
 _ANOTHER_PART = re.compile(r"[2-9]|[1-9]\d")
+# These may follow it too if the year is right, e.g. "Dune Part One 2021" and "Watchmen Ultimate Cut 2009".
+_AFTER_DATED = ("part", "chapter", "dc", "noir", "redux", "restored", "ultimate")
 _LONG_TITLE_WORDS = 3  # such a title is hardly ever a part of another one
+_SHORT_WORD = 3  # letters: e.g. "It", "Up" and "Us" may be anywhere in another title
 
 
 def plain(text: str) -> str:
@@ -75,18 +78,26 @@ def is_about(torrent_name: str, media: Media) -> bool:
     if any(season > 0 and season not in in_titles for season in parse_numbering(raw).seasons):
         return False
     years = [int(year) for year in _YEAR.findall(raw) if f" {year} " not in f" {' '.join(titles)} "]
-    if not years:
-        pieces = _DASH.sub(" 0 ", pieces)
-        return any(
-            _names_movie(f" 0{name}", title) for title in titles for name in (*names, f" {plain(pieces)} ")
-        )
     # Catalogues and release names often differ by one year.
-    if media.year and all(abs(year - media.year) > 1 for year in years):
+    if media.year and years and all(abs(year - media.year) > 1 for year in years):
         return False
-    if media.year in years:
+    is_dated = media.year in years
+    if is_dated:
         # Without the subtitle only the exact year tells the parts of a series apart.
-        titles |= {_main_part(title) for title in media.titles} - {""}
-    return any(f" {title} " in name for title in titles for name in names)
+        main_parts = {_main_part(title) for title in media.titles if _SUBTITLE.search(title)} - {""}
+        if any(
+            " " in part or _ends_title(word)
+            for part in main_parts
+            for name in names
+            for word in _following(name, part)
+        ):
+            return True
+    pieces = _DASH.sub(" 0 ", pieces)
+    return any(
+        _names_movie(f" 0{name}", title, is_dated=is_dated)
+        for title in titles
+        for name in (*names, f" {plain(pieces)} ")
+    )
 
 
 def _names_series(name: str, title: str, media: Media) -> bool:
@@ -99,13 +110,16 @@ def _names_series(name: str, title: str, media: Media) -> bool:
     )
 
 
-def _names_movie(name: str, title: str) -> bool:
-    """For a name without a year. A short title has to stand there as a whole: "It Follows" is not "It"."""
+def _names_movie(name: str, title: str, *, is_dated: bool) -> bool:
+    """A short title has to stand in the name as a whole: "It Follows" is not "It"."""
     length = len(title.split())
     # Before a single word anything would make another title; two may follow e.g. the name of the actor.
-    following = _following(name, title, before=r"(?<= 0 )(?:(?:the|az?) )?" if length == 1 else "(?<= )")
+    # With the right year so may a longer word: "James Bond Skyfall 2012".
+    is_first = length == 1 and (not is_dated or len(title) <= _SHORT_WORD)
+    following = _following(name, title, before=r"(?<= 0 )(?:(?:the|az?) )?" if is_first else "(?<= )")
     return any(
-        (length >= _LONG_TITLE_WORDS or _ends_title(word)) and not _ANOTHER_PART.fullmatch(word)
+        (length >= _LONG_TITLE_WORDS or _ends_title(word) or (is_dated and word in _AFTER_DATED))
+        and not _ANOTHER_PART.fullmatch(word)
         for word in following
     )
 
