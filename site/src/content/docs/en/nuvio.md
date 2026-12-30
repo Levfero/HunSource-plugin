@@ -51,6 +51,27 @@ Both end in `manifest.json`. Then, in Nuvio:
 If the menus of your Nuvio are different, update it, or look for **Addons**. **Plugins** are something else, do not enter this address there.
 :::
 
+## Hungarian collections
+
+On the home screen of Nuvio you can also arrange the catalogues into folders, these are the **collections**. We have a ready-made set: 10 streaming services and 22 genres. Its titles and pictures are in Hungarian.
+
+It only works together with our [ready-made AIOMetadata setup](../catalogue/#with-a-ready-made-setup), because it uses the catalogues of that one. So add that first. Then open in Nuvio: **Settings → Content & Discovery → Collections**.
+
+**On Android TV:**
+
+1. Choose **Import**, then **From URL**.
+2. Enter this address: `https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json`
+3. **Fetch URL**, then **Confirm Import**. Your other collections stay.
+
+**On a phone or a computer:**
+
+1. Open [nuvio-collections-levfero.json](../../nuvio-collections-levfero.json), and copy its whole text.
+2. Choose **Import** on the Collections page, and paste it.
+
+:::caution
+On a phone or a computer, importing **replaces** the collections that you already have. If you have some of your own, save them first with the **Copy JSON** button.
+:::
+
 ## Profiles
 
 Nuvio can have several profiles, each with add-ons of its own. For a child, add a [separate user with an age limit](../family/) in HunSource, and use that address in their profile. For this, **Use primary profile's addons** has to be off in that profile.
@@ -60,4 +81,5 @@ Nuvio can have several profiles, each with add-ons of its own. For a child, add 
 - **“Insecure HTTP connection”:** turn on [HTTPS](../https-vpn/), and add the new address.
 - **It cannot reach the address:** is the phone or the TV on the same home network? If not, read about [remote access](../remote/).
 - **The home screen is empty:** the [catalogue](../catalogue/) is missing.
+- **A folder of a collection is empty:** the [ready-made AIOMetadata setup](../catalogue/#with-a-ready-made-setup) is missing, or other catalogues are turned on in it.
 - **There is a page for the movie, but no source:** see [troubleshooting](../troubleshooting/#no-results-for-a-movie).

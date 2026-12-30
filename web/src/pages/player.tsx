@@ -7,6 +7,8 @@ import { Card, ConfirmButton, CopyField, Elsewhere, Page, Result } from "../ui";
 import { StorageUsage } from "./users";
 
 const AIOMETADATA = "https://aiometadatafortheweebs.midnightignite.me/configure/#configuration";
+// The published copy, because a TV or a phone may not reach this server by the address that is open here.
+const COLLECTIONS = "https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json";
 
 export function PlayerPage({ user }: PageProps) {
   const renew = api.useMutation("post", "/web/users/{user_id}/key");
@@ -49,6 +51,7 @@ export function PlayerPage({ user }: PageProps) {
         </a>
       </Card>
       <Catalogues />
+      <Collections />
       <Card title="Prowlarr, Sonarr, Radarr">
         <p>
           {t(
@@ -102,7 +105,7 @@ function Catalogues() {
     >
       <p>
         {t(
-          "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel.",
+          "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel.",
         )}
       </p>
       {IS_DEMO ? (
@@ -122,11 +125,39 @@ function Catalogues() {
         </li>
         <li>{t("Az Import Configuration gombbal töltsd be a letöltött fájlt.")}</li>
         <li>
-          {t("Ha valamelyik kulcsot hiányolja, az Integrations menüben a Get Key linkkel ingyen kérhetsz.")}
+          {t(
+            "Az Integrations menüben add meg az MDBList-kulcsodat, enélkül nem enged menteni. A Get Key linkkel ingyen kérhetsz.",
+          )}
         </li>
         <li>
           {t(
             "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.",
+          )}
+        </li>
+      </ol>
+    </Card>
+  );
+}
+
+/** Folders for the home screen of Nuvio. They only work with the catalogues of the setup above. */
+function Collections() {
+  return (
+    <Card title={t("Tipp: magyar gyűjtemények a Nuvióba")}>
+      <p>
+        {t(
+          "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.",
+        )}
+      </p>
+      <CopyField label={t("A gyűjtemények címe")} value={COLLECTIONS} />
+      <ol className="steps">
+        <li>
+          {t("A Nuvióban nyisd meg: Beállítások → Tartalom és felfedezés → Gyűjtemények → Importálás.")}
+        </li>
+        <li>{t("Android TV-n válaszd az URL-ből lehetőséget, és add meg a fenti címet.")}</li>
+        <li>
+          {rich(
+            "Telefonon és számítógépen {link}, másold ki a teljes szöveget, és illeszd be. Ez lecseréli a meglévő gyűjteményeidet.",
+            { link: <Elsewhere href={COLLECTIONS}>{t("nyisd meg a fájlt")}</Elsewhere> },
           )}
         </li>
       </ol>

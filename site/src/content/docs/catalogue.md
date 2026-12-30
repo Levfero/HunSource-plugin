@@ -18,14 +18,16 @@ Az AIOMetadata nem a mi szolgáltatásunk, önkéntesek működtetik. A trackere
 
 ## Kész beállítással
 
-Van egy kész összeállításunk: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel, streamingszolgáltatók szerint is.
+Van egy kész összeállításunk: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel, streamingszolgáltatók szerint is.
 
 1. Töltsd le: [aiometadata-config-levfero.json](../aiometadata-config-levfero.json). (Jobb gomb, mentés másként.)
 2. Nyisd meg az [AIOMetadata Configuration oldalát](https://aiometadatafortheweebs.midnightignite.me/configure/#configuration).
-3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 37 enabled catalogs*.
-4. Ha valamelyik kulcsot hiányolja, az **Integrations** menüben a **Get Key** linkkel ingyen kérhetsz. A TMDb-kulcsod itt is jó.
+3. Az **Import Configuration** gombbal töltsd be a fájlt. Ennyit kell látnod: *Imported 192 enabled catalogs*.
+4. Az **Integrations** menüben add meg az **MDBList**-kulcsodat, mert a listák nagy része onnan jön, és enélkül nem enged menteni. A **Get Key** linkkel ingyen kérhetsz.
 5. Kattints a **Save Configuration** gombra, és adj meg egy jelszót. Később ezzel tudod módosítani, ezért jegyezd fel.
 6. A kapott **Install URL-t** vedd fel a lejátszódba, ugyanúgy, mint a HunSource címét. A Nuvióban ezt [lépésről lépésre is leírtuk](../nuvio/#a-kiegészítők-felvétele).
+
+Nuvióhoz [magyar gyűjteményeket](../nuvio/#magyar-gyűjtemények) is ajánlunk mellé, ezek mappákba rendezik a katalógusokat.
 
 ## Egyénileg
 
@@ -34,7 +36,7 @@ A **Presets** oldalon kiválaszthatod, miket nézel, és hány sávot szeretnél
 - **General → Display Language:** Hungarian, hogy magyar címeket és leírásokat kapj.
 - **Catalogs:** melyik sáv látszódjon, és milyen sorrendben.
 
-Ha csak a katalógusaink listája kell, a saját beállításaid mellé: töltsd le az [aiometadata-setup-levfero.json](../aiometadata-setup-levfero.json) fájlt, és a **Presets** oldal alján az **Import a setup** résznél add meg.
+Van egy kisebb összeállításunk is, 37 katalógussal, amelyhez nem kell MDBList-kulcs, és a saját beállításaid mellé is betölthető: töltsd le az [aiometadata-setup-levfero.json](../aiometadata-setup-levfero.json) fájlt, és a **Presets** oldal alján az **Import a setup** résznél add meg. A [magyar gyűjtemények](../nuvio/#magyar-gyűjtemények) ezzel nem működnek.
 
 ## Gyereknek
 

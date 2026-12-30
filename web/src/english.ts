@@ -644,16 +644,27 @@ export const ENGLISH = {
     "HunSource only tells where a movie can be played from. The rows of the home screen, the categories of Discover, the posters and the descriptions come from another add-on.",
   "Az AIOMetadata nem a miénk: egy önkéntes ingyenes szolgáltatása. A trackereidhez és a HunSource-hoz nem fér hozzá.":
     "AIOMetadata is not ours: it is the free service of a volunteer. It has no access to your trackers or to HunSource.",
-  "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 37 katalógus filmekkel, sorozatokkal és animékkel.":
-    "AIOMetadata is free, can be customised, and has descriptions in many languages. You can set it up yourself, or start with this ready-made setup: 37 catalogues of movies, series and anime, in Hungarian. The language can be changed under General.",
+  "Az AIOMetadata ingyenes, testre szabható, és magyarul is ad leírásokat. Beállíthatod egyénileg, vagy kezdheted ezzel a kész beállítással: magyar nyelv, 192 katalógus filmekkel, sorozatokkal és animékkel.":
+    "AIOMetadata is free, can be customised, and has descriptions in many languages. You can set it up yourself, or start with this ready-made setup: 192 catalogues of movies, series and anime, in Hungarian. The language can be changed under General.",
   "Kész beállítás letöltése": "Download the ready-made setup",
   "Nyisd meg ezt az oldalt: {link}": "Open this page: {link}",
   "Az Import Configuration gombbal töltsd be a letöltött fájlt.":
     "Load the downloaded file with the Import Configuration button.",
-  "Ha valamelyik kulcsot hiányolja, az Integrations menüben a Get Key linkkel ingyen kérhetsz.":
-    "If it misses one of the keys, you can get one for free with the Get Key link in the Integrations menu.",
+  "Az Integrations menüben add meg az MDBList-kulcsodat, enélkül nem enged menteni. A Get Key linkkel ingyen kérhetsz.":
+    "Enter your MDBList key in the Integrations menu, it cannot be saved without one. You can get it for free with the Get Key link.",
   "Save Configuration: adj meg egy jelszót, ezzel tudod később módosítani. A kapott Install URL-t ugyanúgy vedd fel a lejátszóba, mint a HunSource címét.":
     "Save Configuration: enter a password, which you will need to change it later. Add the Install URL that you get to the player, just like the address of HunSource.",
+  "Tipp: magyar gyűjtemények a Nuvióba": "Tip: Hungarian collections for Nuvio",
+  "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.":
+    "They arrange the home screen of Nuvio into folders: 10 streaming services and 22 genres, with pictures in Hungarian. They use the catalogues of the AIOMetadata setup above, so add that first.",
+  "A gyűjtemények címe": "Address of the collections",
+  "A Nuvióban nyisd meg: Beállítások → Tartalom és felfedezés → Gyűjtemények → Importálás.":
+    "Open in Nuvio: Settings → Content & Discovery → Collections → Import.",
+  "Android TV-n válaszd az URL-ből lehetőséget, és add meg a fenti címet.":
+    "On Android TV choose From URL, and enter the address above.",
+  "Telefonon és számítógépen {link}, másold ki a teljes szöveget, és illeszd be. Ez lecseréli a meglévő gyűjteményeidet.":
+    "On a phone or a computer {link}, copy the whole text, and paste it. This replaces the collections that you already have.",
+  "nyisd meg a fájlt": "open the file",
   "Útmutató és tippek": "Guide and tips",
   "Tetszik? Dobj csillagot!": "Like it? Give it a star",
   "Bemutató felület — mintaadatokkal. Semmi nem mentődik el.":

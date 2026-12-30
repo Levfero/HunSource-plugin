@@ -1,1701 +1,4700 @@
 {
- "version": "4.3.2",
- "exportedAt": "2026-12-19T18:04:43.666Z",
- "config": {
-  "language": "hu-HU",
-  "addonName": "",
-  "includeAdult": false,
-  "blurThumbs": false,
-  "showPrefix": false,
-  "showMetaProviderAttribution": false,
-  "castCount": 10,
-  "displayAgeRating": false,
-  "showDisabledCatalogs": false,
-  "sfw": true,
-  "hideUnreleasedDigital": false,
-  "hideUnreleasedDigitalSearch": false,
-  "hideWatchedTrakt": false,
-  "hideWatchedAnilist": false,
-  "hideWatchedMdblist": false,
-  "providers": {
-   "movie": "tmdb",
-   "series": "tvdb",
-   "anime": "tvdb",
-   "anime_id_provider": "kitsu",
-   "forceAnimeForDetectedImdb": true
+  "version": "4.3.2",
+  "exportedAt": "2026-12-30T17:40:46.216Z",
+  "config": {
+    "mal": {
+      "skipRecap": false,
+      "skipFiller": false,
+      "allowEpisodeMarking": false,
+      "useImdbIdForCatalogAndSearch": false
+    },
+    "sfw": false,
+    "tags": [
+      {
+        "name": "Netflix",
+        "color": "red"
+      },
+      {
+        "name": "Discover",
+        "color": "indigo"
+      },
+      {
+        "name": "Disney+",
+        "color": "blue"
+      },
+      {
+        "name": "Apple TV",
+        "color": "slate"
+      },
+      {
+        "name": "HBO Max",
+        "color": "violet"
+      },
+      {
+        "name": "Prime Video",
+        "color": "blue"
+      },
+      {
+        "name": "Paramount+",
+        "color": "blue"
+      },
+      {
+        "name": "Hulu",
+        "color": "green"
+      },
+      {
+        "name": "Peacock",
+        "color": "amber"
+      },
+      {
+        "name": "Crunchyroll",
+        "color": "orange"
+      },
+      {
+        "name": "Directors",
+        "color": "slate"
+      },
+      {
+        "name": "Decades",
+        "color": "cyan"
+      },
+      {
+        "name": "Genres",
+        "color": "pink"
+      },
+      {
+        "name": "Studios",
+        "color": "red"
+      },
+      {
+        "name": "Franchises",
+        "color": "indigo"
+      },
+      {
+        "name": "Actors",
+        "color": "amber"
+      },
+      {
+        "name": "Discovery+",
+        "color": "slate"
+      },
+      {
+        "name": "Awards & Festivals",
+        "color": "amber"
+      },
+      {
+        "name": "Holiday",
+        "color": "red"
+      },
+      {
+        "name": "Based On...",
+        "color": "cyan"
+      },
+      {
+        "name": "Anime",
+        "color": "red"
+      },
+      {
+        "name": "Shudder",
+        "color": "red"
+      },
+      {
+        "name": "Mubi",
+        "color": "indigo"
+      },
+      {
+        "name": "Networks",
+        "color": "amber"
+      },
+      {
+        "name": "Streaming",
+        "color": "cyan"
+      },
+      {
+        "name": "World",
+        "color": "cyan"
+      },
+      {
+        "name": "MGM+",
+        "color": "amber"
+      },
+      {
+        "name": "AMC+",
+        "color": "cyan"
+      }
+    ],
+    "tmdb": {
+      "scrapeImdb": true
+    },
+    "search": {
+      "enabled": true,
+      "ai_model": "gemini-2.5-flash-lite",
+      "providers": {
+        "movie": "tmdb.search",
+        "series": "tvdb.search",
+        "anime_movie": "kitsu.search.movie",
+        "anime_series": "kitsu.search.series"
+      },
+      "ai_enabled": false,
+      "ai_provider": "gemini",
+      "searchOrder": [
+        "gemini.search",
+        "series",
+        "people_search_movie",
+        "people_search_series",
+        "movie",
+        "tvdb.collections.search",
+        "anime_series",
+        "anime_movie"
+      ],
+      "engineEnabled": {
+        "tmdb.search": true,
+        "tvdb.search": true,
+        "gemini.search": false,
+        "tvmaze.search": true,
+        "mal.search.movie": false,
+        "mal.search.series": false,
+        "kitsu.search.movie": false,
+        "tmdb.people.search": false,
+        "tvdb.collections.search": true
+      },
+      "engineRatingPosters": {
+        "movie": true,
+        "series": true,
+        "anime_movie": true,
+        "anime_series": true,
+        "people_search_movie": true,
+        "people_search_series": true
+      }
+    },
+    "apiKeys": {
+      "gemini": "",
+      "tmdb": "",
+      "tvdb": "",
+      "fanart": "",
+      "rpdb": "",
+      "topPoster": "",
+      "mdblist": "",
+      "openrouter": "",
+      "traktTokenId": "",
+      "simklTokenId": "",
+      "anilistTokenId": "",
+      "customDescriptionBlurb": ""
+    },
+    "catalogs": [
+      {
+        "id": "mdblist.206584",
+        "name": "Trendi",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/trakts-trending-movies-digital",
+          "author": "kaoxt",
+          "itemCount": 224,
+          "mediatype": "movie"
+        },
+        "showInHome": true,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.207259",
+        "name": "Trendi",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/trakts-trending-shows",
+          "author": "kaoxt",
+          "itemCount": 249,
+          "mediatype": "show"
+        },
+        "showInHome": true,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.221823",
+        "name": "Legnépszerűbb",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/most-popular-movies",
+          "author": "kaoxt",
+          "itemCount": 300,
+          "mediatype": "movie"
+        },
+        "showInHome": true,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.221824",
+        "name": "Legnépszerűbb",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/most-popular-series",
+          "author": "kaoxt",
+          "itemCount": 300,
+          "mediatype": "show"
+        },
+        "showInHome": true,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.207268",
+        "name": "Friss megjelenés",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/latest-releases-moviss",
+          "author": "kaoxt",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.208593",
+        "name": "Friss megjelenés",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/latest-series",
+          "author": "kaoxt",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.netflix.us.movie",
+        "name": "Ma legnépszerűbb Netflixen",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "randomizePerPage": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.netflix.us.series",
+        "name": "Ma legnépszerűbb Netflixen",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86752",
+        "name": "Újdonság Netflixen",
+        "sort": "default",
+        "tags": [
+          "Streaming",
+          "Netflix"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-netflix-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86751",
+        "name": "Újdonság Netflixen",
+        "sort": "default",
+        "tags": [
+          "Streaming",
+          "Netflix"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-netflix-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.148641",
+        "name": "Dokumentumfilmek",
+        "sort": "default",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/sinzzzz/new-netflix-documentary-series",
+          "author": "sinzzzz",
+          "itemCount": 829,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "all",
+        "genreSelection": "standard",
+        "randomizePerPage": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.16571",
+        "name": "Stand Up Comedy",
+        "sort": "released",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/sgwerk/netflix-stand-up-comedy",
+          "author": "sgwerk",
+          "itemCount": 178,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.22733",
+        "name": "Anime",
+        "sort": "default",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/fs-corrupt/netflix-animes",
+          "author": "fs-corrupt",
+          "itemCount": 79,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.nfx",
+        "name": "Netflix",
+        "sort": "popularity",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.nfx",
+        "name": "Netflix",
+        "sort": "popularity",
+        "tags": [
+          "Netflix",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.apple-tv.us.movie",
+        "name": "Ma legnépszerűbb Apple TV",
+        "tags": [
+          "Apple TV",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.apple-tv.us.series",
+        "name": "Ma legnépszerűbb Apple TV",
+        "tags": [
+          "Apple TV",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86757",
+        "name": "Újdonságok - Apple TV",
+        "sort": "default",
+        "tags": [
+          "Streaming",
+          "Apple TV"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-apple-tv-plus-movies",
+          "author": "snoak",
+          "itemCount": 65,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86756",
+        "name": "Újdonságok - Apple TV",
+        "sort": "default",
+        "tags": [
+          "Streaming",
+          "Apple TV"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-apple-tv-plus-tv-shows",
+          "author": "snoak",
+          "itemCount": 160,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.atp",
+        "name": "Apple TV",
+        "sort": "popularity",
+        "tags": [
+          "Apple TV",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.atp",
+        "name": "Apple TV",
+        "sort": "popularity",
+        "tags": [
+          "Apple TV",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.hbo-max.us.movie",
+        "name": "Mai Top 10  - HBO Max",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.hbo-max.us.series",
+        "name": "Mai Top 10  - HBO Max",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.89647",
+        "name": "Újdonságok - HBO Max",
+        "sort": "default",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-max-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.89649",
+        "name": "Újdonságok - HBO Max",
+        "sort": "default",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-max-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.hbm",
+        "name": "HBO Max",
+        "sort": "popularity",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.hbm",
+        "name": "HBO Max",
+        "sort": "popularity",
+        "tags": [
+          "HBO Max",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.disney.us.movie",
+        "name": "Mai Top 10 - Disney+",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86759",
+        "name": "Újdonságok - Disney+",
+        "sort": "default",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-disney-plus-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.disney.us.series",
+        "name": "Mai Top 10 - Disney+",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86758",
+        "name": "Újdonságok - Disney+",
+        "sort": "default",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-disney-plus-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.47025",
+        "name": "National Geographic",
+        "sort": "default",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/galacticboy/top-national-geographic-films",
+          "author": "galacticboy",
+          "itemCount": 150,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "all",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.dnp",
+        "name": "Disney+",
+        "sort": "popularity",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.dnp",
+        "name": "Disney+",
+        "sort": "popularity",
+        "tags": [
+          "Disney+",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.amazon-prime.us.movie",
+        "name": "Mai Top 10 - Prime Video",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.amazon-prime.us.series",
+        "name": "Mai Top 10 - Prime Video",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86755",
+        "name": "Újdonság - Prime Video",
+        "sort": "default",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-amazon-prime-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86753",
+        "name": "Újdonság - Prime Video",
+        "sort": "default",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-amazon-prime-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.amp",
+        "name": "Prime Video",
+        "sort": "popularity",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.amp",
+        "name": "Prime Video",
+        "sort": "popularity",
+        "tags": [
+          "Prime Video",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.paramount.us.movie",
+        "name": "Mai Top 10 - Paramount+",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.paramount.us.series",
+        "name": "Mai Top 10 - Paramount+",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86762",
+        "name": "Újdonság - Paramount+",
+        "sort": "default",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-paramount-plus-movies",
+          "author": "snoak",
+          "itemCount": 125,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.86761",
+        "name": "Újdonság - Paramount+",
+        "sort": "default",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-paramount-plus-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.81872",
+        "name": "Nickelodeon",
+        "sort": "default",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/mrspacegoose/nickelodeon-tv",
+          "author": "mrspacegoose",
+          "itemCount": 324,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "all",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.pmp",
+        "name": "Paramount+",
+        "sort": "popularity",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.pmp",
+        "name": "Paramount+",
+        "sort": "popularity",
+        "tags": [
+          "Paramount+",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.hulu.us.movie",
+        "name": "Mai Top 10 - Hulu",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.hulu.us.series",
+        "name": "Mai Top 10 - Hulu",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.127955",
+        "name": "Újdonság - Hulu",
+        "sort": "default",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-hulu-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.127954",
+        "name": "Újdonság - Hulu",
+        "sort": "default",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-hulu-series",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.hlu",
+        "name": "Hulu",
+        "sort": "popularity",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.hlu",
+        "name": "Hulu",
+        "sort": "popularity",
+        "tags": [
+          "Hulu",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.peacock.us.movie",
+        "name": "Mai Top 10 - Peacock",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "flixpatrol.peacock.us.series",
+        "name": "Mai Top 10 - Peacock",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.59915",
+        "name": "Újdonság - Peacock",
+        "sort": "default",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/barfam/new-peacock-premium-movies",
+          "author": "barfam",
+          "itemCount": 500,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.59914",
+        "name": "Újdonság - Peacock",
+        "sort": "default",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/barfam/new-peacock-premium-shows",
+          "author": "barfam",
+          "itemCount": 500,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.182355",
+        "name": "Yellowstone Universe",
+        "sort": "default",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/yellowstone-universe",
+          "author": "kaoxt",
+          "itemCount": 6
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.pcp",
+        "name": "Peacock",
+        "sort": "popularity",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.pcp",
+        "name": "Peacock",
+        "sort": "popularity",
+        "tags": [
+          "Peacock",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.discovery-plus.us.all",
+        "name": "Mai Top 10 - Discovery+",
+        "tags": [
+          "Discovery+",
+          "Streaming"
+        ],
+        "type": "all",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "all",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.24712",
+        "name": "Nyomozás Discovery+",
+        "sort": "default",
+        "tags": [
+          "Discovery+",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/sysops/investigation-discovery-shows",
+          "author": "sysops",
+          "itemCount": 445,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.dpe",
+        "name": "Discovery+",
+        "sort": "popularity",
+        "tags": [
+          "Discovery+",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.dpe",
+        "name": "Discovery+",
+        "sort": "popularity",
+        "tags": [
+          "Discovery+",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "flixpatrol.crunchyroll.us.all",
+        "name": "Mai Top 10 - Crunchyroll",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "all",
+        "source": "flixpatrol",
+        "enabled": true,
+        "metadata": {
+          "countrySlug": "united-states"
+        },
+        "showInHome": false,
+        "displayType": "all",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.99202",
+        "name": "Népszerű - Crunchyroll",
+        "sort": "imdbpopular",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/frostypolicia/crunchyroll-shows",
+          "author": "frostypolicia",
+          "itemCount": 1875,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.88381",
+        "name": "Top - Crunchyroll",
+        "sort": "default",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/aawalton/crunchyroll-top-100-movies",
+          "author": "aawalton",
+          "itemCount": 100,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.88257",
+        "name": "Top - Crunchyroll",
+        "sort": "default",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/aawalton/crunchyroll-top-100-shows",
+          "author": "aawalton",
+          "itemCount": 100,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.cru",
+        "name": "Crunchyroll",
+        "sort": "popularity",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "movie",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "movie",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "streaming.cru",
+        "name": "Crunchyroll",
+        "sort": "popularity",
+        "tags": [
+          "Crunchyroll",
+          "Streaming"
+        ],
+        "type": "series",
+        "source": "streaming",
+        "enabled": true,
+        "showInHome": false,
+        "displayType": "series",
+        "sortDirection": "desc"
+      },
+      {
+        "id": "mdblist.208490",
+        "name": "Akció",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/action-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.208495",
+        "name": "Akció",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/action-series",
+          "author": "kaoxt",
+          "itemCount": 767,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.222280",
+        "name": "Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/animation-movies",
+          "author": "kaoxt",
+          "itemCount": 748,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.222281",
+        "name": "Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/animation-series",
+          "author": "kaoxt",
+          "itemCount": 774,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230803",
+        "name": "Kaland",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/adventure-movies",
+          "author": "kaoxt",
+          "itemCount": 983,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230804",
+        "name": "Kaland",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/adventure-series",
+          "author": "kaoxt",
+          "itemCount": 454,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.222283",
+        "name": "Anime",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/animation-movies-yzrgt6d2cw",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.222284",
+        "name": "Anime",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/animation-series-duai6sof07",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.159694",
+        "name": "Studio Ghibli",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/nobnobz/studio-studio-ghibli",
+          "author": "nobnobz",
+          "itemCount": 25,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.222407",
+        "name": "Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/comedy-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228718",
+        "name": "Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/comedy-series",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.229279",
+        "name": "Bűnügyi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/crime-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.229280",
+        "name": "Bűnügyi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/crime-series",
+          "author": "kaoxt",
+          "itemCount": 807,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230563",
+        "name": "Valós bűnügyi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/true-crime-wblg58xc55",
+          "author": "kaoxt",
+          "itemCount": 238,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228725",
+        "name": "Dokumentumfilmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/documentary-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228726",
+        "name": "Dokumentumfilmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/documentary-series",
+          "author": "kaoxt",
+          "itemCount": 810,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.kaoxt.true-crime",
+        "name": "Valós bűnügyi dokumentumfilmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "all",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/true-crime",
+          "author": "kaoxt",
+          "itemCount": 630,
+          "mediatype": "mixed"
+        },
+        "sourceUrl": "https://api.mdblist.com/lists/kaoxt/true-crime/items",
+        "showInHome": false,
+        "displayType": "all",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.goldspacer.nature-documentaries",
+        "name": "Természetfilmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "all",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/goldspacer/nature-documentaries",
+          "author": "goldspacer",
+          "itemCount": 1011,
+          "mediatype": "mixed"
+        },
+        "sourceUrl": "https://api.mdblist.com/lists/goldspacer/nature-documentaries/items",
+        "showInHome": false,
+        "displayType": "all",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.gkXVU",
+        "name": "Világűr",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/ethandhale/list/cosmology-deep-space-documentaries-docuseries/",
+          "itemCount": 19,
+          "identifier": "gkXVU",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.79824",
+        "name": "Történelmi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/dadkins918/history-documentary-series",
+          "author": "dadkins918",
+          "itemCount": 178,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228730",
+        "name": "Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/drama-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228731",
+        "name": "Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/drama-series",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.75563",
+        "name": "K-Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/an-kah/korean-drama-shows",
+          "author": "an-kah",
+          "itemCount": 500,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.64079",
+        "name": "Legújabb K-Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/shadowacex/latest-korean-series",
+          "author": "shadowacex",
+          "itemCount": 343,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230000",
+        "name": "Családi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/family-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230004",
+        "name": "Családi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/family-series",
+          "author": "kaoxt",
+          "itemCount": 661,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228774",
+        "name": "Fantasy",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/fantasy-movies",
+          "author": "kaoxt",
+          "itemCount": 707,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228775",
+        "name": "Fantasy",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/fantasy-series",
+          "author": "kaoxt",
+          "itemCount": 284,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228776",
+        "name": "Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/horror-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228777",
+        "name": "Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/horror-series",
+          "author": "kaoxt",
+          "itemCount": 207,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.53741",
+        "name": "Klasszikus horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/jeffporn/classic-horror",
+          "author": "jeffporn",
+          "itemCount": 419,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228778",
+        "name": "Rejtély filmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/mystery-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228782",
+        "name": "Rejtély sorozatok",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/fantasy-series-0j0mft1kbj",
+          "author": "kaoxt",
+          "itemCount": 682,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228784",
+        "name": "Romantikus filmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/romance-movies",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228785",
+        "name": "Romantikus sorozatok",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/romance-series",
+          "author": "kaoxt",
+          "itemCount": 307,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228786",
+        "name": "Sci-Fi Filmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/sci-fi-movies",
+          "author": "kaoxt",
+          "itemCount": 505,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228787",
+        "name": "Sci-Fi Sorozatok",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/sci-fi-series",
+          "author": "kaoxt",
+          "itemCount": 215,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228810",
+        "name": "Mosical",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/music",
+          "author": "kaoxt",
+          "itemCount": 463,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228811",
+        "name": "Musical sorozat",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/music-series",
+          "author": "kaoxt",
+          "itemCount": 115,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.230052",
+        "name": "Koncertek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/concerts",
+          "author": "kaoxt",
+          "itemCount": 2516,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228796",
+        "name": "Thriller Movies",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/thriller",
+          "author": "kaoxt",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228797",
+        "name": "Thriller Sorozat",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/thriller-series",
+          "author": "kaoxt",
+          "itemCount": 222,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.59843",
+        "name": "Háború",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/learysaddler/popular-war-movies",
+          "author": "learysaddler",
+          "itemCount": 640,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.6625",
+        "name": "Háború",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/MaxtronTV/war-tv-shows",
+          "author": "MaxtronTV",
+          "itemCount": 230,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.7iHuy",
+        "name": "II Világháború Dokumentumfilm",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/loveatdusk/list/world-war-ii-documentaries/",
+          "itemCount": 43,
+          "identifier": "7iHuy",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.132036",
+        "name": "II Világháború",
+        "sort": "imdbpopular",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/atalante421/world-war-ii-thacbw77k3",
+          "author": "atalante421",
+          "itemCount": 408,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.54493",
+        "name": "Klasszikus Háborús",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/classic-war",
+          "author": "kaoxt",
+          "itemCount": 290,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228798",
+        "name": "Western Filmek",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/western-movies",
+          "author": "kaoxt",
+          "itemCount": 128,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.228803",
+        "name": "Western Sorozat",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/western-series",
+          "author": "kaoxt",
+          "itemCount": 69,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.54498",
+        "name": "Klasszikus Western",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/classic-westerns",
+          "author": "kaoxt",
+          "itemCount": 397,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.190143",
+        "name": "Christmas Collection",
+        "sort": "default",
+        "tags": [
+          "Holiday"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/vladskz/seasonal-christmas",
+          "author": "vladskz",
+          "itemCount": 275,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.As4Fy",
+        "name": "Christmas Shorts",
+        "tags": [
+          "Holiday"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/garbo/list/christmas-short-animated-films/",
+          "itemCount": 69,
+          "identifier": "As4Fy",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "randomizePerPage": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.190145",
+        "name": "Halloween Collection",
+        "sort": "default",
+        "tags": [
+          "Holiday"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/vladskz/seasonal-halloween",
+          "author": "vladskz",
+          "itemCount": 246,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.190146",
+        "name": "Valentine's Day Collection",
+        "sort": "default",
+        "tags": [
+          "Holiday"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/vladskz/seasonal-valentines",
+          "author": "vladskz",
+          "itemCount": 170,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.mv94",
+        "name": "St. Patrick's Day Collection",
+        "tags": [
+          "Holiday"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/blood_countess/list/st-patricks-day/",
+          "itemCount": 64,
+          "identifier": "mv94",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.206618",
+        "name": "Popular Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/anime-popular",
+          "author": "kaoxt",
+          "itemCount": 4087,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.83805",
+        "name": "Popular Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/quickflix/movies-anime-popular",
+          "author": "quickflix",
+          "itemCount": 973,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.8532",
+        "name": "Top Rated Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/andrewkennedy/top-rated-anime",
+          "author": "andrewkennedy",
+          "itemCount": 446,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.11104",
+        "name": "Top Rated Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/cakepopcorn/top-rated-anime-movies",
+          "author": "cakepopcorn",
+          "itemCount": 1893,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.7766",
+        "name": "Latest Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/danielknell/anime-on-crunchyroll",
+          "author": "danielknell",
+          "itemCount": 500,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.7764",
+        "name": "Latest Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/danielknell/latest-anime-movies",
+          "author": "danielknell",
+          "itemCount": 100,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.184524",
+        "name": "One Piece",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/one-piece-series",
+          "author": "kaoxt",
+          "itemCount": 1,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.gg6f4",
+        "name": "One Piece",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/jhoncarpi/list/one-piece/",
+          "itemCount": 15,
+          "identifier": "gg6f4",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.184397",
+        "name": "Naruto",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/naruto-shows",
+          "author": "kaoxt",
+          "itemCount": 3,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "letterboxd.1e3VW",
+        "name": "Naruto",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "source": "letterboxd",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://letterboxd.com/hotsake/list/naruto/",
+          "itemCount": 12,
+          "identifier": "1e3VW",
+          "isWatchlist": false
+        },
+        "showInHome": false,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.167254",
+        "name": "Dubbed Anime",
+        "sort": "score",
+        "tags": [
+          "Anime"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/djlilyazi/anime-dubbed-shows",
+          "author": "djlilyazi",
+          "itemCount": 2114,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.167253",
+        "name": "Dubbed Anime",
+        "sort": "default",
+        "tags": [
+          "Anime"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "cacheTTL": 86400,
+        "metadata": {
+          "url": "https://mdblist.com/lists/djlilyazi/anime-dubbed-movies",
+          "author": "djlilyazi",
+          "itemCount": 958,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "streaming.nfk",
+        "name": "Netflix Kids (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.nfk",
+        "name": "Netflix Kids (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.cts",
+        "name": "Curiosity Stream (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.cts",
+        "name": "Curiosity Stream (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.mgl",
+        "name": "MagellanTV (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.mgl",
+        "name": "MagellanTV (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hay",
+        "name": "Hayu (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hay",
+        "name": "Hayu (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.clv",
+        "name": "Clarovideo (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.clv",
+        "name": "Clarovideo (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.gop",
+        "name": "Globoplay (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.gop",
+        "name": "Globoplay (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hst",
+        "name": "JioHotstar (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hst",
+        "name": "JioHotstar (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.slv",
+        "name": "Sony Liv (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.slv",
+        "name": "Sony Liv (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.zee",
+        "name": "Zee5 (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.zee",
+        "name": "Zee5 (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.nlz",
+        "name": "NLZIET (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.nlz",
+        "name": "NLZIET (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.vil",
+        "name": "Videoland (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.vil",
+        "name": "Videoland (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sst",
+        "name": "SkyShowtime (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sst",
+        "name": "SkyShowtime (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sky",
+        "name": "Sky Go (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sky",
+        "name": "Sky Go (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.wow",
+        "name": "WOW (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.wow",
+        "name": "WOW (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.blv",
+        "name": "BluTV (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.blv",
+        "name": "BluTV (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.cpd",
+        "name": "Canal+ (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.cpd",
+        "name": "Canal+ (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.crv",
+        "name": "Crave (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.crv",
+        "name": "Crave (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.bet",
+        "name": "Bet+ (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.bet",
+        "name": "Bet+ (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sta",
+        "name": "Starz (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.sta",
+        "name": "Starz (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.crc",
+        "name": "Criterion Channel (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.crc",
+        "name": "Criterion Channel (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hid",
+        "name": "HIDIVE (Movies)",
+        "type": "movie",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "streaming.hid",
+        "name": "HIDIVE (Series)",
+        "type": "series",
+        "source": "streaming",
+        "enabled": false,
+        "showInHome": false
+      },
+      {
+        "id": "mdblist.175507",
+        "name": "Heti top film",
+        "sort": "default",
+        "tags": [
+          "World"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/pbalazs123/flixpatrol-weekly-top-hungary",
+          "author": "pbalazs123",
+          "itemCount": 36,
+          "mediatype": "movie"
+        },
+        "showInHome": true,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.181746",
+        "name": "Heti top sorozat",
+        "sort": "default",
+        "tags": [
+          "World"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/pbalazs123/flixpatrol-weekly-top-hungary-series",
+          "author": "pbalazs123",
+          "itemCount": 9,
+          "mediatype": "show"
+        },
+        "showInHome": true,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.33526",
+        "name": "Top Magyarország & Amerika",
+        "sort": "default",
+        "tags": [
+          "World"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/zachark/cumulated-top-movies-in-hungary",
+          "author": "zachark",
+          "itemCount": 111,
+          "mediatype": "movie"
+        },
+        "showInHome": true,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.98689",
+        "name": "Magyar TV",
+        "sort": "default",
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/rnteacher/hungarian-tv",
+          "author": "rnteacher",
+          "itemCount": 387,
+          "mediatype": "show"
+        },
+        "showInHome": true,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.207276",
+        "name": "Toplista",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/usa-top-rated",
+          "author": "kaoxt",
+          "itemCount": 250,
+          "mediatype": "movie"
+        },
+        "showInHome": true,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.207277",
+        "name": "Toplista",
+        "sort": "default",
+        "tags": [
+          "Discover"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/kaoxt/usa-top-rated-shows",
+          "author": "kaoxt",
+          "itemCount": 300,
+          "mediatype": "show"
+        },
+        "showInHome": true,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91211",
+        "name": "Népszerű Akciófilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/action-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128037",
+        "name": "Legújabb Akciófilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-action-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91213",
+        "name": "Népszerű Akciófilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/action-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128029",
+        "name": "Legújabb Akciófilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-action-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91223",
+        "name": "Népszerű Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/comedy-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91224",
+        "name": "Népszerű Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/comedy-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128040",
+        "name": "Legújabb Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-comedy-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128041",
+        "name": "Legújabb Vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-comedy-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91296",
+        "name": "Népszerű Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/drama-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91297",
+        "name": "Népszerű Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/drama-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128044",
+        "name": "Legújabb Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-drama-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128043",
+        "name": "Legújabb Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-drama-movies",
+          "author": "snoak",
+          "itemCount": 500,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128047",
+        "name": "Legújabb Sci-Fi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-sci-fi-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91220",
+        "name": "Népszerű Sci-Fi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/science-fiction-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91221",
+        "name": "Népszerű Sci-Fi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/science-fiction-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128048",
+        "name": "Legújabb Sci-Fi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-sci-fi-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91215",
+        "name": "Népszerű Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/horror-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91217",
+        "name": "Népszerű Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/horror-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128045",
+        "name": "Legújabb Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-horror-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128046",
+        "name": "Legújabb Horror",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-horror-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.167312",
+        "name": "Népszerű Bűnyügyi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-crime-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.167314",
+        "name": "Népszerű Bűnügyi",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-crime-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128262",
+        "name": "Népszerű Romantikus",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-romance-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128261",
+        "name": "Legújabb Romantikus",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-romance-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128265",
+        "name": "Népszerű Romantikus",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-romance-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128264",
+        "name": "Legújabb Romantikus",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-romance-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91893",
+        "name": "Népszerű Thriller",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/thriller-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.91894",
+        "name": "Népszerű Thriller",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/thriller-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128049",
+        "name": "Legújabb Thriller",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-thriller-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128050",
+        "name": "Legújabb Thriller",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-thriller-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128027",
+        "name": "Legújabb Dokumentumfilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-documentary-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128028",
+        "name": "Legújabb Dokumentumfilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-documentary-tv-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128051",
+        "name": "Népszerű Dokumentumfilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-documentary-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128052",
+        "name": "Népszerű Dokumentumfilm",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-documentary-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.116037",
+        "name": "Népszerű Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-animated-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128035",
+        "name": "Legújabb Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-animated-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.116038",
+        "name": "Népszerű Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-animated-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128034",
+        "name": "Legújabb Animációs",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-animated-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.130779",
+        "name": "Legújabb K-Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/latest-kdrama-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.130778",
+        "name": "Népszerű K-Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-kdrama-movies",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.130775",
+        "name": "Népszerű K-Dráma",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "series",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/snoak/popular-kdrama-shows",
+          "author": "snoak",
+          "itemCount": 200,
+          "mediatype": "show"
+        },
+        "showInHome": false,
+        "displayType": "series",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.5139",
+        "name": "Top Romantikus vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/hdlists/romantic-comedies-rotten-tomatoes-top-rated",
+          "author": "hdlists",
+          "itemCount": 196,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.24599",
+        "name": "Romantikus vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/glynis1903/romantic-comedy-movies",
+          "author": "glynis1903",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "randomizePerPage": true,
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.111535",
+        "name": "Legújabb Romantikus vígjáték",
+        "sort": "default",
+        "tags": [
+          "Genres"
+        ],
+        "type": "movie",
+        "order": "asc",
+        "source": "mdblist",
+        "enabled": true,
+        "metadata": {
+          "url": "https://mdblist.com/lists/sampark888/romantic-comedies-recent",
+          "author": "sampark888",
+          "itemCount": 1000,
+          "mediatype": "movie"
+        },
+        "showInHome": false,
+        "displayType": "movie",
+        "genreSelection": "standard",
+        "enableRatingPosters": true
+      },
+      {
+        "id": "mdblist.128056",
+        "type": "series",
+        "name": "Legújabb Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 200,
+          "author": "snoak",
+          "url": "https://mdblist.com/lists/snoak/latest-reality-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.128054",
+        "type": "series",
+        "name": "Népszerű Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 200,
+          "author": "snoak",
+          "url": "https://mdblist.com/lists/snoak/top-reality-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.6616",
+        "type": "series",
+        "name": "Valóságshow",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 1344,
+          "author": "MaxtronTV",
+          "url": "https://mdblist.com/lists/MaxtronTV/reality-tv-shows",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "tags": [
+          "Genres"
+        ],
+        "randomizePerPage": true
+      },
+      {
+        "id": "mdblist.66177",
+        "type": "series",
+        "name": "Vetélkedők",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 894,
+          "author": "rao403",
+          "url": "https://mdblist.com/lists/rao403/reality-competitions",
+          "mediatype": "show"
+        },
+        "displayType": "series",
+        "randomizePerPage": true,
+        "tags": [
+          "Genres"
+        ]
+      },
+      {
+        "id": "mdblist.5598",
+        "type": "movie",
+        "name": "Történelmi",
+        "enabled": true,
+        "showInHome": false,
+        "source": "mdblist",
+        "sort": "default",
+        "order": "asc",
+        "genreSelection": "standard",
+        "enableRatingPosters": true,
+        "metadata": {
+          "itemCount": 1855,
+          "author": "dlp2k",
+          "url": "https://mdblist.com/lists/dlp2k/history",
+          "mediatype": "movie"
+        },
+        "displayType": "movie",
+        "tags": [
+          "Genres"
+        ],
+        "randomizePerPage": true
+      }
+    ],
+    "language": "hu-HU",
+    "timezone": "Europe/Budapest",
+    "ageRating": "None",
+    "castCount": 10,
+    "providers": {
+      "anime": "imdb",
+      "movie": "tmdb",
+      "series": "tvdb",
+      "anime_id_provider": "kitsu",
+      "forceAnimeForDetectedImdb": false
+    },
+    "sessionId": "",
+    "streaming": [
+      "nfx",
+      "hbm",
+      "dnp",
+      "amp",
+      "atp",
+      "pmp",
+      "pcp",
+      "hlu",
+      "cru",
+      "dpe",
+      "mub"
+    ],
+    "blurThumbs": false,
+    "configHash": "8a0cd75683c8a23a",
+    "hideErrors": true,
+    "showPrefix": false,
+    "artProviders": {
+      "anime": {
+        "logo": "imdb",
+        "poster": "anilist",
+        "background": "imdb"
+      },
+      "movie": {
+        "logo": "tmdb",
+        "poster": "tmdb",
+        "background": "tmdb"
+      },
+      "series": {
+        "logo": "tmdb",
+        "poster": "tmdb",
+        "background": "tmdb"
+      },
+      "englishArtOnly": false
+    },
+    "includeAdult": false,
+    "lastModified": 1798651078498,
+    "configVersion": 1798651078499,
+    "searchEnabled": true,
+    "tvdbSeasonType": "default",
+    "usePosterProxy": false,
+    "catalogModeOnly": false,
+    "managerAccounts": [],
+    "hideStremioCatalogs": false,
+    "catalogSetupComplete": true,
+    "customLogoUrlPattern": "",
+    "posterRatingProvider": "rpdb",
+    "showDisabledCatalogs": false,
+    "hideUnreleasedDigital": false,
+    "customPosterUrlPattern": "https://api.ratingposterdb.com/{rpdb_key}/imdb/poster-default/{imdb_id}.jpg?fallback=true",
+    "customLandscapeUrlPattern": "",
+    "customThumbnailUrlPattern": "",
+    "customBackgroundUrlPattern": "",
+    "hideUnreleasedDigitalSearch": false,
+    "showMetaProviderAttribution": false
   },
-  "artProviders": {
-   "movie": {
-    "poster": "meta",
-    "background": "meta",
-    "logo": "meta"
-   },
-   "series": {
-    "poster": "meta",
-    "background": "imdb",
-    "logo": "imdb"
-   },
-   "anime": {
-    "poster": "tvdb",
-    "background": "imdb",
-    "logo": "imdb"
-   },
-   "englishArtOnly": false
-  },
-  "tvdbSeasonType": "default",
-  "mal": {
-   "skipFiller": false,
-   "skipRecap": false,
-   "allowEpisodeMarking": false,
-   "useImdbIdForCatalogAndSearch": true
-  },
-  "tmdb": {
-   "scrapeImdb": true,
-   "forceLatinCastNames": false
-  },
-  "apiKeys": {
-   "gemini": "",
-   "tmdb": "",
-   "tvdb": "",
-   "fanart": "",
-   "rpdb": "",
-   "topPoster": "",
-   "mdblist": "",
-   "openrouter": "",
-   "traktTokenId": "",
-   "simklTokenId": "",
-   "anilistTokenId": "",
-   "customDescriptionBlurb": ""
-  },
-  "posterRatingProvider": "rpdb",
-  "usePosterProxy": true,
-  "mdblistWatchTracking": true,
-  "anilistWatchTracking": true,
-  "simklWatchTracking": true,
-  "traktWatchTracking": true,
-  "enableRatingPostersForLibrary": true,
-  "showRateMeButton": false,
-  "ageRating": "None",
-  "searchEnabled": true,
-  "sessionId": "",
-  "catalogSetupComplete": true,
-  "timezone": "Europe/Berlin",
-  "catalogs": [
-   {
-    "id": "tmdb.top",
-    "name": "Népszerű",
-    "type": "movie",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "movie"
-   },
-   {
-    "id": "tmdb.top",
-    "name": "Népszerű",
-    "type": "series",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "series"
-   },
-   {
-    "id": "tmdb.trending",
-    "name": "Trending",
-    "type": "movie",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "movie"
-   },
-   {
-    "id": "tmdb.trending",
-    "name": "Trending",
-    "type": "series",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "series"
-   },
-   {
-    "id": "tmdb.top_rated",
-    "name": "Top",
-    "type": "movie",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "movie"
-   },
-   {
-    "id": "tmdb.top_rated",
-    "name": "Top",
-    "type": "series",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc",
-    "displayType": "series"
-   },
-   {
-    "id": "tmdb.year",
-    "name": "TMDB By Year",
-    "type": "series",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tvdb.trending",
-    "name": "TVDB Trending",
-    "type": "movie",
-    "source": "tvdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tvdb.trending",
-    "name": "TVDB Trending",
-    "type": "series",
-    "source": "tvdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tvdb.genres",
-    "name": "TVDB Genres",
-    "type": "movie",
-    "source": "tvdb",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc",
-    "enableRatingPosters": true
-   },
-   {
-    "id": "tvdb.genres",
-    "name": "TVDB Genres",
-    "type": "series",
-    "source": "tvdb",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tvdb.collections",
-    "name": "TVDB Collections",
-    "type": "movie",
-    "source": "tvdb",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.airing",
-    "name": "MAL Airing Now",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.upcoming",
-    "name": "MAL Upcoming Season",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.genres",
-    "name": "MAL Genres",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.studios",
-    "name": "MAL By Studio",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.top_movies",
-    "name": "MAL Top Movies",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.top_series",
-    "name": "MAL Top Series",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.most_favorites",
-    "name": "MAL Most Favorites",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.most_popular",
-    "name": "MAL Most Popular",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "mal.top_anime",
-    "name": "MAL Top Anime",
-    "type": "anime",
-    "source": "mal",
-    "enabled": true,
-    "showInHome": true,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nfx",
-    "name": "Netflix (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nfx",
-    "name": "Netflix (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nfk",
-    "name": "Netflix Kids (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nfk",
-    "name": "Netflix Kids (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hbm",
-    "name": "HBO Max (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hbm",
-    "name": "HBO Max (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.dnp",
-    "name": "Disney+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.dnp",
-    "name": "Disney+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.amp",
-    "name": "Prime Video (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.amp",
-    "name": "Prime Video (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.atp",
-    "name": "Apple TV+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.atp",
-    "name": "Apple TV+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.pmp",
-    "name": "Paramount+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.pmp",
-    "name": "Paramount+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.pcp",
-    "name": "Peacock Premium (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.pcp",
-    "name": "Peacock Premium (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hlu",
-    "name": "Hulu (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hlu",
-    "name": "Hulu (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cts",
-    "name": "Curiosity Stream (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cts",
-    "name": "Curiosity Stream (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.mgl",
-    "name": "MagellanTV (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.mgl",
-    "name": "MagellanTV (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cru",
-    "name": "Crunchyroll (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cru",
-    "name": "Crunchyroll (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hay",
-    "name": "Hayu (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hay",
-    "name": "Hayu (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.clv",
-    "name": "Clarovideo (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.clv",
-    "name": "Clarovideo (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.gop",
-    "name": "Globoplay (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.gop",
-    "name": "Globoplay (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hst",
-    "name": "JioHotstar (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hst",
-    "name": "JioHotstar (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.slv",
-    "name": "Sony Liv (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.slv",
-    "name": "Sony Liv (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.zee",
-    "name": "Zee5 (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.zee",
-    "name": "Zee5 (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nlz",
-    "name": "NLZIET (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.nlz",
-    "name": "NLZIET (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.vil",
-    "name": "Videoland (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.vil",
-    "name": "Videoland (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sst",
-    "name": "SkyShowtime (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sst",
-    "name": "SkyShowtime (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sky",
-    "name": "Sky Go (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sky",
-    "name": "Sky Go (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.wow",
-    "name": "WOW (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.wow",
-    "name": "WOW (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.blv",
-    "name": "BluTV (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.blv",
-    "name": "BluTV (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cpd",
-    "name": "Canal+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.cpd",
-    "name": "Canal+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.crv",
-    "name": "Crave (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.crv",
-    "name": "Crave (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.dpe",
-    "name": "Discovery+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.dpe",
-    "name": "Discovery+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.bet",
-    "name": "Bet+ (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.bet",
-    "name": "Bet+ (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.mub",
-    "name": "MUBI (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.mub",
-    "name": "MUBI (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sta",
-    "name": "Starz (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.sta",
-    "name": "Starz (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.crc",
-    "name": "Criterion Channel (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.crc",
-    "name": "Criterion Channel (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hid",
-    "name": "HIDIVE (Movies)",
-    "type": "movie",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "streaming.hid",
-    "name": "HIDIVE (Series)",
-    "type": "series",
-    "source": "streaming",
-    "enabled": false,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_netflix_8_0.mn6h05zq",
-    "type": "movie",
-    "name": "Netflix",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=8&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "8",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Netflix",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 8,
-         "label": "Netflix"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_netflix_8_0.mn6h05zq",
-    "type": "series",
-    "name": "Netflix",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=8&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "8",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Netflix",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 8,
-         "label": "Netflix"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_hbo_max_1899_1.mn6h05zq",
-    "type": "movie",
-    "name": "HBO Max",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1899&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "1899",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "HBO Max",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 1899,
-         "label": "HBO Max"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_hbo_max_1899_1.mn6h05zq",
-    "type": "series",
-    "name": "HBO Max",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1899&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "1899",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "HBO Max",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 1899,
-         "label": "HBO Max"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_disney_337_2.mn6h05zq",
-    "type": "movie",
-    "name": "Disney+",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=337&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "337",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Disney+",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 337,
-         "label": "Disney Plus"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_disney_337_2.mn6h05zq",
-    "type": "series",
-    "name": "Disney+",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=337&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "337",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Disney+",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 337,
-         "label": "Disney Plus"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_apple_tv_350_3.mn6h05zq",
-    "type": "movie",
-    "name": "Apple TV",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=350&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "350",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Apple TV",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 350,
-         "label": "Apple TV"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_apple_tv_350_3.mn6h05zq",
-    "type": "series",
-    "name": "Apple TV",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=350&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "350",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Apple TV",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 350,
-         "label": "Apple TV"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_crunchyroll_283_4.mn6h05zq",
-    "type": "movie",
-    "name": "Crunchyroll",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=283&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "283",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Crunchyroll",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 283,
-         "label": "Crunchyroll"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_crunchyroll_283_4.mn6h05zq",
-    "type": "series",
-    "name": "Crunchyroll",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=283&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "283",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Crunchyroll",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 283,
-         "label": "Crunchyroll"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_amazon_video_10_5.mn6h05zq",
-    "type": "movie",
-    "name": "Amazon Video",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=10&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "10",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Amazon Video",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 10,
-         "label": "Amazon Video"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_amazon_video_10_5.mn6h05zq",
-    "type": "series",
-    "name": "Amazon Video",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=10&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "10",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "Amazon Video",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 10,
-         "label": "Amazon Video"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.movie.streaming_skyshowtime_1773_6.mn6h05zq",
-    "type": "movie",
-    "name": "SkyShowtime",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (movie)",
-     "url": "https://www.themoviedb.org/discover/movie?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1773&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&primary_release_date.gte=2021-03-25&primary_release_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "movie",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "1773",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "primary_release_date.gte": "__tmdb_date__:last_5_years:from",
-       "primary_release_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "SkyShowtime",
-       "discoverSource": "tmdb",
-       "catalogType": "movie",
-       "tmdbMediaType": "movie",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 1773,
-         "label": "SkyShowtime"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "primaryReleaseFrom": "2021-03-25",
-       "primaryReleaseTo": "2026-03-25",
-       "movieDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.discover.series.streaming_skyshowtime_1773_6.mn6h05zq",
-    "type": "series",
-    "name": "SkyShowtime",
-    "enabled": true,
-    "showInHome": true,
-    "source": "tmdb",
-    "cacheTTL": 86400,
-    "metadata": {
-     "description": "TMDB Discover (tv)",
-     "url": "https://www.themoviedb.org/discover/tv?sort_by=popularity.desc&include_adult=false&watch_region=HU&with_watch_providers=1773&with_watch_monetization_types=flatrate%7Cfree%7Cads%7Crent%7Cbuy&vote_count.gte=10&first_air_date.gte=2021-03-25&first_air_date.lte=2026-03-25",
-     "discover": {
-      "version": 2,
-      "source": "tmdb",
-      "mediaType": "tv",
-      "params": {
-       "sort_by": "popularity.desc",
-       "include_adult": false,
-       "watch_region": "HU",
-       "with_watch_providers": "1773",
-       "with_watch_monetization_types": "flatrate|free|ads|rent|buy",
-       "vote_count.gte": 10,
-       "first_air_date.gte": "__tmdb_date__:last_5_years:from",
-       "first_air_date.lte": "__tmdb_date__:last_5_years:to"
-      },
-      "formState": {
-       "catalogName": "SkyShowtime",
-       "discoverSource": "tmdb",
-       "catalogType": "series",
-       "tmdbMediaType": "tv",
-       "sortBy": "popularity.desc",
-       "includeAdult": false,
-       "releasedOnly": false,
-       "watchRegion": "HU",
-       "watchProviders": [
-        {
-         "id": 1773,
-         "label": "SkyShowtime"
-        }
-       ],
-       "providerJoinMode": "or",
-       "voteCountMin": 10,
-       "firstAirFrom": "2021-03-25",
-       "firstAirTo": "2026-03-25",
-       "seriesDatePreset": "last_5_years"
-      }
-     }
-    }
-   },
-   {
-    "id": "tmdb.year",
-    "name": "TMDB By Year",
-    "type": "movie",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   },
-   {
-    "id": "tmdb.airing_today",
-    "name": "TMDB Airing Today",
-    "type": "series",
-    "source": "tmdb",
-    "enabled": true,
-    "showInHome": false,
-    "sort": "default",
-    "order": "asc"
-   }
-  ],
-  "search": {
-   "enabled": true,
-   "ai_enabled": false,
-   "ai_provider": "gemini",
-   "ai_model": "gemini-2.5-flash-lite",
-   "providers": {
-    "movie": "tmdb.search",
-    "series": "tvdb.search",
-    "anime_movie": "kitsu.search.movie",
-    "anime_series": "kitsu.search.series",
-    "people_search_movie": "tmdb.people.search",
-    "people_search_series": "tmdb.people.search"
-   },
-   "engineEnabled": {
-    "tmdb.search": true,
-    "tvdb.search": true,
-    "tvdb.collections.search": false,
-    "tvmaze.search": true,
-    "trakt.search": true,
-    "mdblist.search": true,
-    "people_search_movie": false,
-    "people_search_series": false,
-    "mal.search.movie": true,
-    "mal.search.series": true,
-    "kitsu.search.movie": true,
-    "kitsu.search.series": true
-   },
-   "searchNames": {},
-   "searchOrder": [
-    "movie",
-    "series",
-    "tvdb.collections.search",
-    "gemini.search",
-    "anime_series",
-    "anime_movie",
-    "people_search_movie",
-    "people_search_series"
-   ]
-  },
-  "streaming": [],
-  "customPosterUrlPattern": "",
-  "customBackgroundUrlPattern": "",
-  "customLogoUrlPattern": "",
-  "lastModified": 1797274243317,
-  "configVersion": 1797274243318,
-  "configHash": "a144e3c638dac31d",
-  "catalogModeOnly": false
- },
- "metadata": {
-  "apiKeysExcluded": true,
-  "totalCatalogs": 101,
-  "enabledCatalogs": 37
- }
+  "metadata": {
+    "apiKeysExcluded": true,
+    "totalCatalogs": 234,
+    "enabledCatalogs": 192
+  }
 }

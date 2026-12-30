@@ -51,6 +51,27 @@ Mindkettő `manifest.json`-ra végződik. Utána a Nuvióban:
 Ha a Nuvio menüi eltérnek ettől, frissítsd, vagy keresd a **Kiegészítők** (angolul **Addons**) részt. A **Bővítmények** (**Plugins**) mást jelent, oda ne ezt a címet írd.
 :::
 
+## Magyar gyűjtemények
+
+A Nuvio kezdőképernyőjén a katalógusokat mappákba is rendezheted, ezek a **gyűjtemények**. Van egy kész összeállításunk: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel.
+
+Csak a [kész AIOMetadata-beállításunkkal](../catalogue/#kész-beállítással) együtt működik, mert annak a katalógusait használja. Előbb tehát azt vedd fel. Utána nyisd meg a Nuvióban: **Beállítások → Tartalom és felfedezés → Gyűjtemények**.
+
+**Android TV-n:**
+
+1. Válaszd az **Importálás**, majd az **URL-ből** lehetőséget.
+2. Add meg ezt a címet: `https://levfero.github.io/HunSource-plugin/nuvio-collections-levfero.json`
+3. **URL lekérése**, majd **Importálás megerősítése**. A többi gyűjteményed megmarad.
+
+**Telefonon és számítógépen:**
+
+1. Nyisd meg a [nuvio-collections-levfero.json](../nuvio-collections-levfero.json) fájlt, és másold ki a teljes szövegét.
+2. A Gyűjtemények oldalon válaszd az **Importálás** gombot, és illeszd be.
+
+:::caution
+Telefonon és számítógépen az importálás **lecseréli** a meglévő gyűjteményeidet. Ha vannak sajátjaid, előbb mentsd el őket a **JSON másolása** gombbal.
+:::
+
 ## Profilok
 
 A Nuvióban több profil is lehet, és mindegyiknek lehetnek saját kiegészítői. Gyereknek vegyél fel a HunSource-ban [külön felhasználót korhatárral](../family/), és az ő címét add meg a saját profiljában. Ehhez annál a profilnál az **Elsődleges profil kiegészítőinek használata** legyen kikapcsolva.
@@ -60,4 +81,5 @@ A Nuvióban több profil is lehet, és mindegyiknek lehetnek saját kiegészít�
 - **„Nem biztonságos HTTP kapcsolat”:** kapcsold be a [HTTPS-t](../https-vpn/), és az új címet vedd fel.
 - **Nem éri el a címet:** a telefon vagy a tévé ugyanazon az otthoni hálózaton van? Ha nem, olvasd el a [távoli elérést](../remote/).
 - **Üres a kezdőképernyő:** hiányzik a [katalógus](../catalogue/).
+- **Üres egy gyűjtemény mappája:** a [kész AIOMetadata-beállítás](../catalogue/#kész-beállítással) hiányzik, vagy más katalógusok vannak benne bekapcsolva.
 - **Van adatlap, de nincs forrás:** nézd meg a [hibaelhárítást](../troubleshooting/#nincs-találat-egy-filmhez).
