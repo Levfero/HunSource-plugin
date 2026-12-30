@@ -108,13 +108,8 @@ docker compose up -d
 
 A backup from another computer has to be copied to the `backups` folder first.
 
-### Forgotten password
-
-```sh
-docker compose exec hunsource python -m hunsource reset-password NAME
-```
-
-Anything else: [troubleshooting](https://levfero.github.io/HunSource-plugin/en/troubleshooting/).
+Something does not work, or you forgot the password? See
+[troubleshooting](https://levfero.github.io/HunSource-plugin/en/troubleshooting/).
 
 ## Development
 
