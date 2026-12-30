@@ -1,105 +1,133 @@
+<div align="center">
+
 <img src="web/public/logo.svg" alt="HunSource" width="440">
 
-# HunSource-plugin
+**Watch what your own tracker accounts have, in Nuvio and Stremio, while it is still downloading.**
 
-[![User Guide (Magyar)](https://img.shields.io/badge/%C3%9Atmutat%C3%B3-Magyar-2563eb?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/)
-[![User Guide (English)](https://img.shields.io/badge/User_Guide-English-0f766e?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/en/)
-[![Interactive Demo](https://img.shields.io/badge/Interactive_Demo-Try_it_online-7c3aed?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/demo/)
+[![User guide in English](https://img.shields.io/badge/User_guide-English-0f766e?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/en/)
+[![User guide in Hungarian](https://img.shields.io/badge/%C3%9Atmutat%C3%B3-Magyar-2563eb?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/)
+[![Demo](https://img.shields.io/badge/Demo-Try_it_online-7c3aed?style=for-the-badge)](https://levfero.github.io/HunSource-plugin/demo/?lang=en)
 
-> [!TIP]
-> **Documentation & Live Demo Website:**
-> - **User guide (Magyar):** [levfero.github.io/HunSource-plugin](https://levfero.github.io/HunSource-plugin/) — installation (Linux, Raspberry Pi, NAS, Windows), features, integrations (Nuvio, Stremio, Kodi, Prowlarr/Sonarr/Radarr) and troubleshooting.
-> - **User guide (English):** [levfero.github.io/HunSource-plugin/en](https://levfero.github.io/HunSource-plugin/en/)
-> - **Interactive admin demo (no install needed):** [Magyarul](https://levfero.github.io/HunSource-plugin/demo/) | [In English](https://levfero.github.io/HunSource-plugin/demo/?lang=en)
+[![Check](https://github.com/Levfero/HunSource-plugin/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/Levfero/HunSource-plugin/actions/workflows/check.yaml)
+[![Docker image: amd64, arm64](https://img.shields.io/badge/Docker-amd64_%7C_arm64-2496ed?logo=docker&logoColor=white)](https://github.com/Levfero/HunSource-plugin/pkgs/container/hunsource-plugin)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
-A self-hosted add-on for Nuvio and Stremio: it plays videos available through your own tracker accounts while they are still
-downloading. The program speaks Hungarian by default, and English. It is not affiliated with Nuvio or Stremio.
+🇭🇺 **Magyarul:** [telepítés](https://levfero.github.io/HunSource-plugin/install/) · [első lépések](https://levfero.github.io/HunSource-plugin/setup/) · [mit tud?](https://levfero.github.io/HunSource-plugin/features/) · [hibaelhárítás](https://levfero.github.io/HunSource-plugin/troubleshooting/) · [demó](https://levfero.github.io/HunSource-plugin/demo/?lang=hu)
 
-With a [TorBox](https://levfero.github.io/HunSource-plugin/en/torbox/) subscription, torrents that TorBox already has start from there at once.
+</div>
 
-It is made for a small Linux server that is always on, such as a Raspberry Pi or a NAS, and runs on Windows too. It needs Docker.
+HunSource is a self-hosted add-on for a small server that is always on, such as a Raspberry Pi or a NAS. You choose a movie
+in the player, it finds the movie on your trackers, and the playback starts in a few seconds. Its pages are in Hungarian and
+English. It is not affiliated with Nuvio or Stremio.
 
-It is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to
-extend. The original program, and the knowledge of how the trackers work, is the work of
-[Sappi (s4pp1)](https://github.com/s4pp1), and of its contributors. In between there was a
-[fork](https://github.com/Levfero/stremhu-source-VibeCodedEdition) of it. Thank you!
+| The stream list, the way you like it | What is on the disk, and until when |
+| :---: | :---: |
+| [![The Stream list page](site/src/images/en/list.webp)](https://levfero.github.io/HunSource-plugin/en/stream-list/) | [![The Torrents page](site/src/images/en/torrents.webp)](https://levfero.github.io/HunSource-plugin/en/storage-seeding/) |
 
-> [!WARNING]
-> Every feature is in place, but some have not been tried for real yet: [docs/migration.md](docs/migration.md#not-tried-for-real-yet).
+## What can it do?
 
-Moving from StremHU Source (upstream or fork): [magyarul](https://levfero.github.io/HunSource-plugin/switching/) | [in English](https://levfero.github.io/HunSource-plugin/en/switching/) | [docs/switching.md](docs/switching.md). The source of the guide website is in the
-[site](site/src/content/docs) folder.
+| Feature | In short |
+| :--- | :--- |
+| ▶️ **[Plays while downloading](https://levfero.github.io/HunSource-plugin/en/playback/)** | You can seek and pause. From a season pack only the chosen episode is downloaded, and the next one is prepared. Nothing is converted. |
+| 🔎 **[Searches seven trackers at once](https://levfero.github.io/HunSource-plugin/en/stream-list/)** | nCore, HunTorrent, Majomparádé, BitHUmen, iNSANE, FileList and IPTorrents, with your own accounts. The same torrent on several of them is one result. |
+| 🎛️ **[Your own stream list](https://levfero.github.io/HunSource-plugin/en/stream-list/)** | Order and filters by language, resolution, source, HDR, sound or seeders. The look comes from a ready-made card or your own template, also from AIOStreams. |
+| 💬 **[Hungarian subtitles](https://levfero.github.io/HunSource-plugin/en/subtitles/)** | Those in the torrent appear in the player, with the right accented letters. |
+| 🌱 **[Looks after your ratio](https://levfero.github.io/HunSource-plugin/en/storage-seeding/)** | It keeps seeding, and never deletes on its own what the tracker still wants you to seed. The rest is cleaned up every day. |
+| 👨‍👩‍👧 **[Made for a family](https://levfero.github.io/HunSource-plugin/en/family/)** | Everybody has an address, a stream list and a history of their own. There are age, storage and playback limits, and allowed trackers. |
+| 🔒 **[HTTPS and VPN](https://levfero.github.io/HunSource-plugin/en/https-vpn/)** | HTTPS with one click. WireGuard for the torrents only: if it breaks, they stop, and never use your own address. |
+| ☁️ **[TorBox](https://levfero.github.io/HunSource-plugin/en/torbox/)** | With a subscription, what TorBox already has starts from there, without using your disk. |
+
+**Works with** [Nuvio](https://levfero.github.io/HunSource-plugin/en/nuvio/),
+[Stremio](https://levfero.github.io/HunSource-plugin/en/stremio/),
+[Kodi](https://levfero.github.io/HunSource-plugin/en/kodi/), and
+[Prowlarr, Sonarr and Radarr](https://levfero.github.io/HunSource-plugin/en/torznab/).
+
+It gives no tracker account, and no posters or descriptions. For those, the guide has a
+[ready-made catalogue](https://levfero.github.io/HunSource-plugin/en/catalogue/) and
+[Hungarian collections for Nuvio](https://levfero.github.io/HunSource-plugin/en/nuvio/#hungarian-collections).
+
+> [!NOTE]
+> Every feature is in place, but some have not been tried for real yet: [the list of them](docs/migration.md#not-tried-for-real-yet).
 
 ## Getting started
 
+You need [Docker](https://docs.docker.com/engine/install/). In more detail:
+[Linux](https://levfero.github.io/HunSource-plugin/en/install/) ·
+[Raspberry Pi and NAS](https://levfero.github.io/HunSource-plugin/en/raspberry-nas/) ·
+[Windows](https://levfero.github.io/HunSource-plugin/en/windows/)
+
 ```sh
-docker compose up -d --build
+mkdir hunsource && cd hunsource
+curl -fsSLO https://raw.githubusercontent.com/Levfero/HunSource-plugin/main/compose.yaml
+docker compose up -d
 ```
 
-Then open the server in a browser at its address on your network, for example `http://192.168.1.10:7070`. Players get the
-same address that you use here, so `localhost` is only good for players on the same machine.
+1. **Open the server in a browser** at its address on your network, for example `http://192.168.1.10:7070`. Players get the
+   same address that you use here, so `localhost` is only good for players on the same machine.
+2. **Create the administrator** right away: until then, anybody who opens the page can do it.
+3. **Add your accounts** on the **Trackers** page.
+4. **Copy the address of the add-on** from the **Player** page into Nuvio or Stremio. It contains your key, so treat it like
+   a password.
 
-1. Create the administrator. Do this right after the first start: until then, anybody who opens the page can do it.
-2. Add your tracker accounts under *Trackerek*.
-3. Copy the address of the add-on from *Lejátszó* into Nuvio or Stremio. It contains your key, so treat it like a password.
+To update, run `docker compose pull`, then `docker compose up -d`. Your settings stay.
 
-Other people get their own address, stream list and history under *Felhasználók*. An age limit can be set there for children: they
-only get what is known to be meant for their age. This needs a free TMDb key, which can be entered under *Szerver*.
+> [!WARNING]
+> Do not open port 7070 to the internet. To watch away from home, use
+> [Tailscale, a tunnel or a reverse proxy](https://levfero.github.io/HunSource-plugin/en/remote/).
 
-What comes first in the stream list and what a result looks like can be set under *Streamlista*. Templates saved from
-AIOStreams can be loaded there too.
+**Coming from StremHU Source?** Your settings, accounts and downloads
+[can be moved over](https://levfero.github.io/HunSource-plugin/en/switching/).
 
-**HTTPS.** Some players only accept the add-on this way. It can be turned on under *Szerver*, with a free certificate for local
-addresses, with a free name from DuckDNS or myaddr, or with your own certificate, and uses port 7443. Behind a reverse proxy
-that takes care of HTTPS, set `HUNSOURCE_PUBLIC_URL` to the address that the outside world sees.
+## Running it
 
-**VPN.** Under *VPN* you can add the WireGuard file of your provider. Only the torrent traffic goes through it, and while it is
-on, the torrents never use the direct connection: if the tunnel breaks, they wait. Peers cannot connect to you through it,
-so uploading may be slower. No extra rights or other containers are needed. *VPN ellenőrzése* shows which address the others see.
+### Settings before the start
 
-If you lose the password: `docker compose exec hunsource python -m hunsource reset-password NAME`
+Everything else is set in the browser.
 
-Everything else is set in the browser. These are only needed before the start:
-
-| Setting | Default | |
+| Variable | Default | What it is for |
 | :--- | :--- | :--- |
-| `HUNSOURCE_PUBLIC_URL` | none | only behind a reverse proxy: the outside address of the server |
-| `HUNSOURCE_PORT` | `7070` | |
-| `HUNSOURCE_HTTPS_PORT` | `7443` | only used if HTTPS is turned on |
+| `HUNSOURCE_PUBLIC_URL` | none | the outside address of the server, only behind a reverse proxy |
+| `HUNSOURCE_PORT` | `7070` | the pages and the players |
+| `HUNSOURCE_HTTPS_PORT` | `7443` | the same, encrypted, if HTTPS is turned on |
+| `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where other downloaders reach you |
 | `HUNSOURCE_DATA_DIR` | `data` (`/data` in Docker) | database, signing key, downloads |
-| `HUNSOURCE_TORRENT_LISTEN` | `0.0.0.0:6881,[::]:6881` | where to accept peers |
 | `TZ` | that of the computer (`Europe/Budapest` in Docker) | the clock of the daily cleanup |
-
-Whatever you have watched keeps seeding after a restart. How long it stays is set under *Szerver*: only as long as the
-tracker requires (the default), for some days after it was last watched, or until you delete it. What still has to be
-seeded according to the tracker is never deleted on its own, and if a tracker does not tell, nothing from that tracker
-is. Deleting happens once a day, at 4 in the morning unless you choose another hour. Single torrents can be kept under
-*Torrentek*, where you also see what is left of each.
 
 The data folder also contains your tracker passwords and VPN keys: do not share it, and protect its backups as well.
 
-**Backup.** The server saves its database every day, and before every update that changes it, to `backups` in the data folder.
-Those of the last seven days are kept, and can be downloaded under *Szerver*. To put one back:
+### Putting back a backup
 
-```bash
+The server saves its database every day, and before every update that changes it, to `backups` in the data folder. Those of the
+last seven days are kept, and can be downloaded on the **Server** page. The downloaded torrents are not in them.
+
+```sh
 docker compose stop
 docker compose run --rm hunsource python -m hunsource restore hunsource-2026-12-19-040000.zip
 docker compose up -d
 ```
 
-A backup from another computer has to be copied to the `backups` folder first. The downloaded torrents are not in it.
+A backup from another computer has to be copied to the `backups` folder first.
+
+Something does not work, or you forgot the password? See
+[troubleshooting](https://levfero.github.io/HunSource-plugin/en/troubleshooting/).
 
 ## Development
 
 You need Python, [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org/) 24.
 
 ```sh
-cd web && npm ci && cd ..
+npm ci --prefix web
+npm ci --prefix site
 python scripts/check.py
 ```
 
-Read on: [guide](AGENTS.md), [architecture](docs/architecture.md), [decisions](docs/decisions.md).
+Read on: [guide for developers](AGENTS.md) · [architecture](docs/architecture.md) · [decisions](docs/decisions.md) ·
+[source of the user guide](site/src/content/docs)
 
-## License
+## Thanks
 
-[GPL-3.0](LICENSE), like the original StremHU Source.
+HunSource is a rewrite of [StremHU Source](https://github.com/s4pp1/stremhu-source) with a structure that is easier to extend.
+The original program, and the knowledge of how the trackers work, is the work of [Sappi (s4pp1)](https://github.com/s4pp1) and
+its contributors. In between there was a [fork](https://github.com/Levfero/stremhu-source-VibeCodedEdition) of it. Thank you!
+
+Licensed under [GPL-3.0](LICENSE), like the original.
