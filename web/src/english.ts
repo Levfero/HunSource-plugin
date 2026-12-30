@@ -657,14 +657,12 @@ export const ENGLISH = {
   "Tipp: magyar gyűjtemények a Nuvióba": "Tip: Hungarian collections for Nuvio",
   "Mappákba rendezi a Nuvio kezdőképernyőjét: 10 streamingszolgáltató és 22 műfaj, magyar feliratú képekkel. A fenti AIOMetadata-beállítás katalógusait használja, ezért előbb azt vedd fel.":
     "They arrange the home screen of Nuvio into folders: 10 streaming services and 22 genres, with pictures in Hungarian. They use the catalogues of the AIOMetadata setup above, so add that first.",
-  "A gyűjtemények címe": "Address of the collections",
-  "A Nuvióban nyisd meg: Beállítások → Tartalom és felfedezés → Gyűjtemények → Importálás.":
-    "Open in Nuvio: Settings → Content & Discovery → Collections → Import.",
-  "Android TV-n válaszd az URL-ből lehetőséget, és add meg a fenti címet.":
-    "On Android TV choose From URL, and enter the address above.",
-  "Telefonon és számítógépen {link}, másold ki a teljes szöveget, és illeszd be. Ez lecseréli a meglévő gyűjteményeidet.":
-    "On a phone or a computer {link}, copy the whole text, and paste it. This replaces the collections that you already have.",
-  "nyisd meg a fájlt": "open the file",
+  "Gyűjtemények letöltése": "Download the collections",
+  "Nyisd meg ezt az oldalt, és lépj be azzal a fiókkal, amelyet a Nuvióban is használsz: {link}":
+    "Open this page, and sign in with the account that you use in Nuvio: {link}",
+  "Az Import gombbal válaszd ki a letöltött fájlt.": "Choose the downloaded file with the Import button.",
+  "Nyomd meg az Add collections gombot. A többi gyűjteményed megmarad.":
+    "Press the Add collections button. Your other collections stay.",
   "Útmutató és tippek": "Guide and tips",
   "Tetszik? Dobj csillagot!": "Like it? Give it a star",
   "Bemutató felület — mintaadatokkal. Semmi nem mentődik el.":
