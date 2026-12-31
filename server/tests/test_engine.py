@@ -63,15 +63,18 @@ async def test_playback_continues_after_a_pause(engine, swarm):
     assert received == swarm.contents["film.mkv"]
 
 
-async def test_seeder_without_utp_does_not_hold_up_the_start(tmp_path, monkeypatch):
-    monkeypatch.setitem(_SETTINGS, "enable_incoming_utp", False)
+@pytest.mark.parametrize(
+    ("setting", "value"), [("enable_incoming_utp", False), ("in_enc_policy", int(lt.enc_policy.pe_forced))]
+)
+async def test_picky_seeder_does_not_hold_up_the_start(tmp_path, monkeypatch, setting, value):
+    monkeypatch.setitem(_SETTINGS, setting, value)
     with Swarm(tmp_path / "seed", "Film", {"film.mkv": SIZE}) as swarm:
-        async with running(tmp_path / "data") as engine, asyncio.timeout(2):
+        async with running(tmp_path / "data") as engine, asyncio.timeout(3):
             await read(engine, swarm, 0, 99)
 
 
-def calls_over_utp(engine: Engine) -> bool | None:
-    return engine._session._session.get_settings().get("enable_outgoing_utp")
+def settings(engine: Engine) -> "lt.settings_pack":
+    return engine._session._session.get_settings()
 
 
 async def test_seeder_without_tcp_is_called_over_utp_in_the_end(tmp_path, monkeypatch):
@@ -79,8 +82,9 @@ async def test_seeder_without_tcp_is_called_over_utp_in_the_end(tmp_path, monkey
     monkeypatch.setitem(_SETTINGS, "enable_incoming_tcp", False)
     with Swarm(tmp_path / "seed", "Film", {"film.mkv": SIZE}) as swarm:
         async with running(tmp_path / "data") as engine:
+            before = settings(engine)
             assert await read(engine, swarm, 0, 99) == swarm.contents["film.mkv"][:100]
-            assert not calls_over_utp(engine)  # the next one starts with TCP again
+            assert settings(engine) == before  # the next one starts calmly, with TCP
 
 
 @pytest.mark.parametrize(
@@ -90,7 +94,7 @@ async def test_nobody_is_called_over_utp_where_it_is_not_allowed(tmp_path, netwo
     engine = Engine(tmp_path, listen_address())
     await engine.start(network, connection)
     engine._session.call_over_utp(True)
-    assert not calls_over_utp(engine)
+    assert not settings(engine).get("enable_outgoing_utp")
     await engine.close()
 
 

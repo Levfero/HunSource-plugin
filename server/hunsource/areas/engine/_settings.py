@@ -44,6 +44,10 @@ class Proxy:
 type Network = Direct | Proxy
 
 
+# How soon a peer that turned us away is called again. See `TorrentSession.hurry`.
+RETRY_SECONDS = 5
+
+
 def session_settings(listen: str, network: Network, connection: Connection) -> "lt.settings_pack":
     """The libtorrent settings. The values are based on measurements made for StremHU Source."""
     return {
@@ -60,7 +64,7 @@ def session_settings(listen: str, network: Network, connection: Connection) -> "
         # and the default (2000) is too few for 500 torrents.
         "alert_queue_size": 50_000,
         "connection_speed": 100,
-        "min_reconnect_time": 5,
+        "min_reconnect_time": RETRY_SECONDS,
         # While playback is paused, and between two reads, there is no piece to download. libtorrent then
         # sees the torrent as "finished", and without this it would drop the seeders needed to continue.
         "close_redundant_connections": False,
