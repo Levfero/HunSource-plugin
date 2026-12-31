@@ -581,8 +581,8 @@ export const ENGLISH = {
   Titkosítás: "Encryption",
   "Engedélyezve (ajánlott)": "Allowed (recommended)",
   "Kötelező, kevesebb kapcsolattal": "Required, with fewer connections",
-  "Előreengedi a hálózat többi forgalmát. Kikapcsolva csak TCP-t használ.":
-    "Lets the other traffic of the network go first. Without it only TCP is used.",
+  "Tartalék, ha TCP-n nem jön adat, és mások így is kapcsolódhatnak hozzád. Kikapcsolva csak TCP-t használ.":
+    "A fallback for when TCP brings no data, and others can connect to you this way too. Without it only TCP is used.",
   "Bekapcsolt VPN mellett a port, a UPnP és az uTP nem számít: minden az alagúton megy át.":
     "While the VPN is on, the port, UPnP and uTP do not count: everything goes through the tunnel.",
   "Mások ezt a címet látják": "Others see this address",

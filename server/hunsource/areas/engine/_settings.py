@@ -24,7 +24,7 @@ class Connection(BaseModel):
     port: int | None = Field(default=None, ge=1024, le=65535)  # none: the one given before the start
     forwards_port: bool = False  # asks the router to let peers in (UPnP, NAT-PMP)
     encryption: Literal["allowed", "required", "off"] = "allowed"
-    utp: bool = True  # gives way to the other traffic of the network
+    utp: bool = True  # for those who cannot be reached over TCP, and for others to connect to us
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +44,10 @@ class Proxy:
 type Network = Direct | Proxy
 
 
+# How soon a peer that turned us away is called again. See `TorrentSession.hurry`.
+RETRY_SECONDS = 5
+
+
 def session_settings(listen: str, network: Network, connection: Connection) -> "lt.settings_pack":
     """The libtorrent settings. The values are based on measurements made for StremHU Source."""
     return {
@@ -60,7 +64,7 @@ def session_settings(listen: str, network: Network, connection: Connection) -> "
         # and the default (2000) is too few for 500 torrents.
         "alert_queue_size": 50_000,
         "connection_speed": 100,
-        "min_reconnect_time": 5,
+        "min_reconnect_time": RETRY_SECONDS,
         # While playback is paused, and between two reads, there is no piece to download. libtorrent then
         # sees the torrent as "finished", and without this it would drop the seeders needed to continue.
         "close_redundant_connections": False,
@@ -91,16 +95,21 @@ def network_settings(listen: str, network: Network, connection: Connection) -> "
         "off": lt.enc_policy.pe_disabled,
     }
     policy = int(policies[connection.encryption])
-    encryption: lt.settings_pack = {"out_enc_policy": policy, "in_enc_policy": policy}
+    common: lt.settings_pack = {
+        "out_enc_policy": policy,
+        "in_enc_policy": policy,
+        # A peer that only speaks TCP (e.g. rTorrent) would be called over uTP first, and playback would wait
+        # 3.5 seconds for nothing. See `TorrentSession.call_over_utp`.
+        "enable_outgoing_utp": False,
+    }
     if isinstance(network, Direct):
         if connection.port:
             listen = re.sub(r":\d+(?=s?(?:,|$))", f":{connection.port}", listen)
         return {
-            **encryption,
+            **common,
             "listen_interfaces": listen,
             "outgoing_interfaces": "",
             "proxy_type": int(lt.proxy_type_t.none),
-            "enable_outgoing_utp": connection.utp,
             "enable_incoming_utp": connection.utp,
             "enable_upnp": connection.forwards_port,
             "enable_natpmp": connection.forwards_port,
@@ -109,7 +118,7 @@ def network_settings(listen: str, network: Network, connection: Connection) -> "
     # name lookup. uTP does not work through it, and peers cannot connect to us, so those wishes do not
     # count here.
     return {
-        **encryption,
+        **common,
         "listen_interfaces": "127.0.0.1:0",
         "outgoing_interfaces": "127.0.0.1",
         "proxy_type": int(lt.proxy_type_t.socks5_pw),
@@ -120,7 +129,6 @@ def network_settings(listen: str, network: Network, connection: Connection) -> "
         "proxy_hostnames": True,
         "proxy_peer_connections": True,
         "proxy_tracker_connections": True,
-        "enable_outgoing_utp": False,
         "enable_incoming_utp": False,
         "enable_upnp": False,
         "enable_natpmp": False,

@@ -10,6 +10,7 @@ import libtorrent as lt
 
 from hunsource.areas.engine._pieces import PieceReader
 from hunsource.areas.engine._settings import (
+    RETRY_SECONDS,
     Connection,
     Limits,
     Network,
@@ -69,6 +70,16 @@ class TorrentSession:
     def use_connection(self, connection: Connection) -> None:
         self._connection = connection
         self._session.apply_settings(network_settings(self._listen, self._network, connection))
+
+    def call_over_utp(self, wanted: bool) -> None:
+        """For when TCP brings no data. It stays off if uTP is not allowed at all (e.g. through the VPN)."""
+        is_on = wanted and self._session.get_settings().get("enable_incoming_utp", False)
+        self._session.apply_settings({"enable_outgoing_utp": is_on})
+
+    def hurry(self, wanted: bool) -> None:
+        """Peers that turned us away are called again every second. Those that insist on encryption only
+        accept the second call. The rest are called in vain, so this is only for while a viewer waits."""
+        self._session.apply_settings({"min_reconnect_time": 1 if wanted else RETRY_SECONDS})
 
     def announce(self, handle: "lt.torrent_handle") -> None:
         """Calls the trackers now; after a failure libtorrent would wait longer and longer."""

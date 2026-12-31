@@ -64,6 +64,32 @@ Without a wanted piece, libtorrent introduces itself as upload-only, and the see
 did not start after the HEAD request that players commonly send. For the same reason `close_redundant_connections` is
 turned off: the connections are still there after pausing or seeking. Both have tests.
 
+## Peers are called over TCP first
+
+libtorrent calls a new peer over uTP first, and has no setting for the order. If the peer only speaks TCP, like rTorrent on
+many seedboxes, it notices that after 3.5 seconds, and playback waits all that time if no other seeder is there. A shorter
+timeout still costs 1.5 seconds. Of 74 peers of public Linux torrents that could be reached, 47 only answered over TCP, and 4
+only over uTP. For the sake of these few, uTP is also tried when TCP has brought no data for ten seconds, until the data
+comes (`TorrentSession.call_over_utp`). It has no setting of its own: nobody could tell when to change it.
+
+TCP was also faster with a real film whose seeders mostly took uTP: the first data came just as soon (0.4 seconds), but the
+first 32 MiB in 4.6 seconds instead of 7.9 (medians of six starts each, in turns).
+
+Requesting less ahead at the start is no clear gain, so that has not changed. Measured with slow and fast seeders and a delay
+of 80 ms: with pieces of 16 MiB everything came about a second earlier, but with pieces of 4 MiB the first one half a second
+earlier, and the first 32 MiB two or three seconds later. The size of the pieces is decided by whoever made the torrent.
+
+## Peers that turned us away are called every second, but only while a viewer waits
+
+libtorrent first calls a peer without encryption. A seeder that insists on it closes the connection, and is only called
+again, now encrypted, when the retry time is over. With the usual five seconds, such seeders delivered the first 32 MiB in
+8.2 seconds, with one second in 4.3.
+
+A peer that has no free slot closes the connection in the same way, though. With one second for good it was called 40 times
+in 40 seconds instead of 10, and seeding goes on for weeks. So the quick retries only begin when a viewer has waited a
+second for a piece, and end when it arrives, or when uTP is tried (`TorrentSession.hurry`). This also finds a seeder sooner
+that was full at first: one that got a free slot after eight seconds delivered after 8.5 seconds instead of 13.5.
+
 ## Re-adding the torrent to switch between watching and seeding
 
 libtorrent does not reconnect to seeders it once let go of on a "finished" torrent; in the previous project this caused

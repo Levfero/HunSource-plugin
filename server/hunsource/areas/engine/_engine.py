@@ -4,6 +4,7 @@ import shutil
 import tempfile
 import time
 from collections.abc import AsyncGenerator, Coroutine, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,8 +36,8 @@ _SKIP, _WANT = 0, 1  # libtorrent piece priorities
 # How long to stay connected to seeders after the last read: seeking, pausing, next episode.
 _KEEP_PEERS_SECONDS = 60
 _MAINTENANCE_SECONDS = 60
-_RECONNECT_SECONDS = 10
-_PIECE_SECONDS = 120
+# How long to wait for a piece: patiently, then with quick retries, then over uTP too.
+_PATIENT_SECONDS, _RECONNECT_SECONDS, _PIECE_SECONDS = 1, 9, 120
 _PLAYING_CONNECTIONS, _SEEDING_CONNECTIONS = 150, 20
 
 
@@ -397,14 +398,22 @@ class Engine:
             return loaded
 
     async def _read_piece(self, info_hash: str, loaded: _Loaded, piece: int) -> bytes:
+        with suppress(TimeoutError):
+            return await asyncio.wait_for(self._pieces.read(info_hash, piece), _PATIENT_SECONDS)
+        self._session.hurry(True)
         try:
             return await asyncio.wait_for(self._pieces.read(info_hash, piece), _RECONNECT_SECONDS)
         except TimeoutError:
-            await self._uninterrupted(self._reconnect(info_hash, loaded, piece))
+            self._session.call_over_utp(True)
+        finally:
+            self._session.hurry(False)
         try:
+            await self._uninterrupted(self._reconnect(info_hash, loaded, piece))
             return await asyncio.wait_for(self._pieces.read(info_hash, piece), _PIECE_SECONDS)
         except TimeoutError:
             raise Unavailable("Nem érkezik adat a torrenthálózatból.") from None
+        finally:
+            self._session.call_over_utp(False)
 
     async def _reconnect(self, info_hash: str, loaded: _Loaded, piece: int) -> None:
         """Re-adds the torrent if it has no connections: libtorrent does not always retry on its own."""
