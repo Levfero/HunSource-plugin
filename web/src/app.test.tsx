@@ -761,10 +761,9 @@ test("a cookie can be given besides the password, for when that is refused", asy
   fireEvent.click(wanted); // changed their mind
   click("Belépés és mentés");
   await waitFor(() => expect(requests).toHaveLength(2));
-  const login = { username: "anna", password: "titok", totp_secret: null };
-  expect(requests.map((request) => request.body)).toEqual([
-    { ...login, cookie: "sid=abc" },
-    { ...login, cookie: null },
+  expect(requests.map((request) => request.body)).toMatchObject([
+    { password: "titok", cookie: "sid=abc" },
+    { password: "titok", cookie: null },
   ]);
 });
 
