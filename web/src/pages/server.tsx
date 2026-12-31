@@ -374,7 +374,9 @@ function ConnectionForm({ saved }: { saved: Schemas["Connection"] }) {
       </Field>
       <Check
         label="uTP"
-        hint={t("Előreengedi a hálózat többi forgalmát. Kikapcsolva csak TCP-t használ.")}
+        hint={t(
+          "Tartalék, ha TCP-n nem jön adat, és mások így is kapcsolódhatnak hozzád. Kikapcsolva csak TCP-t használ.",
+        )}
         checked={wanted.utp}
         onChange={(utp) => set({ utp })}
       />

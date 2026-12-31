@@ -70,6 +70,11 @@ class TorrentSession:
         self._connection = connection
         self._session.apply_settings(network_settings(self._listen, self._network, connection))
 
+    def call_over_utp(self, wanted: bool) -> None:
+        """For when TCP brings no data. It stays off if uTP is not allowed at all (e.g. through the VPN)."""
+        is_on = wanted and self._session.get_settings().get("enable_incoming_utp", False)
+        self._session.apply_settings({"enable_outgoing_utp": is_on})
+
     def announce(self, handle: "lt.torrent_handle") -> None:
         """Calls the trackers now; after a failure libtorrent would wait longer and longer."""
         handle.force_reannounce(0, -1, lt.reannounce_flags_t.ignore_min_interval)

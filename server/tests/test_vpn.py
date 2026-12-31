@@ -306,7 +306,7 @@ def test_wrong_configuration_names_the_field_without_its_value(old, new, named):
 
 def test_connection_settings_never_open_a_way_around_the_tunnel(run, movie):
     wishes = Connection(port=45678, forwards_port=True, encryption="required", utp=True)
-    names = ("listen_interfaces", "enable_upnp", "enable_natpmp", "enable_outgoing_utp", "out_enc_policy")
+    names = ("listen_interfaces", "enable_upnp", "enable_natpmp", "enable_incoming_utp", "out_enc_policy")
     listen = "0.0.0.0:6881,[::]:6881s"
     direct: dict[str, Any] = dict(network_settings(listen, Direct(), wishes))
     assert [direct[name] for name in names] == ["0.0.0.0:45678,[::]:45678s", True, True, True, 0]

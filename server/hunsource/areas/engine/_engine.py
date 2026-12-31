@@ -400,11 +400,14 @@ class Engine:
         try:
             return await asyncio.wait_for(self._pieces.read(info_hash, piece), _RECONNECT_SECONDS)
         except TimeoutError:
-            await self._uninterrupted(self._reconnect(info_hash, loaded, piece))
+            self._session.call_over_utp(True)
         try:
+            await self._uninterrupted(self._reconnect(info_hash, loaded, piece))
             return await asyncio.wait_for(self._pieces.read(info_hash, piece), _PIECE_SECONDS)
         except TimeoutError:
             raise Unavailable("Nem érkezik adat a torrenthálózatból.") from None
+        finally:
+            self._session.call_over_utp(False)
 
     async def _reconnect(self, info_hash: str, loaded: _Loaded, piece: int) -> None:
         """Re-adds the torrent if it has no connections: libtorrent does not always retry on its own."""
