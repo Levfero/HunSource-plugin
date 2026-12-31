@@ -18,8 +18,8 @@ class Credentials:
     username: str
     password: str = field(repr=False)
     totp_secret: str | None = field(default=None, repr=False)  # for two-factor login
-    # Instead of a password, where only a person can log in: the `Cookie` header of the browser that did,
-    # and the name of that browser, because sites may tie the session to it.
+    # For when the password is refused, or only a person can log in: the `Cookie` header of the browser that
+    # did, and the name of that browser, because sites may tie the session to it.
     cookie: str | None = field(default=None, repr=False)
     user_agent: str | None = None
 

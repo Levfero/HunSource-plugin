@@ -26,6 +26,7 @@ class Ncore(Tracker):
     name = "nCore"
     base_url = "https://ncore.pro"
     page = "/torrents.php?action=details&id={id}"
+    list_page = "/torrents.php"
     has_two_factor = True
     has_details = True
 
@@ -37,7 +38,7 @@ class Ncore(Tracker):
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         response = await self._get(
-            "/torrents.php",
+            self.list_page,
             params=[
                 ("oldal", str(page)),
                 ("miben", "nev" if query.by_name else "imdb"),

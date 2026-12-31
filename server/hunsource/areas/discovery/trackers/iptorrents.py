@@ -31,19 +31,22 @@ class IpTorrents(Tracker):
     base_url = "https://iptorrents.com"
     page = "/t/{id}"
     login_action = "/do-login.php"
+    list_page = "/t"
+    sign_of_login = 'a[href*="lout.php"]'
     # Strict limits: more requests at once are refused, so searches by name are left out too.
     max_parallel = 1
     searches_names = False
     is_hungarian = False
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
-        return response.url.path in (self.login_page, self.login_action)
+        at_login = response.url.path in (self.login_page, self.login_action)
+        return at_login or self._has_form(response, "do-login.php")
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:  # noqa: ARG002
         # Some torrents only have the number of the identifier in their description.
         for text in (query.text, query.text.removeprefix("tt")):
             params = {"q": text, "qf": "all", "o": "seeders", **dict.fromkeys(_CATEGORY_IDS, "")}
-            content = await self._get_page("/t", params=params)
+            content = await self._get_page(self.list_page, params=params)
             rows = content.css("table#torrents tbody tr")
             if hits := self._read_rows(rows, lambda row: self._read_row(row, query.text)):
                 # Only the best results, without further pages, because of the strict limits.

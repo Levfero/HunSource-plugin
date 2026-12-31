@@ -34,7 +34,7 @@ class Insane(Tracker):
             "sort": "7",
             "type": "desc",
         }
-        content = await self._get_page("/browse.php", params=params)
+        content = await self._get_page(self.list_page, params=params)
         hits = self._read_rows(content.css(".torrenttable tbody .torrentrow"), self._read_row)
         return hits, content.css_first(".top.pager.center a.pagernextlink") is not None
 

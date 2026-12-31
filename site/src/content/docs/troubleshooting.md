@@ -82,7 +82,8 @@ Ha biztosan fent van, mégsem jön elő, a **Napló** megmutatja, hol akadt el: 
 
 - Próbáld ki ugyanazt a nevet és jelszót a tracker saját oldalán.
 - Kétlépcsős belépésnél a **titkos kulcsot** kell megadnod, nem a hatjegyű kódot.
-- **HunTorrent:** a sütit abból a böngészőből másold ki, amelyikben most a HunSource oldalát is használod. Ha a HunTorrenten kijelentkezel, új sütire lehet szükség.
+- Ha ott jó, itt mégsem, add meg [tartaléknak a böngésződ sütijét is](../setup/#1-trackerfiókok).
+- **A sütit** abból a böngészőből másold ki, amelyikben most a HunSource oldalát is használod. Ha a tracker oldalán kijelentkezel, új sütire lehet szükség.
 
 ## Akadozik, vagy lassan indul
 

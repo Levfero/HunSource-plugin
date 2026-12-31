@@ -82,7 +82,8 @@ If you are sure that they have it, the **Log** shows where the search got stuck:
 
 - Try the same name and password on the site of the tracker.
 - With two-factor login you have to enter the **secret key**, not the six-digit code.
-- **HunTorrent:** copy the cookie from the browser in which you are using the page of HunSource. If you log out of HunTorrent, you may need a new cookie.
+- If they are good there but not here, also give [the cookie of your browser as a fallback](../setup/#1-tracker-accounts).
+- **Copy the cookie** from the browser in which you are using the page of HunSource. If you log out of the site of the tracker, you may need a new cookie.
 
 ## It stutters or starts slowly
 

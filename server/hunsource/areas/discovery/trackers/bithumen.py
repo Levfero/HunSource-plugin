@@ -34,7 +34,7 @@ class Bithumen(Tracker):
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {"genre": "0", "search": query.text, "page": str(page - 1)}
-        content = await self._get_page("/browse.php", params=params)
+        content = await self._get_page(self.list_page, params=params)
         hits = self._read_rows(content.css("#torrenttable tbody tr")[1:], self._read_row)
         has_next = any(
             "Tovább" in node.text() and node.parent is not None and node.parent.tag == "a"

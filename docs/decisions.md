@@ -282,11 +282,13 @@ there is an administrator. A user from before the interface keeps their add-on i
 
 ## Where only a person can log in, the server goes on with the browser's session
 
-The login form of HunTorrent has a test that tells people from programs. We do not try to get around it: the user logs in
-with a browser, and gives the server its cookie (`Tracker.needs_cookie`). Sites may tie a session to the browser, so the
-server also uses the name of the browser in which the cookie was entered. A login only counts if the page that comes back
-shows a logged-in user; maintenance or a protection in front of the site must not be taken for success. The site may replace
-the cookie at any time, so the latest one is saved, but only after a page that a logged-in user gets.
+The login form of some trackers has a test that tells people from programs. We do not try to get around it: the user logs
+in with a browser, and gives the server its cookie. On any tracker this is the fallback for when the password is refused;
+where a password can never work (`Tracker.needs_cookie`), it is not even tried, because many refused logins may lock the
+account out. Sites may tie a session to the browser, so the server also uses the name of the browser in which the cookie was
+entered. A cookie only counts if the site then gives a page that needs a login, and, where we know its sign, one that shows
+a logged-in user (`Tracker.sign_of_login`); maintenance or a protection in front of the site must not be taken for success.
+The site may replace the cookie at any time, so the latest one is saved, but only after a page that a logged-in user gets.
 
 ## Tracker passwords are stored in readable form
 

@@ -75,7 +75,7 @@ class FileList(Tracker):
             "page": str(page - 1),
             **{f"cats[{index}]": category for index, category in enumerate(_RESOLUTIONS)},
         }
-        content = await self._get_page("/browse.php", params=params)
+        content = await self._get_page(self.list_page, params=params)
         hits = self._read_rows(content.css(".torrentrow"), lambda row: self._read_row(row, query.text))
         has_next = any(
             find_url_parameter(link, "page") == str(page) for link in content.css('a[href*="page="]')

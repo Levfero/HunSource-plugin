@@ -40,17 +40,19 @@ class Tracker(ABC):
     page: ClassVar[str]  # of a torrent, with `{id}` in it
     login_page: ClassVar[str] = "/login.php"  # where the tracker sends visitors who are not logged in
     login_action: ClassVar[str] = "/login.php"  # where the form on that page sends the name and the password
-    login_advice: ClassVar[Text | None] = None  # shown after a rejected login
+    list_page: ClassVar[str] = "/browse.php"  # the torrents; only for those who are logged in
+    sign_of_login: ClassVar[str] = "body"  # what is on it for them; any page will do if it is not known
     max_parallel: ClassVar[int] = 4
     searches_names: ClassVar[bool] = True
     is_hungarian: ClassVar[bool] = True  # its users mostly upload Hungarian subtitles
     has_two_factor: ClassVar[bool] = False  # `Credentials.totp_secret` is used
     has_details: ClassVar[bool] = False  # `details` is implemented
     needs_whole_torrent: ClassVar[bool] = False  # its rules require downloading the whole torrent
-    needs_cookie: ClassVar[bool] = False  # only a person can log in, so `Credentials.cookie` is used
+    needs_cookie: ClassVar[bool] = False  # only a person can log in, so the password is not even tried
 
     def __init__(self, credentials: Credentials, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.credentials = credentials
+        self._is_in_by_cookie = False
         self.has_new_cookie = False  # the site has replaced it, so `credentials` has to be saved again
         self._host = httpx.URL(self.base_url).host
         self._http = httpx.AsyncClient(
@@ -76,6 +78,10 @@ class Tracker(ABC):
     def _is_logged_out(self, response: httpx.Response) -> bool:
         """Whether the response is the login page instead of the requested content."""
         return response.url.path == self.login_page
+
+    def _has_form(self, response: httpx.Response, mark: str) -> bool:
+        """A site may also show the login form on the requested address, without a redirect."""
+        return response.headers.get("content-type", "").startswith("text/html") and mark in response.text
 
     @abstractmethod
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
@@ -134,18 +140,48 @@ class Tracker(ABC):
         return response.content
 
     async def log_in(self) -> None:
-        """Logs in with the stored credentials. Raises `NotAllowed` if they are wrong."""
+        """Logs in with the password, and if that is refused, with the cookie of the user's browser.
+
+        Raises `NotAllowed` if neither is good.
+        """
+        if self.credentials.cookie:
+            read_cookies(self.credentials.cookie)  # a wrong one must turn out before it is needed
         # Uses the HTTP client directly instead of `_get`: this way a login page received during login
         # can never start another login.
-        response = await self._log_in(self._http, self.credentials)
-        if response.is_server_error:
-            raise Unavailable("A(z) {tracker} most nem tud beléptetni.", tracker=self.name)
-        if self._is_logged_out(response):
+        is_in = not self.needs_cookie and await self._takes_password()
+        self._is_in_by_cookie = not is_in and await self._takes_cookie()
+        if not (is_in or self._is_in_by_cookie):
             self._rejected_at = time.monotonic()
-            logger.warning("Elutasított belépés: %s, HTTP %s", self.id, response.status_code)
             raise NotAllowed(self._rejected_message)
         self._rejected_at = None
         self._logins += 1
+
+    async def _takes_password(self) -> bool:
+        response = await self._log_in(self._http, self.credentials)
+        if response.is_server_error:
+            raise Unavailable("A(z) {tracker} most nem tud beléptetni.", tracker=self.name)
+        return self._lets_in(response, "jelszó")
+
+    async def _takes_cookie(self) -> bool:
+        if not self.credentials.cookie:
+            return False
+        self._use_cookie()
+        response = await self._http.get(self.list_page)
+        if not self._lets_in(response, "süti"):
+            return False
+        if not response.is_success or not LexborHTMLParser(response.text).css_first(self.sign_of_login):
+            # E.g. maintenance, or a protection in front of the site. The cookie may still be good.
+            raise Unavailable(
+                "A(z) {tracker} váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})",
+                tracker=self.name,
+                status=response.status_code,
+            )
+        return True
+
+    def _lets_in(self, response: httpx.Response, what: str) -> bool:
+        if is_refused := self._is_logged_out(response):
+            logger.warning("Elutasított belépés: %s, %s (HTTP %s)", self.id, what, response.status_code)
+        return not is_refused
 
     async def close(self) -> None:
         await self._http.aclose()
@@ -161,10 +197,12 @@ class Tracker(ABC):
 
     @property
     def _rejected_message(self) -> Text:
+        if self.credentials.cookie:
+            advice = Text("A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.")
+        else:
+            advice = Text("Ha a böngésződben be tudsz lépni, add meg annak a sütijét is.")
         message = Text("A(z) {tracker} nem fogadta el a bejelentkezési adatokat.", tracker=self.name)
-        if self.login_advice is None:
-            return message
-        return Text("{message} {advice}", message=message, advice=self.login_advice)
+        return Text("{message} {advice}", message=message, advice=advice)
 
     def _absolute(self, link: str) -> str:
         return str(httpx.URL(self.base_url).join(link))
@@ -233,7 +271,7 @@ class Tracker(ABC):
 
     def _follow_cookie(self) -> None:
         """Sites may replace the cookie at any time, and the old one would be of no use after a restart."""
-        if not self.needs_cookie:
+        if not self._is_in_by_cookie:
             return
         # What the site has set comes later than what the user gave, even under the same name.
         latest = {cookie.name: cookie.value for cookie in self._http.cookies.jar if cookie.value}

@@ -1,5 +1,7 @@
 """Each tracker against pages shaped like its own: login, search, paging and the hit and run list."""
 
+from dataclasses import replace
+
 import httpx2 as httpx
 import pytest
 
@@ -112,6 +114,28 @@ async def test_wrong_password_is_refused_once_and_not_repeated(tracker_and_site:
     assert len([request for request in site.requests if is_login(request)]) == 1
 
 
+async def test_cookie_is_not_used_while_the_password_is_good(tracker_and_site: tuple[Tracker, Site]):
+    tracker, site = tracker_and_site
+    await tracker.search(Query(IMDB))
+    sent = [request.headers.get("cookie") for request in site.requests]
+    assert set(sent) == ({None, HT_COOKIE} if tracker.needs_cookie else {None})
+
+
+async def test_cookie_is_for_when_the_password_is_refused(tracker_and_site: tuple[Tracker, Site]):
+    tracker, site = tracker_and_site
+    tracker.credentials = replace(ACCOUNT, password="rossz")
+    form = site.login
+
+    def login(request: httpx.Request) -> httpx.Response | None:
+        site.logged_in = request.headers.get("cookie") == HT_COOKIE
+        return form(request)
+
+    site.login = login
+    assert len(await tracker.search(Query(IMDB))) == 2
+    assert await tracker.owed_seeds() == {"1": None}
+    assert len([r for r in site.requests if r.method == "POST"]) == (0 if tracker.needs_cookie else 1)
+
+
 async def test_unavailable_list_is_never_taken_for_an_empty_one(tracker_and_site: tuple[Tracker, Site]):
     tracker, site = tracker_and_site
     for answer in (
@@ -179,13 +203,17 @@ async def test_filelist_seeding_states(rows, expected):
     await tracker.close()
 
 
-async def test_huntorrent_login_form_without_a_redirect_is_noticed():
-    site = huntorrent()
-    tracker = available_trackers()["huntorrent"](ACCOUNT, httpx.MockTransport(site.handle))
+@pytest.mark.parametrize(
+    ("tracker_id", "form"),
+    [("huntorrent", '<form id="loginForm"></form>'), ("iptorrents", '<form action="do-login.php"></form>')],
+)
+async def test_login_form_without_a_redirect_is_noticed(tracker_id, form):
+    site = SITES[tracker_id]()
+    tracker = available_trackers()[tracker_id](ACCOUNT, httpx.MockTransport(site.handle))
     await tracker.log_in()
-    browse = site.pages["/browse/"]
-    expired = [html('<form id="loginForm"></form>')]
-    site.pages["/browse/"] = lambda request: expired.pop() if expired else browse(request)
+    page = site.pages[tracker.list_page]
+    expired = [html(form)]
+    site.pages[tracker.list_page] = lambda request: expired.pop() if expired else page(request)
     assert len(await tracker.search(Query(IMDB))) == 2
     await tracker.close()
 
@@ -239,7 +267,7 @@ async def test_huntorrent_only_believes_a_page_that_shows_it_is_logged_in(answer
 async def test_huntorrent_account_without_a_cookie_is_not_tried():
     site = huntorrent()
     tracker = huntorrent_tracker(site, None)
-    with pytest.raises(NotAllowed, match="csak böngészőben"):
+    with pytest.raises(NotAllowed, match="add meg annak a sütijét"):
         await tracker.log_in()
     assert site.requests == []
     await tracker.close()

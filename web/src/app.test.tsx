@@ -682,17 +682,18 @@ test("a tracker is only asked once, even if it refuses the login", async () => {
   ]);
 });
 
+const TRACKER = {
+  has_two_factor: false,
+  problem: null,
+  whole_torrents: false,
+  must_be_whole: false,
+  heeds_owed: true,
+  needs_cookie: false,
+};
+
 test("a new tracker gets its card when its account is saved", async () => {
-  const known = {
-    has_two_factor: false,
-    problem: null,
-    whole_torrents: false,
-    must_be_whole: false,
-    heeds_owed: true,
-    needs_cookie: false,
-  };
-  const ncore = { ...known, id: "ncore", name: "nCore", username: "anna", site: "https://ncore.pro" };
-  const insane = { ...known, id: "insane", name: "iNSANE", site: "https://newinsane.info" };
+  const ncore = { ...TRACKER, id: "ncore", name: "nCore", username: "anna", site: "https://ncore.pro" };
+  const insane = { ...TRACKER, id: "insane", name: "iNSANE", site: "https://newinsane.info" };
   let username: string | null = null;
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/trackers"] = () => ({ body: [{ ...insane, username }, ncore] });
@@ -718,14 +719,11 @@ test("a new tracker gets its card when its account is saved", async () => {
 
 test("where only a person can log in, the cookie of the browser is asked for", async () => {
   const tracker = {
+    ...TRACKER,
     id: "huntorrent",
     name: "HunTorrent",
-    has_two_factor: false,
     username: "anna",
     problem: "Csak böngészőben lehet belépni.",
-    whole_torrents: false,
-    must_be_whole: false,
-    heeds_owed: true,
     needs_cookie: true,
     site: "https://huntorrent.org",
   };
@@ -743,6 +741,31 @@ test("where only a person can log in, the cookie of the browser is asked for", a
     what: "PUT /web/trackers/huntorrent",
     body: { username: "anna", password: "", totp_secret: null, cookie: "sid=abc" },
   });
+});
+
+test("a cookie can be given besides the password, for when that is refused", async () => {
+  const site = "https://iptorrents.com";
+  const tracker = { ...TRACKER, id: "iptorrents", name: "IPTorrents", username: "anna", site };
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/trackers"] = () => ({ body: [tracker] });
+  answers["PUT /web/trackers/iptorrents"] = () => ({ status: 401, body: { detail: "Nem jó." } });
+  open("/trackerek");
+  fireEvent.click(await screen.findByRole("button", { name: "Fiók módosítása" }));
+  fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "titok" } });
+  const wanted = screen.getByRole("checkbox", { name: /Tartaléknak a böngészőm sütijét/ });
+  expect(screen.queryByLabelText("Süti (Cookie)")).toBeNull();
+  fireEvent.click(wanted);
+  fireEvent.change(screen.getByLabelText("Süti (Cookie)"), { target: { value: "sid=abc" } });
+  click("Belépés és mentés");
+  await screen.findByText("Nem jó.");
+  fireEvent.click(wanted); // changed their mind
+  click("Belépés és mentés");
+  await waitFor(() => expect(requests).toHaveLength(2));
+  const login = { username: "anna", password: "titok", totp_secret: null };
+  expect(requests.map((request) => request.body)).toEqual([
+    { ...login, cookie: "sid=abc" },
+    { ...login, cookie: null },
+  ]);
 });
 
 test("turning the VPN off has to be confirmed", async () => {

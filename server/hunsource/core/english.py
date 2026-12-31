@@ -49,11 +49,11 @@ ENGLISH: dict[str, str] = {
     "A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.": (
         "The cookie may have expired: log in again in your browser, and enter the new one."
     ),
-    "A HunTorrentre csak böngészőben lehet belépni. Add meg annak a sütijét.": (
-        "It is only possible to log in to HunTorrent in a browser. Enter the cookie of that."
+    "Ha a böngésződben be tudsz lépni, add meg annak a sütijét is.": (
+        "If you can log in with your browser, enter the cookie of that too."
     ),
-    "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
-        "HunTorrent has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
+    "A(z) {tracker} váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
+        "{tracker} has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
     ),
     "A HunTorrent seedkötelezettség-listája nem olvasható.": (
         "The hit and run list of HunTorrent cannot be read."
