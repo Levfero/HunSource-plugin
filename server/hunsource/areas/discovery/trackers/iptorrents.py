@@ -2,7 +2,6 @@
 
 import re
 
-import httpx2 as httpx
 from selectolax.lexbor import LexborNode
 
 from hunsource.areas.discovery._model import Query, TrackerHit
@@ -31,16 +30,13 @@ class IpTorrents(Tracker):
     base_url = "https://iptorrents.com"
     page = "/t/{id}"
     login_action = "/do-login.php"
+    login_form = "do-login.php"
     list_page = "/t"
     sign_of_login = 'a[href*="lout.php"]'
     # Strict limits: more requests at once are refused, so searches by name are left out too.
     max_parallel = 1
     searches_names = False
     is_hungarian = False
-
-    def _is_logged_out(self, response: httpx.Response) -> bool:
-        at_login = response.url.path in (self.login_page, self.login_action)
-        return at_login or self._has_form(response, "do-login.php")
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:  # noqa: ARG002
         # Some torrents only have the number of the identifier in their description.

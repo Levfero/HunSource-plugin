@@ -29,14 +29,12 @@ class HunTorrent(Tracker):
     base_url = "https://huntorrent.org"
     page = "/torrent/huntorrent/{id}"
     login_page = "/login/"
+    login_form = "loginForm"
     list_page = "/browse/"
     sign_of_login = 'a[href$="/logout.php"]'
     # The login form has a test (Cloudflare Turnstile) that only a person can pass.
     needs_cookie = True
     max_parallel = 3
-
-    def _is_logged_out(self, response: httpx.Response) -> bool:
-        return response.url.path.startswith(self.login_page) or self._has_form(response, "loginForm")
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {

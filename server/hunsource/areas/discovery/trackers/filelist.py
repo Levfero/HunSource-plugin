@@ -56,13 +56,13 @@ class FileList(Tracker):
     is_hungarian = False
 
     async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        page = LexborHTMLParser((await http.get("/login.php", params={"returnto": "/"})).text)
+        response = await http.get(self.login_page, params={"returnto": "/"})
         fields = {
             field.attributes.get("name") or "": field.attributes.get("value") or ""
-            for field in page.css("form input[name]")
+            for field in LexborHTMLParser(response.text).css("form input[name]")
         }
         if "validator" not in fields:
-            raise Unavailable("A FileList bejelentkező oldala megváltozott.")
+            return response  # not the usual form, so there is nowhere to send the password
         fields |= {"username": credentials.username, "password": credentials.password, "unlock": "1"}
         return await http.post("/takelogin.php", data=fields)
 

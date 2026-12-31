@@ -85,8 +85,6 @@ class Ncore(Tracker):
                 for action in ("nfo", "torrent_drop")
             )
         )
-        if not all(page.is_success for page in pages):
-            raise Unavailable("Az nCore adatlapja most nem érhető el.")
         return "\n".join(page.text for page in pages)
 
     async def owed_seeds(self) -> dict[str, str | None]:

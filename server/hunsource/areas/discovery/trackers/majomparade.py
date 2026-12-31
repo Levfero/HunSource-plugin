@@ -32,7 +32,7 @@ class Majomparade(Tracker):
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
         if response.url.path != self.login_action:
-            return response.url.path.startswith(self.login_page)
+            return super()._is_logged_out(response)
         try:  # the login answers with JSON
             return response.json().get("success") is False
         except ValueError:
