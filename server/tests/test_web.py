@@ -344,6 +344,8 @@ def test_login_with_the_cookie_of_the_browser(run_server, ncore):
         assert (shown["username"], shown["needs_cookie"]) == ("anna", True)
         assert "abc123" not in str(shown)
         assert admin("PUT", "/trackers/ncore", 400, {"username": "anna"})["detail"] == "Add meg a jelszót is."
+        both = {"username": "anna", "password": "jelszó", "cookie": "nem süti"}
+        assert "Ez nem süti" in admin("PUT", "/trackers/ncore", 400, both)["detail"]
     with run_server() as server:
         tracker = server.services.discovery._accounts._trackers["huntorrent"]
         assert tracker.credentials.user_agent == HT_BROWSER

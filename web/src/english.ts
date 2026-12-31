@@ -228,6 +228,9 @@ export const ENGLISH = {
   "Fiók: {name}": "Account: {name}",
   "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.":
     "The login of this site has a test that only a person can pass. So you log in, and HunSource uses the cookie of your browser.",
+  "Tartaléknak a böngészőm sütijét is megadom": "Also give the cookie of my browser, as a fallback",
+  "Ha a tracker a jó jelszót sem fogadja el, a HunSource ezzel lép be.":
+    "If the tracker refuses even the right password, HunSource logs in with this.",
   "Ebben a böngészőben lépj be ide: {site}": "Log in here, in this browser: {site}",
   "Nyomd meg ott az F12-t, válaszd a Network (Hálózat) fület, és frissítsd az oldalt.":
     "Press F12 there, choose the Network tab, and reload the page.",

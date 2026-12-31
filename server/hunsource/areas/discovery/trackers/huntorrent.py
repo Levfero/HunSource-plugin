@@ -3,7 +3,7 @@
 import httpx2 as httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from hunsource.areas.discovery._model import Credentials, Query, TrackerHit
+from hunsource.areas.discovery._model import Query, TrackerHit
 from hunsource.areas.discovery.trackers._pages import (
     UnreadableError,
     attribute,
@@ -15,13 +15,10 @@ from hunsource.areas.discovery.trackers._pages import (
     path_part,
 )
 from hunsource.areas.discovery.trackers.base import Tracker
-from hunsource.core.errors import NotAllowed, Unavailable
-from hunsource.core.texts import Text
+from hunsource.core.errors import Unavailable
 
-_LIST = "/browse/"
 _ACTIVITY = "/activity"
 _MAX_ACTIVITY_PAGES = 20
-_SIGN_OF_LOGIN = 'a[href$="/logout.php"]'  # only there for those who are logged in
 _LINKS = 'a[href*="/details/"], a[href*="/torrent/"], a[href*="/details.php?id="]'
 _REMAINING_PREFIX = "Hátralévő:"
 
@@ -32,31 +29,12 @@ class HunTorrent(Tracker):
     base_url = "https://huntorrent.org"
     page = "/torrent/huntorrent/{id}"
     login_page = "/login/"
+    login_form = "loginForm"
+    list_page = "/browse/"
+    sign_of_login = 'a[href$="/logout.php"]'
     # The login form has a test (Cloudflare Turnstile) that only a person can pass.
     needs_cookie = True
-    login_advice = Text("A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.")
     max_parallel = 3
-
-    async def _log_in(self, http: httpx.AsyncClient, credentials: Credentials) -> httpx.Response:
-        if not credentials.cookie:
-            raise NotAllowed("A HunTorrentre csak böngészőben lehet belépni. Add meg annak a sütijét.")
-        self._use_cookie()
-        response = await http.get(_LIST)
-        is_certain = LexborHTMLParser(response.text).css_first(_SIGN_OF_LOGIN) is not None
-        if not is_certain and not self._is_logged_out(response):
-            # E.g. maintenance, or a protection in front of the site. The cookie may still be good.
-            raise Unavailable(
-                "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})",
-                status=response.status_code,
-            )
-        return response
-
-    def _is_logged_out(self, response: httpx.Response) -> bool:
-        if response.url.path.startswith(self.login_page):
-            return True
-        # The site may also show the login form on the requested address, without a redirect.
-        is_page = response.headers.get("content-type", "").startswith("text/html")
-        return is_page and "loginForm" in response.text
 
     async def _search_page(self, query: Query, page: int) -> tuple[list[TrackerHit], bool]:
         params = {
@@ -69,7 +47,7 @@ class HunTorrent(Tracker):
             # Without this the page is only an empty frame, and the browser loads the results.
             "server_search": "1",
         }
-        content = await self._get_page(_LIST, params=params)
+        content = await self._get_page(self.list_page, params=params)
         # The account's settings decide which of the two layouts is used.
         hits = self._read_rows(content.css("tr.torrent-row"), self._read_row)
         hits += self._read_rows(content.css("div.poster-item"), self._read_poster)

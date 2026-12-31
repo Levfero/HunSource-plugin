@@ -205,13 +205,13 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
   const [username, setUsername] = useState(tracker.username ?? "");
   const [password, setPassword] = useState("");
   const [secret, setSecret] = useState("");
-  const [cookie, setCookie] = useState("");
+  const [cookie, setCookie] = useState(tracker.needs_cookie ? "" : null); // none if it is not wanted
   const save = api.useMutation("put", "/web/trackers/{tracker_id}", { onSuccess: onClose });
 
   function submit() {
     save.mutate({
       params: { path: { tracker_id: tracker.id } },
-      body: { username, password, totp_secret: secret || null, cookie: cookie || null },
+      body: { username, password, totp_secret: secret || null, cookie },
     });
   }
 
@@ -225,7 +225,11 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
         onChange={setUsername}
       />
       {tracker.needs_cookie ? (
-        <CookieField site={tracker.site} value={cookie} onChange={setCookie} />
+        <p className="hint">
+          {t(
+            "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.",
+          )}
+        </p>
       ) : (
         <TextField
           label={t("Jelszó")}
@@ -248,6 +252,15 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
           onChange={setSecret}
         />
       )}
+      {!tracker.needs_cookie && (
+        <Check
+          label={t("Tartaléknak a böngészőm sütijét is megadom")}
+          hint={t("Ha a tracker a jó jelszót sem fogadja el, a HunSource ezzel lép be.")}
+          checked={cookie !== null}
+          onChange={(isWanted) => setCookie(isWanted ? "" : null)}
+        />
+      )}
+      {cookie !== null && <CookieField site={tracker.site} value={cookie} onChange={setCookie} />}
       <Result error={save.error} />
       <div className="row">
         <button type="submit" className="primary" disabled={save.isPending}>
@@ -261,15 +274,10 @@ function TrackerForm({ tracker, onClose }: { tracker: Tracker; onClose: () => vo
   );
 }
 
-/** For a site where only a person can log in: it is done in this browser, and the server goes on with that. */
+/** The user logs in to the site in this browser, and the server goes on with that. */
 function CookieField(props: { site: string; value: string; onChange: (value: string) => void }) {
   return (
     <>
-      <p className="hint">
-        {t(
-          "Ennek az oldalnak a belépésénél olyan ellenőrzés van, amelyet csak ember tud teljesíteni. Ezért te lépsz be, és a HunSource a böngésződ sütijét használja.",
-        )}
-      </p>
       <ol className="steps">
         <li>
           {rich("Ebben a böngészőben lépj be ide: {site}", {

@@ -77,19 +77,18 @@ async def test_redirect_never_takes_the_session_elsewhere(target):
 
     def handler(request: httpx.Request) -> httpx.Response:
         asked.append(str(request.url))
-        return httpx.Response(302, headers={"Location": target})
+        location = {"/login.php": "/", "/letoltes": target}.get(request.url.path)
+        return httpx.Response(302, headers={"Location": location}) if location else httpx.Response(200)
 
     tracker = Ncore(Credentials("a", "b"), httpx.MockTransport(handler))
-    with pytest.raises(Unavailable):
+    with pytest.raises(Unavailable, match="idegen"):
         await tracker.download("https://ncore.pro/letoltes")
     await tracker.close()
-    assert asked == ["https://ncore.pro/letoltes"]
+    assert asked[-1] == "https://ncore.pro/letoltes"
 
 
-async def test_oversized_torrent_file_is_dropped(monkeypatch):
-    monkeypatch.setattr("hunsource.areas.discovery.trackers.base._MAX_TORRENT_BYTES", 10)
-    transport = httpx.MockTransport(lambda _: httpx.Response(200, content=b"x" * 11))
-    tracker = Ncore(Credentials("a", "b"), transport)
-    with pytest.raises(Unavailable):
-        await tracker.download("https://ncore.pro/letoltes")
-    await tracker.close()
+async def test_oversized_torrent_file_is_dropped(tracker: Tracker, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.discovery.trackers.base._MAX_TORRENT_BYTES", 2)
+    [hit] = await tracker.search(Query(IMDB))
+    with pytest.raises(Unavailable, match="túl nagy"):
+        await tracker.download(hit.download_url)

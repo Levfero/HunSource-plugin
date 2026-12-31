@@ -42,18 +42,18 @@ ENGLISH: dict[str, str] = {
     "A(z) {tracker} többször hibázott, ezért két percig kihagyom.": (
         "{tracker} has failed several times, so it is left out for two minutes."
     ),
-    "A(z) {tracker} nem adta oda a .torrent fájlt.": "{tracker} did not give the .torrent file.",
+    "A(z) {tracker} hibaoldalt adott. (HTTP {status})": "{tracker} has sent an error page. (HTTP {status})",
     "A(z) {tracker} most nem tud beléptetni.": "Logging in to {tracker} does not work right now.",
     "A(z) {tracker} nem fogadta el a bejelentkezési adatokat.": "{tracker} did not accept the login.",
     "{message} 10 percig nem próbálom újra.": "{message} It will not be tried again for 10 minutes.",
     "A süti lejárhatott: lépj be újra a böngésződben, és add meg az újat.": (
         "The cookie may have expired: log in again in your browser, and enter the new one."
     ),
-    "A HunTorrentre csak böngészőben lehet belépni. Add meg annak a sütijét.": (
-        "It is only possible to log in to HunTorrent in a browser. Enter the cookie of that."
+    "Ha a böngésződben be tudsz lépni, add meg annak a sütijét is.": (
+        "If you can log in with your browser, enter the cookie of that too."
     ),
-    "A HunTorrent váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
-        "HunTorrent has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
+    "A(z) {tracker} váratlan oldalt adott, ezért nem tudni, jó-e a süti. (HTTP {status})": (
+        "{tracker} has sent an unexpected page, so it is not known if the cookie is good. (HTTP {status})"
     ),
     "A HunTorrent seedkötelezettség-listája nem olvasható.": (
         "The hit and run list of HunTorrent cannot be read."
@@ -92,14 +92,12 @@ ENGLISH: dict[str, str] = {
     "A tracker oldala megváltozott, ez hiányzik róla: {what}": (
         "The site of the tracker has changed, this is missing: {what}"
     ),
-    "A FileList bejelentkező oldala megváltozott.": "The login page of FileList has changed.",
     "A FileList letöltési listája nem olvasható.": "The download list of FileList cannot be read.",
     "A FileList letöltési listáján ismeretlen állapot van.": (
         "There is an unknown state in the download list of FileList."
     ),
     "A Majomparádé hit and run listája nem olvasható.": "The hit and run list of Majomparádé cannot be read.",
     "Az nCore váratlan választ adott.": "nCore gave an unexpected answer.",
-    "Az nCore adatlapja most nem érhető el.": "The details page of nCore is not available right now.",
     "Az nCore hit and run listája nem olvasható.": "The hit and run list of nCore cannot be read.",
     "A kétlépcsős azonosítás titkos kulcsa hibás.": "The secret key of the two-factor login is wrong.",
     # Searching

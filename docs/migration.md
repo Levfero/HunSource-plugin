@@ -68,7 +68,7 @@ All milestones are finished.
 | Switches for earlier behaviour (`*_POLICY=legacy` and similar) | only the best measured variant moves |
 | Redis cache for subtitles | one process with a size-limited memory cache is enough |
 | Roles and freely definable attribute tables | an administrator flag and a fixed list of qualities do the same |
-| Storing the cookies of every tracker | one login per start is cheap; only HunTorrent needs it, where a program cannot log in |
+| Storing the cookies of every tracker | one login per start is cheap; only the cookie that the user has given is kept |
 | Reading TMDb's web page in disguise | it is protected against programs; a free API key gives the same answer |
 | "The Final Season is always season 4" | only true for one series; the catalogue tells the number of seasons |
 | Looking for a series' second IMDb entry by its title | the search by name finds the same torrents |

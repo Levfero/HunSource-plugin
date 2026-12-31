@@ -27,11 +27,12 @@ class Majomparade(Tracker):
     page = "/torrent/{id}"
     login_page = "/login"
     login_action = "/login/do"
+    list_page = "/torrents/"
     needs_whole_torrent = True
 
     def _is_logged_out(self, response: httpx.Response) -> bool:
         if response.url.path != self.login_action:
-            return response.url.path.startswith(self.login_page)
+            return super()._is_logged_out(response)
         try:  # the login answers with JSON
             return response.json().get("success") is False
         except ValueError:
@@ -45,7 +46,7 @@ class Majomparade(Tracker):
             "order_by": "0",
             "page": str(page - 1),
         }
-        content = await self._get_page("/torrents/", params=params)
+        content = await self._get_page(self.list_page, params=params)
         hits = self._read_rows(content.css("article.torrent-card"), self._read_card)
         pagination = content.css_first(".pagination")
         links = [node for node in pagination.iter() if node.tag in ("a", "span", "li")] if pagination else []

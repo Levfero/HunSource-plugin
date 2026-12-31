@@ -13,7 +13,9 @@ Alatta csak azok a trackerek látszanak, amelyeket már beállítottál. Itt mó
 
 ![A Trackerek oldal](../../images/hu/trackers.webp)
 
-**HunTorrent:** a belépésénél olyan ellenőrzés van, amelyet program nem tud teljesíteni. Ide a böngésződ sütijét kell bemásolnod, az oldal lépésről lépésre elmondja, hogyan. Ha lejár, a HunSource jelzi, és újat kell megadnod.
+**Ha a tracker a jó jelszót sem fogadja el:** egyes oldalak belépésénél olyan ellenőrzés van, amelyet program nem tud teljesíteni, ilyen lehet az IPTorrents. Pipáld be a **Tartaléknak a böngészőm sütijét is megadom** sort, és másold be a böngésződ sütijét; az oldal lépésről lépésre elmondja, hogyan. A HunSource előbb a jelszóval próbálkozik, és csak akkor lép be a sütivel, ha a tracker azt elutasította. Ha a süti lejár, a HunSource jelzi, és újat kell megadnod.
+
+**HunTorrent:** ide csak sütivel lehet belépni, ezért itt jelszót nem is kér.
 
 ## 2. TMDb-kulcs
 

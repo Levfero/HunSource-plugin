@@ -259,8 +259,8 @@ def iptorrents() -> Site:
     rows = row(3, "Movie/Xvid", 0) + row(1, "Movie/Web-DL", 1234) + row(9, "Games/PC", 50)
 
     def search(request: httpx.Request) -> httpx.Response:
-        found = rows if request.url.params["q"] == IMDB.removeprefix("tt") else ""
-        return html(f'<table id="torrents"><tbody>{found}</tbody></table>')
+        found = rows if request.url.params.get("q") == IMDB.removeprefix("tt") else ""
+        return html(f'<a href="/lout.php">Log out</a><table id="torrents"><tbody>{found}</tbody></table>')
 
     return Site(
         form_login(
@@ -268,7 +268,7 @@ def iptorrents() -> Site:
         ),
         "/login.php",
         {
-            "/t": lambda request: search(request) if "q" in request.url.params else html(""),
+            "/t": search,
             "/seeding_required.php": lambda _: html(
                 '<table><tr id="line1"><td>F</td></tr><tr id="head"></tr></table>'
             ),

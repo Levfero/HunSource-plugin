@@ -15,7 +15,9 @@ Below it are only the trackers that you have already set up. You can change or r
 
 ![The Trackers page](../../../images/en/trackers.webp)
 
-**HunTorrent:** its login has a check that a program cannot pass. You have to copy the cookie of your browser there; the page explains how, step by step. When it expires, HunSource tells you, and you have to enter a new one.
+**If the tracker refuses even the right password:** the login of some sites has a check that a program cannot pass; IPTorrents may be one of them. Tick **Also give the cookie of my browser, as a fallback**, and copy the cookie of your browser there; the page explains how, step by step. HunSource tries the password first, and only logs in with the cookie if the tracker has refused that. When the cookie expires, HunSource tells you, and you have to enter a new one.
+
+**HunTorrent:** it is only possible to log in with a cookie, so no password is asked for.
 
 ## 2. TMDb key
 
