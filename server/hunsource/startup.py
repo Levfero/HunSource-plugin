@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 import httpx2 as httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from hunsource.adapters.address import Addresses
 from hunsource.adapters.catalog import catalog_router
@@ -115,11 +116,9 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
                 await https.close()
 
     app = FastAPI(title="HunSource", version=VERSION, lifespan=lifespan, openapi_url=None, docs_url=None)
-    # Needed by players running in a browser; the key in the URL authenticates them. Cookies are never
-    # accepted from other sites, so this does not open the web interface to them.
-    app.add_middleware(
-        CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "HEAD"], allow_headers=["*"]
-    )
+    # Needed by players running in a browser (including on private/local networks); the key in the URL
+    # authenticates them. Scoped to player endpoints so the web interface never accepts cross-origin calls.
+    app.add_middleware(_PlayerCors)
     register_error_handlers(app)
 
     @app.get("/api/health", include_in_schema=False)
@@ -185,3 +184,28 @@ def create_app(config: Config, services: Services, restart: Callable[[], None] =
     )
     add_pages(app, config.web_dir)
     return app
+
+
+class _PlayerCors:
+    """Applies CORS and Private Network Access only to the paths that browser-based players call."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+        self._cors = CORSMiddleware(
+            app,
+            allow_origins=["*"],
+            allow_methods=["GET", "HEAD"],
+            allow_headers=["*"],
+            allow_private_network=True,
+            expose_headers=["Accept-Ranges", "Content-Length", "Content-Range"],
+        )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and _is_player_path(scope["path"]):
+            await self._cors(scope, receive, send)
+            return
+        await self._app(scope, receive, send)
+
+
+def _is_player_path(path: str) -> bool:
+    return path.startswith("/api/") or path in ("/logo.png", "/icon.png")
