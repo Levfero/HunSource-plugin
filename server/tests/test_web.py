@@ -129,7 +129,8 @@ def test_other_sites_cannot_change_anything(server, admin):
         answer = server.client.options(
             "/web/session", headers=question | {"Access-Control-Request-Method": method}
         )
-        assert answer.status_code == 400
+        assert answer.status_code == 405
+        assert "access-control-allow-origin" not in answer.headers
     assert admin.user is not None
 
 
@@ -567,6 +568,56 @@ def test_pages_are_served_next_to_the_api(run_server, tmp_path):
         assert server.client.get("/..%2f..%2fdata/signing.key").status_code == 404
     with run_server(web_dir=tmp_path / "nincs") as server:
         assert "nincs lefordítva" in server.client.get("/").text
+
+
+def test_cors_and_private_network_access_only_cover_player_endpoints(run_server, tmp_path):
+    folder = tmp_path / "dist"
+    folder.mkdir()
+    (folder / "index.html").write_text("<p>HunSource</p>", encoding="utf-8")
+    (folder / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\nlogo")
+    origin = "https://web.nuvio.tv"
+    preflight = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "cache-control, range",
+        "Access-Control-Request-Private-Network": "true",
+    }
+    with run_server(web_dir=folder) as server:
+        manifest_path = f"/api/{server.api_key}/stremio/manifest.json"
+        for path in (
+            manifest_path,
+            f"/api/{server.api_key}/stream/proba",
+            f"/api/{server.api_key}/subtitles/proba/felirat.vtt",
+            "/logo.png",
+            "/icon.png",
+        ):
+            asked = server.client.options(path, headers=preflight)
+            assert asked.status_code == 200
+            assert asked.headers["access-control-allow-origin"] == "*"
+            assert asked.headers["access-control-allow-private-network"] == "true"
+            assert asked.headers["access-control-allow-headers"] == "cache-control, range"
+
+        for path in (manifest_path, "/logo.png", "/icon.png"):
+            fetched = server.client.get(path, headers={"Origin": origin})
+            assert fetched.status_code == 200
+            assert fetched.headers["access-control-allow-origin"] == "*"
+
+        manifest = server.client.get(manifest_path, headers={"Origin": origin})
+        exposed = {h.strip().lower() for h in manifest.headers["access-control-expose-headers"].split(",")}
+        assert {"accept-ranges", "content-length", "content-range"} <= exposed
+
+        disallowed = server.client.options(
+            manifest_path, headers=preflight | {"Access-Control-Request-Method": "POST"}
+        )
+        assert disallowed.status_code == 400
+
+        for path in ("/web/session", "/", "/api/health", "/api/auth/pair/status/kod"):
+            asked = server.client.options(path, headers=preflight)
+            assert "access-control-allow-origin" not in asked.headers
+            assert "access-control-allow-private-network" not in asked.headers
+            fetched = server.client.get(path, headers={"Origin": origin})
+            assert fetched.status_code == 200
+            assert "access-control-allow-origin" not in fetched.headers
 
 
 @pytest.mark.anyio
