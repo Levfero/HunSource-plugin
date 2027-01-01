@@ -584,12 +584,20 @@ def test_cors_and_private_network_access_only_cover_player_endpoints(run_server,
     }
     with run_server(web_dir=folder) as server:
         manifest_path = f"/api/{server.api_key}/stremio/manifest.json"
-        for path in (manifest_path, "/logo.png", "/icon.png"):
+        for path in (
+            manifest_path,
+            f"/api/{server.api_key}/stream/proba",
+            f"/api/{server.api_key}/subtitles/proba/felirat.vtt",
+            "/logo.png",
+            "/icon.png",
+        ):
             asked = server.client.options(path, headers=preflight)
             assert asked.status_code == 200
             assert asked.headers["access-control-allow-origin"] == "*"
             assert asked.headers["access-control-allow-private-network"] == "true"
             assert asked.headers["access-control-allow-headers"] == "cache-control, range"
+
+        for path in (manifest_path, "/logo.png", "/icon.png"):
             fetched = server.client.get(path, headers={"Origin": origin})
             assert fetched.status_code == 200
             assert fetched.headers["access-control-allow-origin"] == "*"
@@ -603,7 +611,7 @@ def test_cors_and_private_network_access_only_cover_player_endpoints(run_server,
         )
         assert disallowed.status_code == 400
 
-        for path in ("/web/session", "/"):
+        for path in ("/web/session", "/", "/api/health", "/api/auth/pair/status/kod"):
             asked = server.client.options(path, headers=preflight)
             assert "access-control-allow-origin" not in asked.headers
             assert "access-control-allow-private-network" not in asked.headers

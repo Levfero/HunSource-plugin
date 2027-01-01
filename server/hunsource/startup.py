@@ -1,6 +1,7 @@
 """Puts the program together: every object is created here and passed to its users as a parameter."""
 
 import logging
+import re
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 
@@ -207,5 +208,8 @@ class _PlayerCors:
         await self._app(scope, receive, send)
 
 
+_PLAYER_API = re.compile(r"^/api/[^/]+/(?:stremio|stream|subtitles)/")
+
+
 def _is_player_path(path: str) -> bool:
-    return path.startswith("/api/") or path in ("/logo.png", "/icon.png")
+    return _PLAYER_API.match(path) is not None or path in ("/logo.png", "/icon.png")
