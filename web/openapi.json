@@ -1168,11 +1168,11 @@
           "retention": {
             "$ref": "#/components/schemas/Policy"
           },
-          "torbox_uploads": {
+          "torbox_excluded": {
             "items": {
               "type": "string"
             },
-            "title": "Torbox Uploads",
+            "title": "Torbox Excluded",
             "type": "array"
           }
         },
@@ -1182,7 +1182,7 @@
           "connection",
           "has_tmdb_key",
           "has_torbox_key",
-          "torbox_uploads"
+          "torbox_excluded"
         ],
         "title": "SettingsView",
         "type": "object"
@@ -1273,6 +1273,23 @@
         "title": "TmdbKey",
         "type": "object"
       },
+      "TorBoxExcluded": {
+        "properties": {
+          "trackers": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Trackers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "trackers"
+        ],
+        "title": "TorBoxExcluded",
+        "type": "object"
+      },
       "TorBoxKey": {
         "properties": {
           "api_key": {
@@ -1293,23 +1310,6 @@
           "api_key"
         ],
         "title": "TorBoxKey",
-        "type": "object"
-      },
-      "TorBoxUploads": {
-        "properties": {
-          "trackers": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Trackers",
-            "type": "array"
-          }
-        },
-        "required": [
-          "trackers"
-        ],
-        "title": "TorBoxUploads",
         "type": "object"
       },
       "TorrentDetails": {
@@ -2670,14 +2670,14 @@
         "summary": "Set Torbox Key"
       }
     },
-    "/web/settings/torbox/uploads": {
+    "/web/settings/torbox/excluded": {
       "put": {
-        "operationId": "set_torbox_uploads_web_settings_torbox_uploads_put",
+        "operationId": "set_torbox_excluded_web_settings_torbox_excluded_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TorBoxUploads"
+                "$ref": "#/components/schemas/TorBoxExcluded"
               }
             }
           },
@@ -2698,7 +2698,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Set Torbox Uploads"
+        "summary": "Set Torbox Excluded"
       }
     },
     "/web/torrents": {

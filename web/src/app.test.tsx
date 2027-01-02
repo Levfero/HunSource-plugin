@@ -826,17 +826,18 @@ test("the key of TorBox is saved from its card", async () => {
   const link = await screen.findByRole("link", { name: /A TorBox oldala/ });
   expect(link.getAttribute("target")).toBe("_blank");
   const card = within(link.closest("section") as HTMLElement);
+  expect(card.getByText(/a TorBox azt is letölti a te trackerfiókoddal/)).toBeTruthy(); // before it is turned on
   fireEvent.change(card.getByLabelText("API-kulcs"), { target: { value: " kulcs " } });
   fireEvent.click(card.getByRole("button", { name: "Mentés" }));
   expect(await card.findByText("Aktív")).toBeTruthy();
   expect(requests).toEqual([{ what: "PUT /web/settings/torbox", body: { api_key: "kulcs" } }]);
 });
 
-test("the trackers to upload to TorBox from are chosen one by one", async () => {
-  let torbox_uploads: string[] = ["bithumen"];
+test("TorBox downloads from every tracker that is not turned off", async () => {
+  let torbox_excluded: string[] = [];
   answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
   answers["GET /web/settings"] = () => ({
-    body: { ...SERVER_SETTINGS, has_torbox_key: true, torbox_uploads },
+    body: { ...SERVER_SETTINGS, has_torbox_key: true, torbox_excluded },
   });
   answers["GET /web/tracker-names"] = () => ({
     body: [
@@ -844,19 +845,21 @@ test("the trackers to upload to TorBox from are chosen one by one", async () => 
       { id: "ncore", name: "nCore" },
     ],
   });
-  answers["PUT /web/settings/torbox/uploads"] = (body) => {
-    torbox_uploads = (body as { trackers: string[] }).trackers;
+  answers["PUT /web/settings/torbox/excluded"] = (body) => {
+    torbox_excluded = (body as { trackers: string[] }).trackers;
     return {};
   };
   open("/szerver");
+  const nCore = () => screen.getByLabelText<HTMLInputElement>("nCore");
   fireEvent.click(await screen.findByLabelText("nCore"));
-  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("nCore").checked).toBe(true));
-  fireEvent.click(screen.getByLabelText("BitHUmen"));
-  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("BitHUmen").checked).toBe(false));
-  const what = "PUT /web/settings/torbox/uploads";
+  await waitFor(() => expect(nCore().checked).toBe(false));
+  expect(screen.getByLabelText<HTMLInputElement>("BitHUmen").checked).toBe(true);
+  fireEvent.click(nCore());
+  await waitFor(() => expect(nCore().checked).toBe(true));
+  const what = "PUT /web/settings/torbox/excluded";
   expect(requests).toEqual([
-    { what, body: { trackers: ["bithumen", "ncore"] } },
     { what, body: { trackers: ["ncore"] } },
+    { what, body: { trackers: [] } },
   ]);
 });
 

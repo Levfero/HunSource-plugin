@@ -9,7 +9,7 @@ A [TorBox](https://torbox.app) előfizetéses szolgáltatás, amely a saját sze
 | :--- | :--- |
 | megvan a szervereden, vagy onnan kezdted nézni | a szerveredről, mint eddig |
 | megvan a TorBoxon | a TorBoxról: nem foglal helyet, és nem kell seedelni |
-| egyiken sincs meg | a trackerről, mint eddig |
+| egyiken sincs meg | a trackerről, mint eddig, és [a TorBox is letölti](#ami-még-nincs-meg-a-torboxon) |
 
 Ez videónként dől el: ha egy évadcsomag egyik része már a szervereden van, a többi attól még jöhet a TorBoxról.
 
@@ -17,7 +17,7 @@ Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. A seed
 
 ## Jó tudni
 
-- A TorBox csak a torrent azonosítóját kapja meg, a trackerfiókod adatait nem. Ez alól az egyetlen kivétel, ha [te kéred, hogy ő is letöltsön](#ami-még-nincs-meg-a-torboxon).
+- Ami megvan a TorBoxon, annak csak az azonosítóját kapja meg, a trackerfiókod adatait nem. Ami nincs meg, annál [a fiókod kulcsát is](#ami-még-nincs-meg-a-torboxon), ha ezt annál a trackernél nem kapcsolod ki.
 - Amit onnan nézel, az a TorBox-fiókod listájában is megjelenik. Onnan bármikor törölheted.
 - A TorBox forgalma nem a [VPN-en](../https-vpn/) megy át, mert nem torrentforgalom.
 
@@ -26,16 +26,17 @@ Ami a TorBoxról indul, annál a streamlistában **⚡ TorBox** látszik. A seed
 1. Fizess elő a TorBoxra. Az ingyenes csomag nem elég, mert abban nincs API.
 2. A TorBox beállításai között másold ki az API-kulcsodat.
 3. Illeszd be a **Szerver → TorBox** mezőbe, és mentsd el.
+4. Ugyanitt vedd ki a pipát azoknál a trackereknél, ahonnan [a TorBox ne töltsön le](#ami-még-nincs-meg-a-torboxon). Alapból mindegyikről letölt.
 
 A kulcs az egész szerverre szól, alapból minden felhasználó ezt használja.
 
 ## Ami még nincs meg a TorBoxon
 
-A **Szerver → TorBox** kártyán trackerenként bekapcsolhatod, hogy amit onnan néztek, azt a TorBox is letöltse. Ha elkészült vele, az évadcsomag többi része már onnan indul, és minden más TorBox-előfizető is eléri, trackerfiók nélkül is. A TorBox [legalább 30 napig](https://support.torbox.app/en/articles/9961332-how-long-are-torbox-files-stored-for) őrzi meg, a népszerűbbeket tovább. Alapból minden trackernél ki van kapcsolva, mert ára van:
+Amit egy trackerről néztek, azt a TorBox is letölti. Ha elkészült vele, az évadcsomag többi része már onnan indul, és minden más TorBox-előfizető is eléri, trackerfiók nélkül is. A TorBox [legalább 30 napig](https://support.torbox.app/en/articles/9961332-how-long-are-torbox-files-stored-for) őrzi meg, a népszerűbbeket tovább. Ennek ára van, ezért a **Szerver → TorBox** kártyán trackerenként kikapcsolhatod:
 
 - **A TorBox a te trackerfiókoddal tölt le.** Ehhez megkapja a `.torrent` fájlt, amelyben benne van a fiókod kulcsa. Ezt a többi előfizető nem látja.
-- **Mindig a teljes torrentet tölti le,** akkor is, ha egy évadból csak egy részt néztek meg. A tracker ezt a te letöltésednek látja: rontja az arányodat, és seedelned is kell. A TorBox csak az előfizetésedtől függő ideig seedel, a többi a szervered dolga. Az nCore és a HunTorrent azt is beszámítja, ha a torrentnek csak egy része van meg rajta; más trackernél érdemes bekapcsolnod a **Mindig a teljes torrentet töltse le** beállítást.
-- **Nem minden tracker engedi.** A [TorBox leírása](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed) szerint hivatalosan egyik zárt tracker sem támogatja. Nézd meg a trackered szabályzatát.
+- **Mindig a teljes torrentet tölti le,** akkor is, ha egy évadból csak egy részt néztek meg. A tracker ezt is a te letöltésednek látja, a szerveredé mellett: rontja az arányodat, és seedelned is kell. A TorBox csak az előfizetésedtől függő ideig seedel, a többi a szervered dolga. Az nCore és a HunTorrent azt is beszámítja, ha a torrentnek csak egy része van meg rajta; más trackernél érdemes bekapcsolnod a **Mindig a teljes torrentet töltse le** beállítást.
+- **Nem minden tracker engedi.** A [TorBox leírása](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed) szerint hivatalosan egyik zárt tracker sem támogatja. Nézd meg a trackered szabályzatát, és ahol tiltja, ott kapcsold ki.
 
 A szerver csak akkor adja át a torrentet, ha tényleg nézitek; egy belepillantás nem elég.
 

@@ -31,7 +31,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, torbox_uploads }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, torbox_excluded }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -41,7 +41,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbCard isOn={has_tmdb_key} />
-              <TorBoxCard isOn={has_torbox_key} uploads={torbox_uploads} />
+              <TorBoxCard isOn={has_torbox_key} excluded={torbox_excluded} />
               <Restart />
             </div>
           </div>
@@ -403,7 +403,7 @@ function TmdbCard({ isOn }: { isOn: boolean }) {
   );
 }
 
-function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
+function TorBoxCard({ isOn, excluded }: { isOn: boolean; excluded: string[] }) {
   return (
     <Card
       title="TorBox"
@@ -411,7 +411,7 @@ function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
         <Help about={t("Mire jó a TorBox?")}>
           <p>
             {t(
-              "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.",
+              "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, a trackerről indul, és a TorBox is letölti.",
             )}
           </p>
         </Help>
@@ -425,31 +425,41 @@ function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
           {t("A TorBox oldala (ajánlói link)")}
         </Elsewhere>
       </p>
+      {!isOn && (
+        <p className="hint">
+          {t(
+            "A kulcs mentése után a TorBox azt is letölti a te trackerfiókoddal, amit a trackereidről néztek. Ezt utána trackerenként kikapcsolhatod.",
+          )}
+        </p>
+      )}
       <KeyForm isOn={isOn} path="/web/settings/torbox" />
-      {isOn && <TorBoxUploads chosen={uploads} />}
+      {isOn && <TorBoxUploads excluded={excluded} />}
     </Card>
   );
 }
 
-function TorBoxUploads({ chosen }: { chosen: string[] }) {
+function TorBoxUploads({ excluded }: { excluded: string[] }) {
   const trackers = api.useQuery("get", "/web/tracker-names");
-  const save = api.useMutation("put", "/web/settings/torbox/uploads");
+  const save = api.useMutation("put", "/web/settings/torbox/excluded");
   return (
     <fieldset className="options" disabled={save.isPending}>
       <legend>{t("Mely trackerekről töltsön le a TorBox is?")}</legend>
       <p className="hint">
         {t(
-          "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e.",
+          "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e, és ahol nem, ott vedd ki a pipát.",
         )}
       </p>
       <Loaded query={trackers}>
-        {(list) => (
-          <TrackerChecks
-            trackers={list}
-            chosen={chosen}
-            onChange={(trackers) => save.mutate({ body: { trackers } })}
-          />
-        )}
+        {(list) => {
+          const allBut = (ids: string[]) => list.map(({ id }) => id).filter((id) => !ids.includes(id));
+          return (
+            <TrackerChecks
+              trackers={list}
+              chosen={allBut(excluded)}
+              onChange={(chosen) => save.mutate({ body: { trackers: allBut(chosen) } })}
+            />
+          );
+        }}
       </Loaded>
       <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
     </fieldset>
