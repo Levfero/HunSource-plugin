@@ -23,7 +23,7 @@ def describe(
         subtitles=subtitles,
         embedded_subtitles=("hun",) if names_hungarian_subtitles(file.name, torrent.name) else (),
         torrent_name=torrent.name,
-        torrent_size=sum(file.size for file in torrent.files),
+        torrent_size=torrent.size,
         created_at=torrent.created_at,
     )
 

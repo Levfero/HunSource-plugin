@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import AsyncGenerator, Collection
+from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import aclosing
 from dataclasses import dataclass
 
@@ -24,6 +24,7 @@ _REST_SECONDS = 60  # after a failure nothing is asked for this long
 _KNOWN_SECONDS = 600  # what the service has or lacks is not asked again for this long
 _OFFER_SECONDS = 24 * 3600  # a torrent is not given to the service again for this long
 _TRIES = 3  # without getting a single byte
+_MAX_FILES = 500  # the service has made a single ZIP of a thousand, although it was asked not to
 _CHUNK = 256 * 1024
 _MAX_REMEMBERED = 5000
 _FAILURES = (httpx.HTTPError, TorBoxError, TimeoutError, KeyError, TypeError, ValueError)
@@ -107,14 +108,14 @@ class Cloud:
         await self._settings.save(settings)
         self._use(settings)
 
-    async def known(self, hashes: Collection[str]) -> frozenset[str]:
-        """Which of these torrents can be played from the service."""
-        service, wanted = self._service, frozenset(hashes)
-        if service is None or not wanted or self._is_resting():
+    async def known(self, sizes: Mapping[str, int]) -> frozenset[str]:
+        """Which of these torrents can be played from the service. Needs their sizes by info hash."""
+        service = self._service
+        if service is None or not sizes or self._is_resting():
             return frozenset()
         try:
             async with asyncio.timeout(_LIST_SECONDS):
-                return await self._known.get(wanted, lambda: self._ask(service, wanted))
+                return await self._known.get(frozenset(sizes), lambda: self._ask(service, sizes))
         except _FAILURES as error:
             self._rest(error)
             return frozenset()
@@ -170,6 +171,7 @@ class Cloud:
         if (
             self._service
             and tracker_id not in self.excluded_trackers
+            and len(torrent.files) < _MAX_FILES
             and not self._is_resting()
             and self._offered.get(torrent.info_hash, now) <= now
         ):
@@ -180,18 +182,20 @@ class Cloud:
         wanted = torrent.info_hash
         try:
             # Each upload is another whole download for the tracker, even if TorBox fails to process it.
-            if await self._ask(service, frozenset({wanted})) or await service.is_waiting_for(wanted):
+            if await self._ask(service, {wanted: torrent.size}) or await service.is_waiting_for(wanted):
                 return
             await service.upload(torrent.data)
             logger.info("Átadva a TorBoxnak: %s", torrent.name)
         except _FAILURES as error:
             logger.warning("A TorBox nem vette át ezt: %s (%s)", torrent.name, _reason(error))
 
-    async def _ask(self, service: TorBox, hashes: frozenset[str]) -> frozenset[str]:
-        found = await service.cached(hashes)
+    async def _ask(self, service: TorBox, sizes: Mapping[str, int]) -> frozenset[str]:
+        there = await service.cached(sizes)
+        # A torrent of many files may only be there as a single ZIP, which is larger, and cannot be played.
+        found = frozenset(info_hash for info_hash, size in there.items() if size <= sizes.get(info_hash, 0))
         for info_hash in found:
             self._lacking.pop(info_hash, None)
-        self._note_lacking(hashes - found)
+        self._note_lacking(sizes.keys() - found)
         return found
 
     def _note_lacking(self, hashes: Collection[str]) -> None:

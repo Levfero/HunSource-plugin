@@ -38,7 +38,7 @@ TorBox also downloads what you watch from a tracker. Once it is ready, the other
 - **It always downloads the whole torrent,** even if you only watch one episode of a season. The tracker sees this as your download too, next to that of your server: it lowers your ratio, and you have to seed it. TorBox only seeds for as long as your plan allows, and the rest is up to your server. nCore and HunTorrent also count the time when only a part of the torrent is on it; for other trackers it is worth turning on **Always download the whole torrent**.
 - **Not every tracker allows it.** According to [TorBox](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed), no private tracker officially supports it. Check the rules of your tracker, and turn it off where it is forbidden.
 
-The server only hands a torrent over when you are really watching it; just looking into a video is not enough.
+The server only hands a torrent over when you are really watching it; just looking into a video is not enough. Torrents of 500 files or more are not handed over, because TorBox may pack them into a single ZIP, and nothing can be played from that.
 
 **If it fails:** TorBox sometimes downloads a torrent but cannot process it, and shows `failed` next to it in its list. The video still starts from the tracker then. The server does not try again by itself, because each try is another whole download for the tracker. If you want another try, delete the torrent from the list of TorBox: a day later, when you watch it again, the server hands it over again.
 

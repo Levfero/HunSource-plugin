@@ -29,6 +29,10 @@ class Torrent:
     data: bytes = field(repr=False)  # the whole .torrent file; needed to start the download
     created_at: datetime | None = None  # if its maker has told
 
+    @property
+    def size(self) -> int:
+        return sum(file.size for file in self.files)
+
 
 def read_torrent(data: bytes) -> Torrent:
     try:

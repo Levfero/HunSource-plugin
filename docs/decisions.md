@@ -395,6 +395,11 @@ any state is left alone. TorBox sometimes downloads a torrent completely and the
 our first four: trying again would have cost another download each time. Deleting a torrent from that list is how somebody can
 ask for another try.
 
+A torrent of many files may become a single ZIP there, and nothing can be played from that. According to TorBox this starts at a
+hundred files, and `allow_zip` can forbid it, but a pack of a thousand became one all the same, after a whole download. The
+largest one seen there file by file has 491, so torrents of 500 files or more are not given to it. What is only there as a ZIP
+is larger than the torrent: this is how it is recognised, and then it counts as if TorBox did not have it.
+
 There is one key for the server, given by the administrator, like the tracker accounts.
 
 ## The user guide is a static site in the repository

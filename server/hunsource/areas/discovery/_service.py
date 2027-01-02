@@ -180,7 +180,7 @@ class Discovery:
             name=torrent.name,
             imdb_id=hit.imdb_id,
             seeders=hit.seeders,
-            size=sum(file.size for file in torrent.files),
+            size=torrent.size,
             episodes=list_episodes(torrent),
             info_hash=torrent.info_hash,
             audio=parse_quality(torrent.name, hungarian=hit.hungarian).audio,

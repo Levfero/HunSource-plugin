@@ -179,6 +179,19 @@ def test_limit_of_the_streams_holds_while_the_torrent_takes_over(run_server, tor
         server.call(watch_the_next)
 
 
+def test_a_zip_is_not_offered_from_torbox(run_server, torbox, movie):
+    """It may make one of a torrent with many files."""
+    content = movie.contents["film.mkv"]
+    torbox.stored[info_hash(movie)] = {"Film.2024.1080p.zip": b"PK" + content}
+    with run_server() as server:
+        turn_on(server)
+        (stream,) = server.streams("movie", MOVIE)
+        assert "TorBox" not in stream["name"]
+        torbox.calls.clear()
+        assert server.client.get(server.path(stream)).content == content
+        assert torbox.calls == []
+
+
 def test_everything_works_while_torbox_is_down(run_server, torbox, movie):
     torbox.stored[info_hash(movie)] = movie.contents
     with run_server() as server:
@@ -263,6 +276,14 @@ def test_what_torbox_already_got_is_not_uploaded(run_server, torbox, movie, smal
     assert torbox.uploads == []
 
 
+def test_what_would_become_a_zip_is_not_uploaded(run_server, torbox, movie, small_films, monkeypatch):
+    monkeypatch.setattr("hunsource.areas.cloud._service._MAX_FILES", 1)
+    with run_server() as server:
+        turn_on(server)
+        watch(server)
+    assert torbox.uploads == []
+
+
 def test_nothing_is_uploaded_from_an_excluded_tracker(run_server, torbox, movie, small_films):
     with run_server() as server:
         turn_on(server)
@@ -292,7 +313,7 @@ def test_a_refused_upload_does_not_stop_the_rest(run_server, torbox, movie, smal
         watch(server)
         assert "MONTHLY_LIMIT" in caplog.text
         torbox.stored["another"] = {}
-        assert server.call(server.services.cloud.known, ["another"])
+        assert server.call(server.services.cloud.known, {"another": 0})
     assert torbox.uploads == []
 
 
