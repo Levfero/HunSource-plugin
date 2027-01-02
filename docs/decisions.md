@@ -301,6 +301,14 @@ default is always Hungarian.
 For a browser every port of an address is the same site, so `SameSite` does not protect the server from another program on
 the same machine. Other pages can only add their own header to a request after asking, and the server says no.
 
+## Only the viewer can let a web page reach the home network
+
+A player that runs in the browser, such as web.nuvio.tv, is a page of the public internet, while HunSource usually has a
+private address. Chrome and Edge keep the two apart until the viewer allows it (Local Network Access), and no header of ours
+can answer instead of the viewer. The earlier plan, in which the server could (Private Network Access), was given up. Nuvio
+calls the add-on from a shared worker, where the browser cannot even show its question, so the viewer has to open the settings
+of the site. The user guide tells how. All that such a player needs from us is `Access-Control-Allow-Origin: *`.
+
 ## The first visitor becomes the administrator
 
 A code from the log would be safer, but harder for those who are not at home in a terminal. The page can only be used until

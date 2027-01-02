@@ -28,6 +28,7 @@ Without a catalogue and metadata there is nothing to click on, and without a sou
 | iPhone, iPad | AltStore or SideStore, following the [official steps](https://github.com/NuvioMedia/NuvioMobile#get-nuvio-mobile) |
 | Samsung and LG TV | with the [Nuvio TV Installer](https://github.com/NuvioMedia/NuvioTVSmart#get-nuvio-tv), from a computer or a phone |
 | Windows, macOS, Linux | [beta version](https://github.com/NuvioMedia/NuvioDesktop/releases/latest) |
+| Browser | [web.nuvio.tv](https://web.nuvio.tv/), a preview; [it needs a permission](#nuvio-in-the-browser) |
 
 ## Adding the add-ons
 
@@ -50,6 +51,19 @@ Both end in `manifest.json`. Then, in Nuvio:
 :::tip
 If the menus of your Nuvio are different, update it, or look for **Addons**. **Plugins** are something else, do not enter this address there.
 :::
+
+## Nuvio in the browser
+
+At [web.nuvio.tv](https://web.nuvio.tv/) you can use Nuvio without installing anything. You add the add-ons the same way, but if you reach HunSource on your home network or through Tailscale, it needs two things:
+
+- **An `https` address.** The website of Nuvio accepts nothing else. [How to turn it on.](../https-vpn/)
+- **A permission in your browser.** Chrome and Edge do not let a website simply reach your home network. Here they do not even ask, and Nuvio only says: **Unable to load manifest**.
+
+Give the permission once in every browser:
+
+1. On the page of Nuvio, click the icon before the address in the address bar, and open **Site settings** (in Edge, the permissions of the site).
+2. At **Local network**, choose **Allow**.
+3. Reload the page of Nuvio.
 
 ## Hungarian collections
 

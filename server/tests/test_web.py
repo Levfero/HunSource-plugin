@@ -133,6 +133,12 @@ def test_other_sites_cannot_change_anything(server, admin):
     assert admin.user is not None
 
 
+def test_player_on_another_site_can_read_the_answers(server):
+    address = f"/api/{server.api_key}/stremio/manifest.json"
+    answer = server.client.get(address, headers={"Origin": "https://lejatszo.invalid"})
+    assert answer.headers["access-control-allow-origin"] == "*"
+
+
 ADMIN_ONLY = [
     ("GET", "/users"),
     ("POST", "/users"),

@@ -56,6 +56,7 @@ Van találat, de a lejátszás nem indul, a naplóban pedig ez áll: `Permission
 
 - A cím `localhost`-tal vagy `127.0.0.1`-gyel kezdődik: nyisd meg a kezelőoldalt a hálózati címén, és onnan másold ki.
 - Csak `https` címet fogad el: kapcsold be a [HTTPS-t](../https-vpn/).
+- A web.nuvio.tv oldalon: a böngésződben [engedélyezned kell a helyi hálózatot](../nuvio/#nuvio-a-böngészőben).
 - Az otthoni HTTPS-cím sem nyílik meg: egyes routerek letiltják az olyan neveket, amelyek helyi címre mutatnak (DNS rebind védelem). Tegyél kivételt a `local-ip.medicmobile.org` névre, vagy állíts be másik DNS-szervert, például `1.1.1.1`.
 
 ## Üres a lejátszó kezdőképernyője
