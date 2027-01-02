@@ -693,13 +693,15 @@ export const ENGLISH = {
   "Letöltve, vagy a TorBoxon megvan": "Downloaded, or TorBox has it",
   "A TorBox oldala (ajánlói link)": "The site of TorBox (referral link)",
   "Mire jó a TorBox?": "What is TorBox good for?",
-  "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, minden úgy megy, mint nélküle.":
-    "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
+  "Ha egy torrent már megvan a TorBoxon, a videó onnan indul: nem foglal helyet a szerveren, és seedelni sem kell. Ha nincs meg, a trackerről indul, és a TorBox is letölti.":
+    "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, it starts from the tracker, and TorBox downloads it too.",
   "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.":
     "If you have a TorBox subscription, videos that they already have start at once, and take no space on your server.",
+  "A kulcs mentése után a TorBox azt is letölti a te trackerfiókoddal, amit a trackereidről néztek. Ezt utána trackerenként kikapcsolhatod.":
+    "Once the key is saved, TorBox also downloads what you watch from your trackers, with your tracker accounts. You can turn this off for each tracker afterwards.",
   "Mely trackerekről töltsön le a TorBox is?": "Which trackers should TorBox download from too?",
-  "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e.":
-    "TorBox also downloads what you watch from these, if it does not have it yet. It does so with your tracker account, and always downloads the whole torrent, which counts for your ratio and for seeding. Find out whether the tracker allows it.",
+  "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e, és ahol nem, ott vedd ki a pipát.":
+    "TorBox also downloads what you watch from these, if it does not have it yet. It does so with your tracker account, and always downloads the whole torrent, which counts for your ratio and for seeding. Find out whether the tracker allows it, and untick it if not.",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",
   "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",

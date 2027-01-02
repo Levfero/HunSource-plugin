@@ -9,7 +9,7 @@ description: Torrents that TorBox already has start from there at once.
 | :--- | :--- |
 | on your server, or you began to watch it from there | your server, as before |
 | on TorBox | TorBox: it takes no space, and does not have to be seeded |
-| on neither | the tracker, as before |
+| on neither | the tracker, as before, and [TorBox downloads it too](#what-torbox-does-not-have-yet) |
 
 This is decided for each video: if one episode of a season pack is already on your server, the others can still come from TorBox.
 
@@ -17,7 +17,7 @@ What starts from TorBox is marked with **⚡ TorBox** in the stream list. When s
 
 ## Good to know
 
-- TorBox only gets the identifier of the torrent, and nothing about your tracker account. The only exception is if [you ask it to download too](#what-torbox-does-not-have-yet).
+- Of what TorBox has, it only gets the identifier, and nothing about your tracker account. Of what it does not have, it gets [the key of your account too](#what-torbox-does-not-have-yet), unless you turn this off for that tracker.
 - What you watch from there also appears in the list of your TorBox account. You can delete it there at any time.
 - The traffic of TorBox does not go through the [VPN](../https-vpn/), because it is not torrent traffic.
 
@@ -26,16 +26,17 @@ What starts from TorBox is marked with **⚡ TorBox** in the stream list. When s
 1. Subscribe to TorBox. The free plan is not enough, because it has no API.
 2. Copy your API key from the settings of TorBox.
 3. Paste it into **Server → TorBox**, and save it.
+4. In the same place, untick the trackers that [TorBox should not download from](#what-torbox-does-not-have-yet). By default it downloads from all of them.
 
 The key is for the whole server, and every user uses it by default.
 
 ## What TorBox does not have yet
 
-On the **Server → TorBox** card you can turn on for each tracker that TorBox should also download what you watch from there. Once it is ready, the other episodes of the season pack start from there, and every other TorBox subscriber can reach it too, even without a tracker account. TorBox keeps it for [at least 30 days](https://support.torbox.app/en/articles/9961332-how-long-are-torbox-files-stored-for), and the more popular ones for longer. It is off for every tracker by default, because it has a price:
+TorBox also downloads what you watch from a tracker. Once it is ready, the other episodes of the season pack start from there, and every other TorBox subscriber can reach it too, even without a tracker account. TorBox keeps it for [at least 30 days](https://support.torbox.app/en/articles/9961332-how-long-are-torbox-files-stored-for), and the more popular ones for longer. This has a price, so you can turn it off for each tracker on the **Server → TorBox** card:
 
 - **TorBox downloads with your tracker account.** For this it gets the `.torrent` file, which contains the key of your account. Other subscribers cannot see it.
-- **It always downloads the whole torrent,** even if you only watch one episode of a season. The tracker sees this as your download: it lowers your ratio, and you have to seed it. TorBox only seeds for as long as your plan allows, and the rest is up to your server. nCore and HunTorrent also count the time when only a part of the torrent is on it; for other trackers it is worth turning on **Always download the whole torrent**.
-- **Not every tracker allows it.** According to [TorBox](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed), no private tracker officially supports it. Check the rules of your tracker.
+- **It always downloads the whole torrent,** even if you only watch one episode of a season. The tracker sees this as your download too, next to that of your server: it lowers your ratio, and you have to seed it. TorBox only seeds for as long as your plan allows, and the rest is up to your server. nCore and HunTorrent also count the time when only a part of the torrent is on it; for other trackers it is worth turning on **Always download the whole torrent**.
+- **Not every tracker allows it.** According to [TorBox](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed), no private tracker officially supports it. Check the rules of your tracker, and turn it off where it is forbidden.
 
 The server only hands a torrent over when you are really watching it; just looking into a video is not enough.
 

@@ -382,9 +382,10 @@ TorBox does neither, so such trackers are searched for them too, and what TorBox
 `Playback.open` what is served, because players keep old links. For these users even a torrent on the disk is read from TorBox,
 otherwise their playback would upload under the account of a tracker that they may not use.
 
-What TorBox lacks can be given to it. It downloads that from the tracker, and then every user of TorBox can play it from
-there. This is off until the administrator turns it on for a tracker, because TorBox needs the `.torrent` file with the key of
-the tracker account in it, and the tracker counts its download as ours: always the whole torrent, which has to be seeded too.
+What TorBox lacks is given to it. It downloads that from the tracker, and then every user of TorBox can play it from there.
+Once there is a key this is on for every tracker, because TorBox can only have what somebody has given to it. It has a price:
+TorBox needs the `.torrent` file with the key of the tracker account in it, and the tracker counts its download as ours, always
+the whole torrent, which has to be seeded too. So the card tells this before the key is saved, and any tracker can be excluded.
 Without the key the tracker would not answer. Uploading the video itself from our server would need a public address, and
 TorBox would not store it under the info hash of the torrent, which is how everybody finds it.
 

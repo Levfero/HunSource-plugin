@@ -126,7 +126,9 @@ def test_the_next_episode_comes_from_torbox_once_it_has_the_pack(
         (stream,) = server.streams("series", f"{MOVIE}:1:1")
         half = server.client.get(server.path(stream), headers={"Range": f"bytes=0-{10 * PIECE - 1}"})
         assert half.content == first[: 10 * PIECE]
-        torbox.stored[info_hash(pack)] = pack.contents
+        server.call(server.services.cloud._tasks.finish)
+        assert len(torbox.uploads) == 1
+        torbox.stored[info_hash(pack)] = pack.contents  # it has downloaded that
         turn_on(server)  # forgets what it knew, like a restart
 
         torbox.calls.clear()
@@ -238,7 +240,7 @@ def test_what_is_watched_is_uploaded_once(run_server, torbox, movie, small_films
     torbox.refuses_with = answer
     with run_server() as server:
         turn_on(server)
-        server.call(server.services.cloud.set_upload_from, ["ncore"])
+        server.call(server.services.cloud.exclude_trackers, ["bithumen"])
         watch(server, PIECE)
         assert torbox.uploads == []  # this was only a look
         watch(server)
@@ -251,7 +253,6 @@ def test_what_is_watched_is_uploaded_once(run_server, torbox, movie, small_films
 def test_what_torbox_already_got_is_not_uploaded(run_server, torbox, movie, small_films, is_ready):
     with run_server() as server:
         turn_on(server)
-        server.call(server.services.cloud.set_upload_from, ["ncore"])
         server.streams("movie", MOVIE)
         if is_ready:  # somebody else has uploaded it since the list was made
             torbox.stored[info_hash(movie)] = movie.contents
@@ -262,24 +263,22 @@ def test_what_torbox_already_got_is_not_uploaded(run_server, torbox, movie, smal
     assert torbox.uploads == []
 
 
-def test_uploading_has_to_be_turned_on_for_the_tracker(run_server, torbox, movie, small_films):
+def test_nothing_is_uploaded_from_an_excluded_tracker(run_server, torbox, movie, small_films):
     with run_server() as server:
         turn_on(server)
-        watch(server)
         admin = Admin(server)
-        assert admin("GET", "/settings")["torbox_uploads"] == []
-        admin("PUT", "/settings/torbox/uploads", 204, {"trackers": ["bithumen"]})
+        assert admin("GET", "/settings")["torbox_excluded"] == []
+        admin("PUT", "/settings/torbox/excluded", 204, {"trackers": ["ncore"]})
         watch(server)
     assert torbox.uploads == []
     with run_server() as server:
         turn_on(server)  # a new key does not change it
-        assert Admin(server)("GET", "/settings")["torbox_uploads"] == ["bithumen"]
+        assert Admin(server)("GET", "/settings")["torbox_excluded"] == ["ncore"]
 
 
 def test_nothing_is_uploaded_for_a_user_who_may_not_use_torbox(run_server, torbox, movie, small_films):
     with run_server() as server:
         turn_on(server)
-        server.call(server.services.cloud.set_upload_from, ["ncore"])
         user = server.call(server.services.accounts.by_api_key, server.api_key)
         server.call(server.services.accounts.change, user.id, user.name, Rights(uses_cloud=False))
         watch(server)
@@ -290,7 +289,6 @@ def test_a_refused_upload_does_not_stop_the_rest(run_server, torbox, movie, smal
     torbox.refuses_with = "MONTHLY_LIMIT"
     with run_server() as server:
         turn_on(server)
-        server.call(server.services.cloud.set_upload_from, ["ncore"])
         watch(server)
         assert "MONTHLY_LIMIT" in caplog.text
         torbox.stored["another"] = {}

@@ -1041,7 +1041,7 @@ function handleGet(pathname: string, url: URL): Response | null {
       connection: { port: null, forwards_port: false, encryption: "allowed", utp: true },
       has_tmdb_key: true,
       has_torbox_key: true,
-      torbox_uploads: [],
+      torbox_excluded: [],
     }),
     "/web/https": (): Schemas["HttpsView"] => ({
       source: "local",

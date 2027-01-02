@@ -31,8 +31,8 @@ _FAILURES = (httpx.HTTPError, TorBoxError, TimeoutError, KeyError, TypeError, Va
 
 class CloudSettings(BaseModel):
     torbox_api_key: str | None = Field(default=None, repr=False)
-    # Only the torrents of these trackers are given to the service, with the key of the account in them.
-    upload_from: list[str] = []
+    # The service gets the torrents of every other tracker, with the key of the account in them.
+    excluded_trackers: list[str] = []
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,9 +78,9 @@ class Cloud:
         return self._service is not None
 
     @property
-    def upload_from(self) -> list[str]:
-        """The trackers whose torrents are given to the service if it lacks them."""
-        return self._chosen.upload_from
+    def excluded_trackers(self) -> list[str]:
+        """The trackers whose torrents are never given to the service."""
+        return self._chosen.excluded_trackers
 
     async def set_key(self, key: str | None) -> None:
         """Turns the service on, or off with `None`."""
@@ -99,8 +99,8 @@ class Cloud:
                 raise InvalidRequest("Az ingyenes TorBox-csomaggal ez nem működik, előfizetés kell hozzá.")
         await self._change(torbox_api_key=key)
 
-    async def set_upload_from(self, trackers: list[str]) -> None:
-        await self._change(upload_from=trackers)
+    async def exclude_trackers(self, trackers: list[str]) -> None:
+        await self._change(excluded_trackers=trackers)
 
     async def _change(self, **changes: object) -> None:
         settings = self._chosen.model_copy(update=changes)
@@ -169,7 +169,7 @@ class Cloud:
         now = time.monotonic()
         if (
             self._service
-            and tracker_id in self.upload_from
+            and tracker_id not in self.excluded_trackers
             and not self._is_resting()
             and self._offered.get(torrent.info_hash, now) <= now
         ):

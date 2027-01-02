@@ -88,7 +88,7 @@ are at the end of `server/pyproject.toml`.
 4. Viewers who need the same piece share a single read.
 5. `Preloader` reads in the background what the player is going to need soon: the end of the video when it starts, and parts
    of the next episode when nothing is missing from this one.
-6. Once the video is really being watched, `Cloud.offer` gives the torrent to TorBox too, if that is turned on for its tracker.
+6. Once the video is really being watched, `Cloud.offer` gives the torrent to TorBox too, unless its tracker is excluded.
 
 **Subtitles** – `GET /api/{key}/subtitles/{token}/{file name}`
 

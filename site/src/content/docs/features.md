@@ -59,7 +59,7 @@ Részletesen, példákkal: [Seedelés, tárhely és takarítás](../storage-seed
 ## TorBox
 
 - **Ha előfizetsz a TorBoxra,** a náluk már meglévő torrentek onnan indulnak, a szervered tárhelye nélkül.
-- **Ami még nincs meg náluk,** azt a TorBox is letölti, ha bekapcsolod annál a trackernél.
+- **Ami még nincs meg náluk,** azt a TorBox is letölti. Trackerenként kikapcsolhatod.
 
 Részletesen: [TorBox](../torbox/).
 
