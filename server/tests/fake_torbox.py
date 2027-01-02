@@ -13,6 +13,9 @@ class FakeTorBox:
     def __init__(self) -> None:
         self.stored: dict[str, Mapping[str, bytes]] = {}  # the contents of the files, by info hash
         self.calls: list[str] = []
+        self.unfinished: list[str] = []  # the info hashes of what it is downloading, or has failed with
+        self.uploads: list[bytes] = []  # the forms with the .torrent files in them
+        self.refuses_with: str | None = None  # the answer to an upload that is not for its queue
         self.deleted: set[str] = set()  # by number: the user has removed them from the account
         self.plan = 1
         self.is_down = False
@@ -33,8 +36,11 @@ class FakeTorBox:
             case "/torrents/checkcached":
                 wanted = json.loads(request.content)["hashes"]
                 return _answer([{"hash": item} for item in wanted if item in self.stored])
+            case "/torrents/mylist":
+                assert request.url.params["cached"] == "false"
+                return _answer([{"hash": item} for item in self.unfinished])
             case "/torrents/createtorrent":
-                return self._create(request.content)
+                return self._create(request)
             case "/torrents/requestdl":
                 query = request.url.params
                 assert query["token"] == KEY
@@ -43,7 +49,15 @@ class FakeTorBox:
                 return _answer(f"https://cdn.torbox.invalid/{query['torrent_id']}/{query['file_id']}")
         return httpx.Response(404)
 
-    def _create(self, form: bytes) -> httpx.Response:
+    def _create(self, request: httpx.Request) -> httpx.Response:
+        form = request.content
+        if b"application/x-bittorrent" in form:
+            if request.extensions["timeout"]["read"] <= 10:  # it has taken longer than this to answer
+                raise httpx.ReadTimeout("slow")
+            if self.refuses_with and b'name="as_queued"\r\n\r\ntrue' not in form:
+                return _refuse(self.refuses_with, 429)
+            self.uploads.append(form)
+            return _answer({"torrent_id": 99})
         found = re.search(rb"btih%3A([0-9a-f]{40})", form)
         assert found
         assert b"add_only_if_cached=true" in form

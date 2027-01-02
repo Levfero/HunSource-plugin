@@ -832,6 +832,34 @@ test("the key of TorBox is saved from its card", async () => {
   expect(requests).toEqual([{ what: "PUT /web/settings/torbox", body: { api_key: "kulcs" } }]);
 });
 
+test("the trackers to upload to TorBox from are chosen one by one", async () => {
+  let torbox_uploads: string[] = ["bithumen"];
+  answers["GET /web/session"] = () => session({ ...USER, is_admin: true });
+  answers["GET /web/settings"] = () => ({
+    body: { ...SERVER_SETTINGS, has_torbox_key: true, torbox_uploads },
+  });
+  answers["GET /web/tracker-names"] = () => ({
+    body: [
+      { id: "bithumen", name: "BitHUmen" },
+      { id: "ncore", name: "nCore" },
+    ],
+  });
+  answers["PUT /web/settings/torbox/uploads"] = (body) => {
+    torbox_uploads = (body as { trackers: string[] }).trackers;
+    return {};
+  };
+  open("/szerver");
+  fireEvent.click(await screen.findByLabelText("nCore"));
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("nCore").checked).toBe(true));
+  fireEvent.click(screen.getByLabelText("BitHUmen"));
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("BitHUmen").checked).toBe(false));
+  const what = "PUT /web/settings/torbox/uploads";
+  expect(requests).toEqual([
+    { what, body: { trackers: ["bithumen", "ncore"] } },
+    { what, body: { trackers: ["ncore"] } },
+  ]);
+});
+
 test("turning HTTPS on shows the new address", async () => {
   const address = "https://192-168-1-2.local-ip.medicmobile.org:7443";
   let source = "off";
