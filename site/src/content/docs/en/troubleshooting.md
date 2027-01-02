@@ -56,6 +56,7 @@ There are results, but nothing starts to play, and the log says `Permission deni
 
 - The address starts with `localhost` or `127.0.0.1`: open the web page at its network address, and copy it from there.
 - It only accepts `https` addresses: turn on [HTTPS](../https-vpn/).
+- On web.nuvio.tv: you have to [allow the local network](../nuvio/#nuvio-in-the-browser) in your browser.
 - The HTTPS address for the home network does not open either: some routers block names that lead to a local address (DNS rebind protection). Make an exception for `local-ip.medicmobile.org`, or use another DNS server, such as `1.1.1.1`.
 
 ## The home screen of the player is empty
