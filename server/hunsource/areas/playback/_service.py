@@ -15,6 +15,7 @@ from hunsource.areas.playback._links import LinkSigner, Target
 from hunsource.areas.playback._preload import Preloader
 from hunsource.areas.playback._ranges import ByteRange, parse_range
 from hunsource.areas.retention import Retention
+from hunsource.core.cache import Latest
 from hunsource.core.db import Database
 from hunsource.core.errors import Forbidden, NotFound, TooMany, Unavailable
 
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 _WAIT_FOR_START_SECONDS = 0.4
 _WAIT_FOR_SWITCH_SECONDS = 5  # some players ask for the subtitle before the video
 _MIN_WATCHED_BYTES = 4 * 1024 * 1024
+_MAX_REMEMBERED = 1000
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +59,7 @@ class _Opened:
     requested: ByteRange
     viewing: Viewing | None  # if this is the video that the user is watching
     may_download: bool  # if not, it can only come from the cloud
+    uses_cloud: bool
     owner: str | None  # whose torrent it is going to be if it is a new one
     max_storage_gb: int | None
     preload_next: bool
@@ -79,6 +82,8 @@ class Playback:
         self._links = LinkSigner(signing_key)
         self._history = History(db)
         self._preloader = Preloader(engine)
+        # The info hash and the index of the files that were read from the torrent.
+        self._begun: Latest[tuple[str, int], None] = Latest(_MAX_REMEMBERED)
 
     async def close(self) -> None:
         await self._preloader.close()
@@ -103,9 +108,22 @@ class Playback:
             {
                 item.info_hash
                 for item in found
-                if not (user.allows_tracker(item.tracker_id) and self._engine.has_torrent(item.info_hash))
+                if not (
+                    isinstance(item, Source)
+                    and user.allows_tracker(item.tracker_id)
+                    and self._is_here(item.info_hash, item.file)
+                )
             }
         )
+
+    def _is_here(self, info_hash: str, file: TorrentFile) -> bool:
+        """Whether this video comes from the torrent. The rest of a season pack may come from the cloud.
+
+        What was begun from the torrent is finished from there, even if the cloud has failed meanwhile.
+        """
+        if (info_hash, file.index) in self._begun:
+            return self._engine.has_torrent(info_hash)  # it may have been deleted since
+        return self._engine.has_file(info_hash, file.index, file.size)
 
     async def choices(
         self, viewer: str, sources: Collection[Source], in_cloud: Collection[str] = ()
@@ -115,7 +133,7 @@ class Playback:
         choices: list[Choice] = []
         for source in sources:
             is_in_cloud = source.info_hash in in_cloud
-            # It may be on the disk too, but not for a user who may not use its tracker.
+            # It may be on the disk too: loaded ahead, or for a user who may not use its tracker.
             done = 0 if is_in_cloud else self._engine.file_done(source.info_hash, source.file.index)
             percent = _downloaded_percent(done, source.file.size)
             choices.append(
@@ -198,12 +216,12 @@ class Playback:
             requested,
             viewing,
             may_download=may_download,
+            uses_cloud=uses_cloud,
             owner=viewer or started_by,
             max_storage_gb=max_storage_gb,
             preload_next=preload_next,
         )
-        # What is on the server stays there: its tracker counts it as ours.
-        is_here = may_download and self._engine.has_torrent(torrent.info_hash)
+        is_here = may_download and self._is_here(torrent.info_hash, file)
         in_cloud = await self._cloud.find(torrent, file) if uses_cloud and not is_here else None
         if in_cloud is None:
             await self._check_download(opened)
@@ -260,6 +278,7 @@ class Playback:
     async def _read(self, opened: _Opened, start: int) -> AsyncGenerator[bytes]:
         """From the torrent, from `start` to the end of what was requested."""
         target, torrent, file, viewing = opened.target, opened.torrent, opened.file, opened.viewing
+        self._begun[torrent.info_hash, file.index] = None
         await self._retention.watched(
             torrent.info_hash, target.tracker_id, target.torrent_id, user_id=opened.owner
         )
@@ -275,8 +294,8 @@ class Playback:
                     yield chunk
         finally:
             # Players often ask for a few megabytes at a time, or leave when their buffer is full.
-            if viewing and position > start and opened.preload_next:
-                self._prepare_following(torrent, file, position, self._history.read_bytes(viewing))
+            if viewing and position > start:
+                self._prepare_next(opened, position, self._history.read_bytes(viewing))
 
     async def _followed(
         self, data: AsyncGenerator[bytes], opened: _Opened, start: int, what: str
@@ -294,11 +313,15 @@ class Playback:
                         self._history.read(viewing, position, len(chunk))
                     yield chunk
 
-    def _prepare_following(self, torrent: Torrent, file: TorrentFile, position: int, total: int) -> None:
-        """Prepares the next episode when nothing more has to be downloaded for this one."""
-        # Looking into a video, or reading the index at its end, is not watching.
-        is_watched = total >= max(_MIN_WATCHED_BYTES, file.size // 20)
-        if is_watched and self._engine.has_rest(torrent, file.index, position):
+    def _prepare_next(self, opened: _Opened, position: int, total: int) -> None:
+        """Gives the torrent to the cloud, and prepares the next episode."""
+        torrent, file = opened.torrent, opened.file
+        if total < max(_MIN_WATCHED_BYTES, file.size // 20):
+            return  # looking into a video, or reading the index at its end, is not watching
+        if opened.uses_cloud:
+            self._cloud.offer(opened.target.tracker_id, torrent)
+        # Not while there is anything left to download for this one.
+        if opened.preload_next and self._engine.has_rest(torrent, file.index, position):
             self._preloader.load_following(torrent, file)
 
 

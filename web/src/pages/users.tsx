@@ -18,6 +18,7 @@ import {
   Select,
   Submit,
   TextField,
+  TrackerChecks,
 } from "../ui";
 import { PreferencesOf } from "./preferences";
 
@@ -268,14 +269,8 @@ function NumberLimit(props: {
 
 function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["TrackerView"][] }) {
   const { change, set } = useChange(user);
-  const allAllowed = user.allowed_trackers === null;
+  const allowed = user.allowed_trackers;
   const save = (allowed_trackers: string[] | null) => set({ allowed_trackers });
-
-  function toggleOne(trackerId: string, checked: boolean) {
-    const current = user.allowed_trackers ?? trackers.map((tracker) => tracker.id);
-    const next = checked ? [...current, trackerId] : current.filter((existing) => existing !== trackerId);
-    save(next);
-  }
 
   return (
     <fieldset className="options">
@@ -297,22 +292,10 @@ function TrackerAccess({ user, trackers }: { user: User; trackers: Schemas["Trac
       <Check
         label={t("Minden beállított tracker")}
         hint={t("Kikapcsolva megadhatod, mely trackerekről kereshet és tölthet le.")}
-        checked={allAllowed}
+        checked={allowed === null}
         onChange={(checked) => save(checked ? null : trackers.map((tracker) => tracker.id))}
       />
-      {!allAllowed &&
-        (trackers.length === 0 ? (
-          <p className="hint">{t("Nincs beállított tracker.")}</p>
-        ) : (
-          trackers.map((tracker) => (
-            <Check
-              key={tracker.id}
-              label={tracker.name}
-              checked={user.allowed_trackers?.includes(tracker.id) ?? false}
-              onChange={(checked) => toggleOne(tracker.id, checked)}
-            />
-          ))
-        ))}
+      {allowed && <TrackerChecks trackers={trackers} chosen={allowed} onChange={save} />}
       <Result error={change.error} done={change.isSuccess && t("Elmentve.")} />
     </fieldset>
   );

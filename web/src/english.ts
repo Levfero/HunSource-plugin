@@ -697,6 +697,9 @@ export const ENGLISH = {
     "If TorBox already has a torrent, the video starts from there: it takes no space on the server, and does not have to be seeded. If not, everything goes on as without it.",
   "Ha van TorBox-előfizetésed, a náluk már meglévő videók azonnal indulnak, és nem foglalnak helyet a szervereden.":
     "If you have a TorBox subscription, videos that they already have start at once, and take no space on your server.",
+  "Mely trackerekről töltsön le a TorBox is?": "Which trackers should TorBox download from too?",
+  "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e.":
+    "TorBox also downloads what you watch from these, if it does not have it yet. It does so with your tracker account, and always downloads the whole torrent, which counts for your ratio and for seeding. Find out whether the tracker allows it.",
   "Letöltöttség (%)": "Downloaded (%)",
   "Ezt nézted legutóbb": "Watched last time",
   "A HunSource elindult: http://192.168.1.10:7070": "HunSource started: http://192.168.1.10:7070",

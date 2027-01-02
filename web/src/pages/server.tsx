@@ -19,6 +19,7 @@ import {
   Select,
   Submit,
   TextField,
+  TrackerChecks,
 } from "../ui";
 import { HttpsCard } from "./https";
 import { CleanUpNow } from "./torrents";
@@ -30,7 +31,7 @@ export function ServerPage() {
   return (
     <Page isWide title={t("Szerver")}>
       <Loaded query={settings}>
-        {({ retention, limits, connection, has_tmdb_key, has_torbox_key }) => (
+        {({ retention, limits, connection, has_tmdb_key, has_torbox_key, torbox_uploads }) => (
           <div className="columns">
             <div>
               <StorageForm saved={retention} />
@@ -40,7 +41,7 @@ export function ServerPage() {
               <HttpsCard />
               <Backups />
               <TmdbCard isOn={has_tmdb_key} />
-              <TorBoxCard isOn={has_torbox_key} />
+              <TorBoxCard isOn={has_torbox_key} uploads={torbox_uploads} />
               <Restart />
             </div>
           </div>
@@ -402,7 +403,7 @@ function TmdbCard({ isOn }: { isOn: boolean }) {
   );
 }
 
-function TorBoxCard({ isOn }: { isOn: boolean }) {
+function TorBoxCard({ isOn, uploads }: { isOn: boolean; uploads: string[] }) {
   return (
     <Card
       title="TorBox"
@@ -425,7 +426,33 @@ function TorBoxCard({ isOn }: { isOn: boolean }) {
         </Elsewhere>
       </p>
       <KeyForm isOn={isOn} path="/web/settings/torbox" />
+      {isOn && <TorBoxUploads chosen={uploads} />}
     </Card>
+  );
+}
+
+function TorBoxUploads({ chosen }: { chosen: string[] }) {
+  const trackers = api.useQuery("get", "/web/tracker-names");
+  const save = api.useMutation("put", "/web/settings/torbox/uploads");
+  return (
+    <fieldset className="options" disabled={save.isPending}>
+      <legend>{t("Mely trackerekről töltsön le a TorBox is?")}</legend>
+      <p className="hint">
+        {t(
+          "Amit ezekről néztek, azt a TorBox is letölti, ha még nincs meg nála. A te trackerfiókoddal teszi, és mindig a teljes torrentet tölti le, ami az arányodnál és a seedelésnél is számít. Nézz utána, hogy a tracker engedi-e.",
+        )}
+      </p>
+      <Loaded query={trackers}>
+        {(list) => (
+          <TrackerChecks
+            trackers={list}
+            chosen={chosen}
+            onChange={(trackers) => save.mutate({ body: { trackers } })}
+          />
+        )}
+      </Loaded>
+      <Result error={save.error} done={save.isSuccess && t("Elmentve.")} />
+    </fieldset>
   );
 }
 

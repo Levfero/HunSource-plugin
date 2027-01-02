@@ -362,9 +362,13 @@ the program itself.
 ## TorBox is an addition, never a condition
 
 With a key, a torrent that TorBox already has is read from there. It is asked for by its info hash, so the tracker is not
-involved, nothing has to be seeded and nothing is stored. What is already on the server stays there: its tracker counts it as
-ours. Any failure means that TorBox has nothing: it is left alone for a minute, and the torrent takes over, even in the middle
-of a video.
+involved, nothing has to be seeded and nothing is stored. Any failure means that TorBox has nothing: it is left alone for a
+minute, and the torrent takes over, even in the middle of a video.
+
+This is decided for each video and not for the torrent, so the other episodes of a season pack can come from TorBox while the
+torrent is on the server. Only a video that is whole on the server is played from there, and one that was begun from the
+torrent is finished from there. TorBox sometimes lists a torrent that it cannot serve, and it takes seconds to find that out:
+the viewer must not have to wait for it at every jump.
 
 What TorBox has needs no seeders, so in the stream list it counts as if nothing had more of them, and a minimum of seeders does
 not hide it. Users who care more about something else can put that first, or use TorBox as a criterion of its own.
@@ -378,7 +382,17 @@ TorBox does neither, so such trackers are searched for them too, and what TorBox
 `Playback.open` what is served, because players keep old links. For these users even a torrent on the disk is read from TorBox,
 otherwise their playback would upload under the account of a tracker that they may not use.
 
-Nothing is uploaded there. It would need the `.torrent` file, with the key of the user's tracker account in it.
+What TorBox lacks can be given to it. It downloads that from the tracker, and then every user of TorBox can play it from
+there. This is off until the administrator turns it on for a tracker, because TorBox needs the `.torrent` file with the key of
+the tracker account in it, and the tracker counts its download as ours: always the whole torrent, which has to be seeded too.
+Without the key the tracker would not answer. Uploading the video itself from our server would need a public address, and
+TorBox would not store it under the info hash of the torrent, which is how everybody finds it.
+
+So there must not be more uploads than necessary. A torrent is only given to TorBox when somebody is really watching it, by the
+same rule that starts loading the next episode. Before that TorBox is asked once more, and what is on the list of the account in
+any state is left alone. TorBox sometimes downloads a torrent completely and then fails to process it, as it did with three of
+our first four: trying again would have cost another download each time. Deleting a torrent from that list is how somebody can
+ask for another try.
 
 There is one key for the server, given by the administrator, like the tracker accounts.
 

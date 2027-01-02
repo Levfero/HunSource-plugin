@@ -202,6 +202,26 @@ export function Check(props: {
   );
 }
 
+/** Any number of the trackers can be chosen. */
+export function TrackerChecks(props: {
+  trackers: { id: string; name: string }[];
+  chosen: string[];
+  onChange: (chosen: string[]) => void;
+}) {
+  const { trackers, chosen, onChange } = props;
+  if (trackers.length === 0) {
+    return <p className="hint">{t("Nincs beállított tracker.")}</p>;
+  }
+  return trackers.map(({ id, name }) => (
+    <Check
+      key={id}
+      label={name}
+      checked={chosen.includes(id)}
+      onChange={(isOn) => onChange(isOn ? [...chosen, id] : chosen.filter((other) => other !== id))}
+    />
+  ));
+}
+
 /** A link to another site. */
 export function Elsewhere({
   href,

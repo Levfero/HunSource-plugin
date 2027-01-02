@@ -8,6 +8,7 @@ import httpx2 as httpx
 
 _API = "https://api.torbox.app/v1/api"
 _FREE_PLAN = 0
+_UPLOAD_SECONDS = 120  # a thousand files took it ten, and the torrent is lost if we hang up before that
 
 
 class TorBoxError(Exception):
@@ -67,6 +68,25 @@ class TorBox:
             StoredFile(torrent_id, int(file["id"]), str(file["name"]), int(file["size"]))
             for file in (details or {}).get("files") or []
         ]
+
+    async def is_waiting_for(self, info_hash: str) -> bool:
+        """Whether it is on the list of the account, but cannot be played: on its way, or failed."""
+        unfinished = await self._call("GET", "/torrents/mylist", params={"cached": "false", "files": "false"})
+        return any(str(item["hash"]).lower() == info_hash for item in unfinished or [])
+
+    async def upload(self, torrent_file: bytes) -> None:
+        """Gives TorBox a torrent to download. It does not wait for that, and does not tell how it ends."""
+        form = {"allow_zip": "false"}
+        files = {"file": ("file.torrent", torrent_file, "application/x-bittorrent")}
+        request: dict[str, Any] = {"data": form, "files": files, "timeout": _UPLOAD_SECONDS}
+        try:
+            await self._call("POST", "/torrents/createtorrent", **request)
+        except TorBoxError as error:
+            if error.code != "ACTIVE_LIMIT":
+                raise
+            # They download and seed as many as the plan allows, so this one waits in their queue.
+            form["as_queued"] = "true"
+            await self._call("POST", "/torrents/createtorrent", **request)
 
     async def link(self, file: StoredFile) -> str:
         """Where the file can be read. It has to be opened within three hours."""

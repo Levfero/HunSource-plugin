@@ -59,6 +59,7 @@ In detail, with examples: [Seeding, storage and cleanup](../storage-seeding/).
 ## TorBox
 
 - **If you subscribe to TorBox,** torrents that they already have start from there, without using the storage of your server.
+- **What they do not have yet** is downloaded by TorBox too, if you turn it on for that tracker.
 
 In detail: [TorBox](../torbox/).
 

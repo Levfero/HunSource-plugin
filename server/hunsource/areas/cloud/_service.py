@@ -14,6 +14,7 @@ from hunsource.core.cache import Cache, Latest
 from hunsource.core.errors import InvalidRequest, Unavailable
 from hunsource.core.log import describe
 from hunsource.core.settings import SettingsStore
+from hunsource.core.tasks import Background
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ _LIST_SECONDS = 3  # the stream list does not wait longer
 _FIND_SECONDS = 10  # nor does the player: the torrent can be started instead
 _REST_SECONDS = 60  # after a failure nothing is asked for this long
 _KNOWN_SECONDS = 600  # what the service has or lacks is not asked again for this long
+_OFFER_SECONDS = 24 * 3600  # a torrent is not given to the service again for this long
 _TRIES = 3  # without getting a single byte
 _CHUNK = 256 * 1024
 _MAX_REMEMBERED = 5000
@@ -29,6 +31,8 @@ _FAILURES = (httpx.HTTPError, TorBoxError, TimeoutError, KeyError, TypeError, Va
 
 class CloudSettings(BaseModel):
     torbox_api_key: str | None = Field(default=None, repr=False)
+    # Only the torrents of these trackers are given to the service, with the key of the account in them.
+    upload_from: list[str] = []
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,9 +54,9 @@ class Cloud:
             headers={"User-Agent": "HunSource"},
             transport=transport,
         )
-        self._service: TorBox | None = None
-        self._resting_until = float("-inf")
-        self._forget()
+        self._offered: Latest[str, float] = Latest(_MAX_REMEMBERED)  # until when it is not given again
+        self._tasks = Background()
+        self._use(CloudSettings())
 
     def _forget(self) -> None:
         self._known: Cache[frozenset[str], frozenset[str]] = Cache(
@@ -66,11 +70,17 @@ class Cloud:
         self._use(await self._settings.load(CloudSettings))
 
     async def close(self) -> None:
+        await self._tasks.close()
         await self._http.aclose()
 
     @property
     def is_on(self) -> bool:
         return self._service is not None
+
+    @property
+    def upload_from(self) -> list[str]:
+        """The trackers whose torrents are given to the service if it lacks them."""
+        return self._chosen.upload_from
 
     async def set_key(self, key: str | None) -> None:
         """Turns the service on, or off with `None`."""
@@ -87,7 +97,13 @@ class Cloud:
                 raise Unavailable("A TorBox most nem érhető el, így a kulcs nem ellenőrizhető.") from None
             if not is_paid:
                 raise InvalidRequest("Az ingyenes TorBox-csomaggal ez nem működik, előfizetés kell hozzá.")
-        settings = CloudSettings(torbox_api_key=key)
+        await self._change(torbox_api_key=key)
+
+    async def set_upload_from(self, trackers: list[str]) -> None:
+        await self._change(upload_from=trackers)
+
+    async def _change(self, **changes: object) -> None:
+        settings = self._chosen.model_copy(update=changes)
         await self._settings.save(settings)
         self._use(settings)
 
@@ -148,6 +164,29 @@ class Cloud:
                     self._rest(error)
                     raise Unavailable("A TorBox most nem adja a videót.") from None
 
+    def offer(self, tracker_id: str, torrent: Torrent) -> None:
+        """Somebody is watching a video of this torrent. The others in it may come from the service later."""
+        now = time.monotonic()
+        if (
+            self._service
+            and tracker_id in self.upload_from
+            and not self._is_resting()
+            and self._offered.get(torrent.info_hash, now) <= now
+        ):
+            self._offered[torrent.info_hash] = now + _OFFER_SECONDS
+            self._tasks.start(self._upload(self._service, torrent), name="upload")
+
+    async def _upload(self, service: TorBox, torrent: Torrent) -> None:
+        wanted = torrent.info_hash
+        try:
+            # Each upload is another whole download for the tracker, even if TorBox fails to process it.
+            if await self._ask(service, frozenset({wanted})) or await service.is_waiting_for(wanted):
+                return
+            await service.upload(torrent.data)
+            logger.info("Átadva a TorBoxnak: %s", torrent.name)
+        except _FAILURES as error:
+            logger.warning("A TorBox nem vette át ezt: %s (%s)", torrent.name, _reason(error))
+
     async def _ask(self, service: TorBox, hashes: frozenset[str]) -> frozenset[str]:
         found = await service.cached(hashes)
         for info_hash in found:
@@ -179,6 +218,7 @@ class Cloud:
                     return
 
     def _use(self, settings: CloudSettings) -> None:
+        self._chosen = settings
         key = settings.torbox_api_key
         self._service = TorBox(self._http, key) if key else None
         self._resting_until = float("-inf")
@@ -189,8 +229,11 @@ class Cloud:
 
     def _rest(self, error: Exception) -> None:
         self._resting_until = time.monotonic() + _REST_SECONDS
-        reason = error.code if isinstance(error, TorBoxError) else describe(error)
-        logger.warning("A TorBox nem válaszol jól, egy percig nélküle megy tovább: %s", reason)
+        logger.warning("A TorBox nem válaszol jól, egy percig nélküle megy tovább: %s", _reason(error))
+
+
+def _reason(error: Exception) -> str:
+    return error.code if isinstance(error, TorBoxError) else describe(error)
 
 
 def _same_file(files: Collection[StoredFile], wanted: TorrentFile) -> StoredFile | None:

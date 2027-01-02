@@ -43,7 +43,7 @@ are at the end of `server/pyproject.toml`.
 | `areas/retention` | what was watched, how long to keep it, what may be deleted | how downloading or deleting works |
 | `areas/engine` | downloading, reading, seeding; the only place with libtorrent | where a torrent came from |
 | `areas/vpn` | the tunnel for the torrent traffic, and the next server if one does not answer | torrents, trackers |
-| `areas/cloud` | what TorBox has, and reading it from there | who is watching, storage |
+| `areas/cloud` | what TorBox has, reading it from there, and giving it what it lacks | who is watching, storage |
 | `areas/metadata` | which movie or episode an identifier means, under every title and number | trackers, torrents |
 | `areas/accounts` | users, passwords, logging in, API keys | everything else |
 | `core` | settings, database, cache, errors, logging | any of the areas |
@@ -79,14 +79,16 @@ are at the end of `server/pyproject.toml`.
 
 **Playback** – `GET /api/{key}/stream/{token}`
 
-1. `Playback.open` checks the token and the range. If the torrent is not on the server but TorBox has it, the video is read
-   through `Cloud` and the next steps are skipped; if that breaks off, the rest of the range comes from the torrent.
+1. `Playback.open` checks the token and the range. If TorBox has the video, it is read through `Cloud` and the next steps are
+   skipped, unless it is whole on the server or was begun from the torrent. If `Cloud` breaks off, the rest of the range comes
+   from the torrent.
 2. `Retention.watched` notes that the torrent is being watched.
 3. `Engine.read` adds the torrent and requests 32 MiB ahead of the playback position, with deadlines. This window moves
    along with playback; when the player leaves, the unused pieces are no longer wanted.
 4. Viewers who need the same piece share a single read.
 5. `Preloader` reads in the background what the player is going to need soon: the end of the video when it starts, and parts
    of the next episode when nothing is missing from this one.
+6. Once the video is really being watched, `Cloud.offer` gives the torrent to TorBox too, if that is turned on for its tracker.
 
 **Subtitles** – `GET /api/{key}/subtitles/{token}/{file name}`
 
