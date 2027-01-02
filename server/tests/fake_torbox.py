@@ -35,7 +35,9 @@ class FakeTorBox:
                 return _answer({"plan": self.plan})
             case "/torrents/checkcached":
                 wanted = json.loads(request.content)["hashes"]
-                return _answer([{"hash": item} for item in wanted if item in self.stored])
+                return _answer(
+                    [{"hash": item, "size": self._size(item)} for item in wanted if item in self.stored]
+                )
             case "/torrents/mylist":
                 assert request.url.params["cached"] == "false"
                 return _answer([{"hash": item} for item in self.unfinished])
@@ -48,6 +50,9 @@ class FakeTorBox:
                     return _refuse("ITEM_NOT_FOUND", 404)
                 return _answer(f"https://cdn.torbox.invalid/{query['torrent_id']}/{query['file_id']}")
         return httpx.Response(404)
+
+    def _size(self, info_hash: str) -> int:
+        return sum(len(content) for content in self.stored[info_hash].values())
 
     def _create(self, request: httpx.Request) -> httpx.Response:
         form = request.content

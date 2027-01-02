@@ -37,12 +37,12 @@ class TorBox:
         account = await self._call("GET", "/user/me")
         return isinstance(account, dict) and account.get("plan", _FREE_PLAN) != _FREE_PLAN
 
-    async def cached(self, hashes: Collection[str]) -> frozenset[str]:
-        """Which of these torrents TorBox has."""
+    async def cached(self, hashes: Collection[str]) -> dict[str, int]:
+        """The size of those torrents that TorBox has."""
         found = await self._call(
             "POST", "/torrents/checkcached", params={"format": "list"}, json={"hashes": list(hashes)}
         )
-        return frozenset(str(item["hash"]).lower() for item in found or [])
+        return {str(item["hash"]).lower(): int(item["size"]) for item in found or []}
 
     async def files(self, info_hash: str) -> list[StoredFile]:
         """The files of a torrent that TorBox has, or nothing. The tracker is not involved."""

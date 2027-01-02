@@ -106,7 +106,7 @@ class Playback:
             return frozenset()
         return await self._cloud.known(
             {
-                item.info_hash
+                item.info_hash: item.torrent_size if isinstance(item, Source) else item.size
                 for item in found
                 if not (
                     isinstance(item, Source)
@@ -248,10 +248,9 @@ class Playback:
             raise Unavailable(problem)  # the player would wait for minutes, and not know why
         if opened.owner is None or opened.max_storage_gb is None:
             return
-        torrent_size = sum(item.size for item in opened.torrent.files)
         is_large = opened.viewing or self._retention.needs_whole(info_hash, tracker_id)
         if is_large and not self._retention.quota(opened.owner, opened.max_storage_gb).fits(
-            info_hash, tracker_id, file.index, file.size, torrent_size
+            info_hash, tracker_id, file.index, file.size, opened.torrent.size
         ):
             raise Forbidden("Elérted a tárhelykeretedet ({limit} GiB).", limit=opened.max_storage_gb)
 

@@ -38,7 +38,7 @@ Amit egy trackerről néztek, azt a TorBox is letölti. Ha elkészült vele, az 
 - **Mindig a teljes torrentet tölti le,** akkor is, ha egy évadból csak egy részt néztek meg. A tracker ezt is a te letöltésednek látja, a szerveredé mellett: rontja az arányodat, és seedelned is kell. A TorBox csak az előfizetésedtől függő ideig seedel, a többi a szervered dolga. Az nCore és a HunTorrent azt is beszámítja, ha a torrentnek csak egy része van meg rajta; más trackernél érdemes bekapcsolnod a **Mindig a teljes torrentet töltse le** beállítást.
 - **Nem minden tracker engedi.** A [TorBox leírása](https://support.torbox.app/en/articles/10031226-what-private-trackers-are-allowed) szerint hivatalosan egyik zárt tracker sem támogatja. Nézd meg a trackered szabályzatát, és ahol tiltja, ott kapcsold ki.
 
-A szerver csak akkor adja át a torrentet, ha tényleg nézitek; egy belepillantás nem elég.
+A szerver csak akkor adja át a torrentet, ha tényleg nézitek; egy belepillantás nem elég. Az 500 vagy több fájlból állókat nem adja át, mert azokat a TorBox egyetlen ZIP-be csomagolhatja, és abból nem lehet lejátszani.
 
 **Ha nem sikerül:** a TorBox néha letölti a torrentet, de nem tudja feldolgozni, és a listáján `failed` jelenik meg mellette. A videó ilyenkor továbbra is a trackerről indul. A szerver magától nem próbálja újra, mert minden próba újabb teljes letöltés a trackernél. Ha mégis szeretnéd, töröld a torrentet a TorBox listájáról: egy nap múlva, a következő nézéskor a szerver újra átadja.
 
